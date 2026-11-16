@@ -1,0 +1,304 @@
+{
+  "version": "0.1.0-rc.1",
+  "status": "NO-GO",
+  "environment": "local-disposable-qualification",
+  "createdAt": "2026-11-16T22:57:10.354080+00:00",
+  "branch": "release/0.1.0",
+  "baselineCommit": "33ef6883b3afd177528e55f7f7d97f55cbeaedfd",
+  "frontendCommit": "e9f426842ecff3c7962eaff2d9f5bc4f7aca4373",
+  "backendCommit": "e9f426842ecff3c7962eaff2d9f5bc4f7aca4373",
+  "dockerImage": null,
+  "dockerDigest": null,
+  "included": [
+    "Taxa de Entrega no PDV",
+    "versionamento de release"
+  ],
+  "excluded": [
+    "Devolucoes e credito",
+    "Loja Virtual",
+    "modalidade venda",
+    "recuperacao senha",
+    "ativacao Site-Loja ERP"
+  ],
+  "migrations": [
+    {
+      "script": "V10__integra_caixa_operacional.sql",
+      "sha256": "bc52852aedecb23414f7b9ffc7e836cf065cfa0f4c6da70f61861cd3847ee1ca"
+    },
+    {
+      "script": "V11__cria_bancos.sql",
+      "sha256": "5331d5ad8412a82c624bff840af60460de9d57f544bd2d10bf4ac6da78489a9b"
+    },
+    {
+      "script": "V12__cria_agencias.sql",
+      "sha256": "16fb25649e9aa6c4b6d33b05acd7e4aa03f25d9865a9baa47eda228bf31b245d"
+    },
+    {
+      "script": "V13__cria_contas_bancarias.sql",
+      "sha256": "add5a440e72fb465e226d4b934aa250dba344f44cb097c2154ca1e805b3e38bc"
+    },
+    {
+      "script": "V14__adiciona_imagem_produto.sql",
+      "sha256": "00a1bee8febb1a4d77ac22b64d6f00347a724d36ff20cd9a08111433d56d2c56"
+    },
+    {
+      "script": "V15__habilita_estorno_cancelamento_venda.sql",
+      "sha256": "6ea0f68469cf7ed75f58f720097c3f152a45027d005f9931d1d81fa0ccd922b4"
+    },
+    {
+      "script": "V16__confere_fechamento_caixa_por_forma.sql",
+      "sha256": "0666d4ff78fa24ca8bcac659e592f95cc5f94b06ba606aca80976f0d44ec72cc"
+    },
+    {
+      "script": "V17__cria_contas_pagar.sql",
+      "sha256": "0435a6b2abfda84297d30812c5551e72118f161ad77bafc1ba2d6f1d101f4881"
+    },
+    {
+      "script": "V18__adiciona_documento_contas_pagar.sql",
+      "sha256": "c0c226599f295621d10d87251f16c8da51b4bb806a9166afd677733be6064ed1"
+    },
+    {
+      "script": "V19__cria_contas_e_movimentacoes_financeiras.sql",
+      "sha256": "77a20f26eaf57412ebe451b02e4a738e3fa9c2d4c28895a98d35c470fa668b6e"
+    },
+    {
+      "script": "V1__baseline_novexa.sql",
+      "sha256": "588ff61da4fe71015f0504ee5c83fd4a0e809f440fccccbdb222ac09852611d6"
+    },
+    {
+      "script": "V20__integra_baixa_conta_pagar_movimentacao_financeira.sql",
+      "sha256": "72804624d2debbe8378b0b4eb11597d34f70494840c04a7e7dcea0c95f75b19a"
+    },
+    {
+      "script": "V21__vincula_conta_financeira_conta_bancaria.sql",
+      "sha256": "6193330c1100e29da12431fee45ded551653ad283a83cbe8915c7e1d3903faa5"
+    },
+    {
+      "script": "V22__torna_saldo_inicial_auditavel.sql",
+      "sha256": "41e03ce48d7e7bdbb42800af213df1574dfca7456c993ef538fb34d58498fff0"
+    },
+    {
+      "script": "V23__cria_transferencias_financeiras.sql",
+      "sha256": "89ca3726bf0a94095f2e678914bc203f3a7577445c83308a7928bf4146fe9120"
+    },
+    {
+      "script": "V24__cria_configuracoes_formas_pagamento_empresa.sql",
+      "sha256": "60633a772d98964043117036643fa9310e39fe470ecf265da9ed888900c838b6"
+    },
+    {
+      "script": "V25__normaliza_nome_configuracao_forma_pagamento.sql",
+      "sha256": "7157b89bab07c442d0d0f02285c3af69cc548df6ff17852e0d560fd30baf75ba"
+    },
+    {
+      "script": "V26__vincula_venda_pagamento_configuracao_empresarial.sql",
+      "sha256": "c2be724dce010a0562ab6b946039fd21d3a0d6f31d44feab11ab038a48c9443d"
+    },
+    {
+      "script": "V27__snapshot_configuracao_pagamento.sql",
+      "sha256": "ccab9a01d908bb037bec0a941bbf379c5c69f6a2d9c08e742237152b6cd9a215"
+    },
+    {
+      "script": "V28__confirma_recebimento_pix.sql",
+      "sha256": "8498a66ca40f29f28968435547b2f949272000e25262cff51083a3e35d4c0908"
+    },
+    {
+      "script": "V29__cria_recebiveis.sql",
+      "sha256": "e7089567e48932f2224161ff048ea6a32dd6f992625a83fc909d62b2c12dfb1c"
+    },
+    {
+      "script": "V2__cria_movimentacoes_estoque.sql",
+      "sha256": "4b722e84cd7cd7591a60cf1357afc885a6de07c13cdfe259760317804188667b"
+    },
+    {
+      "script": "V30__liquida_recebiveis_cartao.sql",
+      "sha256": "07216da86fd21dbae8bcb011118070abe583b13042f1aadb1ea5481686b3fde6"
+    },
+    {
+      "script": "V31__adiciona_taxas_prazo_cartao.sql",
+      "sha256": "c1b3ad1fd8a6449f0ebf96d71a7a13e14459f9311fc91baf274134688e354d1e"
+    },
+    {
+      "script": "V32__completa_cadastro_usuario.sql",
+      "sha256": "531b000d29f18ad82bb320b17e1281a37a7bba70fc18bf284ccad0ed2b54ef49"
+    },
+    {
+      "script": "V33__completa_dominio_fornecedor.sql",
+      "sha256": "dcd1b4f465f41bc95d264a88af4fae9de76939c50395ad4cc001a443cf7b3cd9"
+    },
+    {
+      "script": "V34__cria_entradas_mercadoria.sql",
+      "sha256": "171c493913e1906fb19e92f4696378d68fd48db60e98a9e46c98a1a540bd697f"
+    },
+    {
+      "script": "V35__cria_contas_receber.sql",
+      "sha256": "28a2509040ad164faaa778ea0adbc459e7df797adb50e9eb9b1b6bd865449786"
+    },
+    {
+      "script": "V36__permite_vendas_a_prazo.sql",
+      "sha256": "61e15c158bb3a34304efb9a244f5022f524fe600df2aba8f5deeaecddc08cef6"
+    },
+    {
+      "script": "V37__vincula_entrada_conta_pagar.sql",
+      "sha256": "386146ded864638497542f17bc7a3a45d979933cebc254dd526c2bca96de987d"
+    },
+    {
+      "script": "V38__cria_categorias_produtos.sql",
+      "sha256": "aaa5536c0edc0dac7806c2de22c6102fb3178572ec3e3e638703dc7c8cb9074e"
+    },
+    {
+      "script": "V39__cria_marcas_produtos.sql",
+      "sha256": "dda2441f429c9fd9986aeabe8394a20d75aeda4dc7b18370de5972db51a11a1a"
+    },
+    {
+      "script": "V3__cria_vendas_e_lancamentos.sql",
+      "sha256": "faad57810c04862f95bf08ceddac2585cb51ad8575bc90fd652a4f0a58ab44a7"
+    },
+    {
+      "script": "V40__vincula_produto_fornecedor_principal.sql",
+      "sha256": "ce7cc5739ab0a60609a2591817b54787e531e122ef6ce57e1614b79c8d3c1575"
+    },
+    {
+      "script": "V41__vincula_produto_classificacao.sql",
+      "sha256": "b9b16236ac29b375afd85dc5e7e77851b77092fd00ff342429a36c94ade2a6cc"
+    },
+    {
+      "script": "V42__importacao_produtos.sql",
+      "sha256": "4c61348331c8dddbda1f02e0702f4a80a5b07434ee9b07a3e3702234adfd39da"
+    },
+    {
+      "script": "V43__gestao_usuarios_mvp.sql",
+      "sha256": "d79aca0175a8dbd3fa2d994e1696617f1f5d5046bd55d0b1a7b3b6223987cb22"
+    },
+    {
+      "script": "V44__confirma_venda_estoque_insuficiente.sql",
+      "sha256": "22827818030436f041a10de700cd71f4641a4f4491d54956c985b9a331017137"
+    },
+    {
+      "script": "V45__vincula_sessao_cofre.sql",
+      "sha256": "ddfefef9798d1b3337480ecae16268c00a7c076ae9b8100183a6d8d51e5032fe"
+    },
+    {
+      "script": "V46__composicao_produtos.sql",
+      "sha256": "9a9b6f1c145ba230fd5c7ffb9a4c5ce89dd3be8631409ff58506b14aa8a21b11"
+    },
+    {
+      "script": "V47__gera_codigo_interno_produto.sql",
+      "sha256": "329932a2bf6a0902b32f7c228d7e031cbf40f8a85d9a2b4a014a66284c1035f6"
+    },
+    {
+      "script": "V48__integra_origem_abertura_caixa.sql",
+      "sha256": "82b42d073d5ca25c8e74623704c375c7daf9bf63b6afa775678aa85eceb4a2fc"
+    },
+    {
+      "script": "V49__politicas_recebimento_conferencia_caixa.sql",
+      "sha256": "59267eb67a47aa326672380822e9407038a7f80905fa83a591e041f37e2f8495"
+    },
+    {
+      "script": "V4__cria_caixas.sql",
+      "sha256": "f9172fc2b26106c58cf805390cd90f371aa3e71cb8d34efbe2f6126b46a39ccb"
+    },
+    {
+      "script": "V50__codigo_manual_nao_avanca_numerador_produto.sql",
+      "sha256": "e55e0e816bdbf6ae9fe5651dcadc4df851426d28253f045443c0c5740c795e60"
+    },
+    {
+      "script": "V51__produto_fornecedor.sql",
+      "sha256": "c15f9e3a6e40ae2a5e5b29fa87b843f27ae5039befe20302ccc29c701481e700"
+    },
+    {
+      "script": "V52__fator_conversao_fornecedor.sql",
+      "sha256": "f3a7581f00db1bd1981502f1e84b4d4391895fde82676244fcadeb01ba4e7944"
+    },
+    {
+      "script": "V53__auditoria_alteracoes_criticas_produto.sql",
+      "sha256": "90bf9bcccd6355d6dca97f5d6b01525e9c048c5867286c5697aa3cf130b5d54e"
+    },
+    {
+      "script": "V55__cliente_documento_unico.sql",
+      "sha256": "4ff0a03dadd0a33656b0e67c149052320c7971dec2a1043360e1d6cde7108a1e"
+    },
+    {
+      "script": "V56__venda_data_faturamento.sql",
+      "sha256": "bf46d9d59deae64b4ebcfbd1d7e985c39b12f49e0110a9b7f93c91001c9c6162"
+    },
+    {
+      "script": "V57__historico_unidade_venda.sql",
+      "sha256": "fab2f07dc6d3a26d3c3f848d3daa9e623654ae45cdf4cf499755f557b844dc19"
+    },
+    {
+      "script": "V58__parcelamento_consumidor.sql",
+      "sha256": "033f8f47cfd15699c7494234f1f4361058c478eb6028833a81368b9d50d35607"
+    },
+    {
+      "script": "V59__controle_estoque_empresa.sql",
+      "sha256": "972404fafa4f3e47e3078a656ac47b18ed6e9ebc335c247f62f3a8b2a61ad31d"
+    },
+    {
+      "script": "V5__ajusta_vendas_abertas.sql",
+      "sha256": "fc5298fd60063143d27cd96b5cdb579127e784941c53a6c4a9771e93b3781e6a"
+    },
+    {
+      "script": "V60__ajustes_estoque_lote.sql",
+      "sha256": "a7d3709f60787295d7a599b2caddf6a0c02c9c41ea0258c858e5b73db3de85c7"
+    },
+    {
+      "script": "V61__encargos_pagamento_conta_pagar.sql",
+      "sha256": "3cffc0fc6a6a40c434a9c51d8271189c1f90438046e980027e53c375ea2089df"
+    },
+    {
+      "script": "V62__pagamentos_conta_pagar_multiorigem.sql",
+      "sha256": "048ed781fd73eef3988a61c5812bb60337ebce960cf307902bedca7fc9fe1658"
+    },
+    {
+      "script": "V63__contas_pagar_baixas_parciais.sql",
+      "sha256": "8b57b93cdf6b5587abc322d2ddf5a700900de0b836c6f6906d3c5b73374c10ea"
+    },
+    {
+      "script": "V6__consolida_itens_e_faturamento.sql",
+      "sha256": "11cdff74a508340570e353252ebf08d5bd0321700e7cc3c79a806bab83acc3a3"
+    },
+    {
+      "script": "V71__taxa_entrega_venda.sql",
+      "sha256": "a457c9e5c8cb374b5102a100b16466008f1c62e666fdeeb32988f790c3c9ff05"
+    },
+    {
+      "script": "V7__cria_pagamentos.sql",
+      "sha256": "616834e1908cf1aeba24dc8b87a61a48ac42aaa550c3de83aeb568415fa865e9"
+    },
+    {
+      "script": "V8__cria_formas_pagamento.sql",
+      "sha256": "fb0e14e697918b333f329d575949f430c09027c2e70cc9eb1d21a6d38cb03e59"
+    },
+    {
+      "script": "V9__cria_sessoes_caixa.sql",
+      "sha256": "bec10434f9fd443dba1d45d0ee06abbe91525b756aab967439ab54be0f626cd0"
+    }
+  ],
+  "migrationRange": "V1-V63 exceto V54, mais V71; V64-V70 ausentes",
+  "qualificationDatabase": "novexa_release_010_20261116",
+  "tests": {
+    "backendReported": 348,
+    "backendPassed": 344,
+    "backendSkipped": 4,
+    "frontendPassed": 49,
+    "frontendBuild": "PASS",
+    "backendPackage": "PASS",
+    "flywayHibernatePostgres": "PASS"
+  },
+  "production": {
+    "frontendDeployment": "dpl_J59U2y6SXwdEnSo5zGZCGUTznbWn",
+    "frontendCommit": "33ef6883b3afd177528e55f7f7d97f55cbeaedfd",
+    "backendCommit": null,
+    "flyway": null,
+    "backup": null,
+    "deployed": false
+  },
+  "blockers": [
+    "baseline Oracle/PostgreSQL produtivo nao reconfirmada",
+    "backup recente e recuperacao nao comprovados",
+    "homologacao operacional da composicao taxa pendente",
+    "quatro testes de concorrencia desabilitados existentes nao qualificados nesta composicao"
+  ],
+  "rollback": "RELEASE_POLICY.md; nao reverter binario antigo com vendas de taxa positiva sem qualificar compatibilidade; nenhuma migration produtiva foi executada",
+  "remotePush": false
+}

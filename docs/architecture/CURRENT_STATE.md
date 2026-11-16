@@ -1085,3 +1085,8 @@ Regras de negócio permanecem em [estoque.md](estoque.md), sem alteração arqui
 - Validação final: `.\mvnw.cmd clean test` executou 379 testes, com zero falhas, erros ou ignorados e BUILD SUCCESS. `git diff --check` aprovado.
 - CONTRACT READY para a fundação: registro automático no faturamento e consulta por venda, com DTO/endpoint estáveis. Isso não declara Caixa, bancos, recebíveis ou liquidação prontos.
 - Não implementados: movimentos/saldo/abertura de Caixa, dados bancários, recebíveis, contas a receber/pagar, liquidação, pagamento misto e cancelamento completo. Nenhuma alteração de frontend, dependências ou autenticação.
+
+
+## Release 0.1.0-rc.1 (16/11/2026)
+
+Candidata isolada de Taxa de Entrega preparada e qualificada; NO-GO produtivo. Relatório em [execução da release](../deploy/RELATORIO_EXECUCAO_RELEASE_0.1.0.md). Baseline Oracle/backup, homologação operacional e clone produtivo permanecem gates.
