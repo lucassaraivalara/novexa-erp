@@ -1,0 +1,42 @@
+[
+  {
+    "name": "br.com.novexa.erp.controller.TaxaEntregaMigrationPostgresTest",
+    "tests": "1",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "timestamp": null
+  },
+  {
+    "name": "br.com.novexa.erp.controller.VendaHttpTest",
+    "tests": "142",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "2",
+    "timestamp": null
+  },
+  {
+    "name": "br.com.novexa.erp.controller.VendaPrazoHttpTest",
+    "tests": "170",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "2",
+    "timestamp": null
+  },
+  {
+    "name": "br.com.novexa.erp.service.CancelamentoVendaServiceTest",
+    "tests": "9",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "timestamp": null
+  },
+  {
+    "name": "br.com.novexa.erp.service.VendaServiceTest",
+    "tests": "26",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "timestamp": null
+  }
+]
