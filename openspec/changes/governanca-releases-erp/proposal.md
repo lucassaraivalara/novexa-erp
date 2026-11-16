@@ -6,7 +6,7 @@ Alterações estão distribuídas entre worktrees, commits, ambientes e document
 
 ## What Changes
 
-Fase 01 exclusivamente documental: inventário Git/OpenSpec/ambientes, matriz funcional, riscos, sequência preliminar e proposta de versionamento. Resultado em docs/deploy/DIAGNOSTICO_RELEASES_PENDENTES.md e anexos. Lacunas de acesso produtivo permanecem explícitas. Consolidação e publicação dependem de nova autorização.
+Fases 02-05 autorizadas em 16/11/2026: compor candidata isolada, qualificar, versionar e preparar commits. Publicar somente com todos os gates comprovados. Resultado 0.1.0-rc.1: NO-GO produtivo; detalhes em docs/deploy/RELATORIO_EXECUCAO_RELEASE_0.1.0.md.
 
 ## Capabilities
 
@@ -20,4 +20,4 @@ Nenhuma. Specs consolidadas preservadas.
 
 ## Impact
 
-Documentação de deploy e artefatos desta change. Sem código, configurações, banco, serviços, commits, tags ou deploy.
+Composicao isolada Taxa de Entrega, versao Maven/npm, V71 em PostgreSQL descartavel, changelog e manifesto. Nenhuma alteracao produtiva. Specs consolidadas preservadas.
