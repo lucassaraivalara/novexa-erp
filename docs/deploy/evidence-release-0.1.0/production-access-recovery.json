@@ -50,14 +50,29 @@
     "productionMutated":  false,
     "releaseDecision":  "NO-GO",
     "remaining":  [
-                      "active backend source commit unavailable",
-                      "candidate Docker image/digest and V71-aware recovery artifact pending",
-                      "explicit operational PO homologation pending"
+                      "explicit operational PO homologation pending",
+                      "fresh backup and read-only production baseline check immediately before deployment"
                   ],
     "candidateImage":  {
-                           "status":  "BUILD_PENDING",
+                           "status":  "BUILT_AND_VERIFIED",
                            "plannedTag":  "novexa-api:0.1.0-rc.1",
                            "recoveryAlias":  "novexa-api:0.1.0-v71-recovery",
-                           "buildCommit":  "pending"
-                       }
+                           "imageId":  "sha256:9538905733eec63a3788d7ac6db4cc5d26a44ae632595365d6835124cec4d9c1",
+                           "recoveryImageId":  "sha256:9538905733eec63a3788d7ac6db4cc5d26a44ae632595365d6835124cec4d9c1",
+                           "platform":  "linux/arm64",
+                           "applicationSourceCommit":  "e9f426842ecff3c7962eaff2d9f5bc4f7aca4373",
+                           "ociRevisionLabel":  "eff5f9d374a829b860ec1593196d4ce3c1fcc9e8",
+                           "packagingRecipeCommit":  "6e2fdc0619a50e9413d397df73efdbaf07392039",
+                           "jarSha256":  "f98bda9fdad04fdc8d1c2d31256d97ef0ff898a6484c4d9faec3c178a8c2c595",
+                           "migrationLabel":  "V1-V63-except-V54,V71",
+                           "labelsVerified":  true,
+                           "noContainerStarted":  true,
+                           "noProductionDatabaseAccess":  true
+                       },
+    "activeContainerAfterBuild":  {
+                                     "imageId":  "sha256:7ccc3ee323b08383c2b1411b0c4a6990673c3c43a3e3c904b4c7020838541951",
+                                     "status":  "running",
+                                     "startedAt":  "2026-11-05T15:31:57.464080993Z",
+                                     "matchesBaseline":  true
+                                 }
 }

@@ -14,3 +14,4 @@ A baseline anterior é o commit 33ef688; não se atribui versão retroativa à p
 
 - Concorrencia PostgreSQL e isolamento de empresas qualificados sem skips nos cenarios selecionados.
 - Homologacao local preparada; smoke HTTP real aprovado. Sem deploy ou aprovacao operacional automatica.
+- Imagens Linux ARM64 candidata e V71-aware empacotadas com o JAR qualificado; image ID e hashes constam do manifesto. Nenhuma imagem foi iniciada contra produção.

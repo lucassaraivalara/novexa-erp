@@ -7,8 +7,23 @@
   "baselineCommit": "33ef6883b3afd177528e55f7f7d97f55cbeaedfd",
   "frontendCommit": "e9f426842ecff3c7962eaff2d9f5bc4f7aca4373",
   "backendCommit": "e9f426842ecff3c7962eaff2d9f5bc4f7aca4373",
-  "dockerImage": null,
+  "dockerImage": "novexa-api:0.1.0-rc.1",
   "dockerDigest": null,
+  "dockerImageId": "sha256:9538905733eec63a3788d7ac6db4cc5d26a44ae632595365d6835124cec4d9c1",
+  "dockerDigestStatus": "No registry push; local immutable Docker image ID recorded.",
+  "recoveryImage": "novexa-api:0.1.0-v71-recovery",
+  "recoveryImageId": "sha256:9538905733eec63a3788d7ac6db4cc5d26a44ae632595365d6835124cec4d9c1",
+  "candidateArtifact": {
+    "platform": "linux/arm64",
+    "applicationSourceCommit": "e9f426842ecff3c7962eaff2d9f5bc4f7aca4373",
+    "ociRevisionLabel": "eff5f9d374a829b860ec1593196d4ce3c1fcc9e8",
+    "packagingRecipeCommit": "6e2fdc0619a50e9413d397df73efdbaf07392039",
+    "qualifiedJarSha256": "f98bda9fdad04fdc8d1c2d31256d97ef0ff898a6484c4d9faec3c178a8c2c595",
+    "imageId": "sha256:9538905733eec63a3788d7ac6db4cc5d26a44ae632595365d6835124cec4d9c1",
+    "baseImage": "eclipse-temurin:21-jre-jammy@sha256:dff6eb46527bd293a3c06bbbe9e64e8c9f91f01905b5abbdad31761c03059d2c",
+    "migrationLabel": "V1-V63-except-V54,V71",
+    "migrationFilesV64ThroughV70Present": false
+  },
   "included": [
     "Taxa de Entrega no PDV",
     "versionamento de release"
@@ -302,10 +317,10 @@
     "deployed": false
   },
   "blockers": [
-    "Imagem Docker V71-aware pendente de build e verificacao dos labels.",
-    "Homologacao operacional explicita do Product Owner permanece pendente."
+    "Homologacao operacional explicita do Product Owner permanece pendente.",
+    "Gerar e verificar backup imediato e repetir a conferencia somente leitura da baseline antes de eventual deploy."
   ],
-  "rollback": "RELEASE_POLICY.md; nao reverter binario antigo com vendas de taxa positiva sem qualificar compatibilidade; nenhuma migration produtiva foi executada",
+  "rollback": "Recovery image V71-aware com o JAR qualificado preserva schema e dados; tags de release e recovery apontam ao mesmo image ID. Serve para recuperar falhas de empacotamento/runtime e reativar a build qualificada. Para defeito funcional, interromper operacoes afetadas e publicar hotfix compatível com V71. Nunca retornar ao binario pre-V71 após vendas com taxa positiva, remover coluna ou restaurar backup sobre produção.",
   "remotePush": false,
   "gatesUpdatedAt": "2026-11-17",
   "gates": {
@@ -316,8 +331,9 @@
     "tenantPostgres": "PASS_2",
     "backupRecovery": "PASS_LATEST_BACKUP_HASH_AND_FULL_SUPABASE_RESTORE",
     "backendSourceCommit": "PASS_DEPLOY_RECORD_MATCHES_ACTIVE_IMAGE_AND_GIT_ANCESTRY",
-    "candidateContainerImage": "PENDING_BUILD_AND_DIGEST",
-    "rollback": "V71_AWARE_BACKEND_REQUIRED_OLD_BINARY_UNSAFE_AFTER_POSITIVE_TAX",
+    "candidateContainerImage": "PASS_IMAGE_ID_LABELS_ARM64_AND_QUALIFIED_JAR",
+    "recoveryArtifact": "PASS_V71_AWARE_EXACT_QUALIFIED_JAR_IMAGE",
+    "rollback": "PASS_SCHEMA_PRESERVING_RECOVERY_ARTIFACT; FUNCTIONAL_DEFECT_REQUIRES_V71_COMPATIBLE_HOTFIX",
     "futureMigrations": "V64_V70_EXCLUDED_REQUIRE_SEPARATE_ORDER_QUALIFICATION",
     "manualApproval": "PENDING_PO",
     "homologationUrl": "http://127.0.0.1:5180",

@@ -5,19 +5,38 @@ Este procedimento prepara uma publicação isolada da Taxa de Entrega no PDV. A 
 ## Artefatos
 
 - Branch: `release/0.1.0`.
-- Commit de origem da imagem: preencher com o commit que contém o Dockerfile de release.
+- Commit do código de aplicação do JAR qualificado: `e9f426842ecff3c7962eaff2d9f5bc4f7aca4373`.
+- Revisão OCI e código de build da primeira imagem: `eff5f9d374a829b860ec1593196d4ce3c1fcc9e8`.
+- Commit do Dockerfile de empacotamento do JAR qualificado: `6e2fdc0619a50e9413d397df73efdbaf07392039`.
 - Imagem: `novexa-api:0.1.0-rc.1`.
-- Alias V71-aware de recuperação: `novexa-api:0.1.0-v71-recovery`. Ele aponta para o mesmo image ID da candidata e não representa uma implementação de código alternativa.
+- Image ID imutável da candidata e do artefato de recuperação: `sha256:9538905733eec63a3788d7ac6db4cc5d26a44ae632595365d6835124cec4d9c1` (Linux ARM64).
+- Alias V71-aware de recuperação: `novexa-api:0.1.0-v71-recovery`. Ambos os tags apontam para esse ID, que contém o JAR exato já qualificado, SHA-256 `f98bda9fdad04fdc8d1c2d31256d97ef0ff898a6484c4d9faec3c178a8c2c595`.
 - Plataforma alvo: Linux ARM64 da VM Oracle.
 - Migration da release: somente V71. O artefato contém V1 a V63, exceto o arquivo V54 ausente, e V71. V64 a V70 ficam fora.
 - O startup mantém Flyway habilitado, `validate-on-migrate=true`, `baseline-on-migrate=false`, `clean-disabled=true` e Hibernate `ddl-auto=validate`.
+
+## Reproduzir o empacotamento do JAR qualificado
+
+O build de recuperação usa o artefato previamente testado no clone PostgreSQL, SHA-256 `f98bda9fdad04fdc8d1c2d31256d97ef0ff898a6484c4d9faec3c178a8c2c595`. Como `.dockerignore` exclui `target`, preparar um diretório temporário contendo somente `Dockerfile.runtime` como `Dockerfile` e `target/novexa-api-0.1.0-rc.1.jar`, verificar o hash acima e executar:
+
+```bash
+sudo docker build --pull \
+  --build-arg APP_VERSION=0.1.0-rc.1 \
+  --build-arg VCS_REF=eff5f9d374a829b860ec1593196d4ce3c1fcc9e8 \
+  --build-arg FLYWAY_MIGRATIONS=V1-V63-except-V54,V71 \
+  -t novexa-api:0.1.0-rc.1 \
+  -t novexa-api:0.1.0-v71-recovery \
+  /tmp/novexa-release-010-recovery-context
+```
+
+Depois, conferir que ambos os tags retornam o image ID do manifesto e que o conteúdo de `/app/app.jar` ainda possui o SHA-256 qualificado. O tag local não substitui uma digest de registry; não houve push.
 
 ## Gate imediatamente antes da publicação
 
 1. Conferir que o container ativo continua no image ID aprovado para a baseline e que os metadados de deploy vinculam esse ID ao commit produtivo registrado no manifesto.
 2. Confirmar que o histórico do banco continua em V63, com checksum V63 `-1070743001`, sem falhas e sem alterações desde o clone qualificado. Divergência em versão, checksum ou histórico interrompe o procedimento.
 3. Criar um novo backup pelo procedimento operacional vigente. Conferir manifesto SHA-256 e integridade do arquivo antes de continuar. A restauração Supabase de 17/11 qualifica o fluxo, mas não substitui o backup do instante da publicação.
-4. Confirmar que os dois nomes locais da imagem apontam para o mesmo image ID e que os labels version, revision e migration set correspondem ao manifesto.
+4. Confirmar que os dois nomes locais apontam para o image ID acima e que os labels version, revision e migration set correspondem ao manifesto. A imagem não foi enviada a registry; o identificador imutável disponível é o image ID local.
 5. Confirmar aprovação manual do Product Owner para a composição homologada. Sem aprovação, não executar os comandos de aplicação abaixo.
 6. Confirmar que nenhuma migration V64 a V70 está selecionada. Não usar `outOfOrder`, `repair` ou `baseline`.
 
@@ -70,7 +89,7 @@ O Compose usa `pull_policy: never`; não há pull de registry. O startup deve va
 
 Interromper se qualquer gate divergir, houver falha de checksum, aplicação de uma migration diferente de V71, Hibernate validate falhar, readiness não recuperar dentro do limite operacional ou aparecer regressão crítica em logs/health. Não testar venda real para diagnosticar.
 
-Depois de V71 aplicada, não restaurar backup sobre produção, remover a coluna, usar `repair` ou voltar à imagem anterior. Para falha de container/configuração, reativar a tag `novexa-api:0.1.0-v71-recovery`, que aponta para o mesmo image ID V71-aware. Se o defeito estiver no código da candidata, interromper novas operações de venda afetadas e publicar uma correção progressiva baseada em V71. A imagem anterior não é compatível com a validação Flyway/schema da V71 nem com vendas de taxa positiva.
+Antes de V71 aplicada, se o backend novo não iniciar, manter a instância anterior ativa e interromper a tentativa. Depois de V71 aplicada, nunca remover a coluna, usar `repair`, restaurar backup sobre produção ou voltar ao binário anterior. Para falha de empacotamento/runtime, ativar `novexa-api:0.1.0-v71-recovery`, que contém o JAR exato validado no clone V71. Os tags candidata e recuperação têm o mesmo código, portanto trocar de tag não corrige defeito funcional. Se houver falha funcional, interromper as operações afetadas e publicar hotfix compatível com V71; se a falha estiver limitada à interface de taxa, avaliar retorno do frontend anterior mantendo este backend V71-aware. Não retornar ao binário pré-V71 após vendas com taxa positiva.
 
 Preservar o backup e os registros financeiros. A recuperação é feita por código compatível com o schema existente, nunca por downgrade de banco.
 
