@@ -15,6 +15,8 @@ Este procedimento prepara uma publicação isolada da Taxa de Entrega no PDV. A 
 - Migration da release: somente V71. O artefato contém V1 a V63, exceto o arquivo V54 ausente, e V71. V64 a V70 ficam fora.
 - O startup mantém Flyway habilitado, `validate-on-migrate=true`, `baseline-on-migrate=false`, `clean-disabled=true` e Hibernate `ddl-auto=validate`.
 
+Os commits diferem porque `e9f4268` identifica o código da aplicação que gerou o JAR qualificado; `eff5f9d` é a revisão OCI usada na primeira composição do container e inclui os arquivos de release. `backend/novexa-api/src/main` não mudou entre eles. `6e2fdc0` adicionou o Dockerfile de empacotamento do JAR validado. O JAR e seu SHA foram transferidos por SCP ao host, conferidos antes do build local; a imagem não depende de registry.
+
 ## Reproduzir o empacotamento do JAR qualificado
 
 O build de recuperação usa o artefato previamente testado no clone PostgreSQL, SHA-256 `f98bda9fdad04fdc8d1c2d31256d97ef0ff898a6484c4d9faec3c178a8c2c595`. Como `.dockerignore` exclui `target`, preparar um diretório temporário contendo somente `Dockerfile.runtime` como `Dockerfile` e `target/novexa-api-0.1.0-rc.1.jar`, verificar o hash acima e executar:
@@ -32,6 +34,8 @@ sudo docker build --pull \
 Depois, conferir que ambos os tags retornam o image ID do manifesto e que o conteúdo de `/app/app.jar` ainda possui o SHA-256 qualificado. O tag local não substitui uma digest de registry; não houve push.
 
 ## Gate imediatamente antes da publicação
+
+Em 17/11/2026, a leitura direta e somente leitura confirmou o container anterior em execução, image ID `sha256:7ccc3ee323b08383c2b1411b0c4a6990673c3c43a3e3c904b4c7020838541951`, e Flyway V63/checksum `-1070743001`, sem migrations falhas. A query retornou zero linhas para V54 e V64–V71, inclusive V71. O backup `novexa-postgres-20261117T172925Z-e22ad42f.dump` foi criado às 17:29:27 UTC, 1.612.209 bytes, SHA-256 `1119018398f7eb1c2c4ebe6d6dff486087c1977aca7c82020d123c2eda9123e3`; o manifesto bate e `pg_restore --list` passou. Esse dump não foi restaurado integralmente; a restauração integral qualificada continua sendo a do backup das 06:00 UTC. Repetir a leitura e gerar um backup final antes de eventual publicação posterior.
 
 1. Conferir que o container ativo continua no image ID aprovado para a baseline e que os metadados de deploy vinculam esse ID ao commit produtivo registrado no manifesto.
 2. Confirmar que o histórico do banco continua em V63, com checksum V63 `-1070743001`, sem falhas e sem alterações desde o clone qualificado. Divergência em versão, checksum ou histórico interrompe o procedimento.

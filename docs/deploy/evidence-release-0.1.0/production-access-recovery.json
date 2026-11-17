@@ -51,7 +51,7 @@
     "releaseDecision":  "NO-GO",
     "remaining":  [
                       "explicit operational PO homologation pending",
-                      "fresh backup and read-only production baseline check immediately before deployment"
+                      "repeat read-only baseline check and create/verify final backup immediately before any later deployment"
                   ],
     "candidateImage":  {
                            "status":  "BUILT_AND_VERIFIED",
@@ -74,5 +74,24 @@
                                      "status":  "running",
                                      "startedAt":  "2026-11-05T15:31:57.464080993Z",
                                      "matchesBaseline":  true
-                                 }
+                                 },
+    "livePreDeployReadOnly":  {
+                                 "checkedDate":  "2026-11-17",
+                                 "database":  "postgres",
+                                 "highestSuccessfulVersion":  63,
+                                 "v63Checksum":  -1070743001,
+                                 "failedMigrations":  0,
+                                 "v54Rows":  0,
+                                 "v64ThroughV71Rows":  0,
+                                 "v71Rows":  0
+                             },
+    "freshBackup":  {
+                        "file":  "novexa-postgres-20261117T172925Z-e22ad42f.dump",
+                        "createdUtc":  "2026-11-17T17:29:27Z",
+                        "bytes":  1612209,
+                        "sha256":  "1119018398f7eb1c2c4ebe6d6dff486087c1977aca7c82020d123c2eda9123e3",
+                        "manifestHashMatches":  true,
+                        "archiveRead":  "PASS",
+                        "fullRestoreOfThisDump":  false
+                    }
 }
