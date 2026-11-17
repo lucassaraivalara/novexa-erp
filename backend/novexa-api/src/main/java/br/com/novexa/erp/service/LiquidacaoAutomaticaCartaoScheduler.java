@@ -10,9 +10,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 
 @Component
+@ConditionalOnProperty(prefix = "novexa.scheduler.liquidacao-automatica", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class LiquidacaoAutomaticaCartaoScheduler {
     private static final Logger log = LoggerFactory.getLogger(LiquidacaoAutomaticaCartaoScheduler.class);
     private final RecebivelRepository recebiveis;
