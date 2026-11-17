@@ -25,6 +25,28 @@
     "migrationLabel": "V1-V63-except-V54,V71",
     "migrationFilesV64ThroughV70Present": false
   },
+  "localHomologation": {
+    "status": "RUNNING",
+    "evidence": "docs/deploy/evidence-release-0.1.0/local-homologacao-banco-local-2026-11-17.json",
+    "sourceCommit": "d3a7bb526b43db522625be2c252dc9a485dc88bb",
+    "backendJar": "backend/novexa-api/target/local-homologacao-build/target/novexa-api-0.1.0-rc.1.jar",
+    "backendJarSha256": "9c708ffb6fb06a3e107f9d8f3bd5e828c4e25ec2b8cedd5c6654aca2c02149d2",
+    "originalQualifiedProductionJarSha256Preserved": "f98bda9fdad04fdc8d1c2d31256d97ef0ff898a6484c4d9faec3c178a8c2c595",
+    "database": "novexa_erp",
+    "schema": "public",
+    "flywayTarget": 71,
+    "flywayValidatedMigrations": 72,
+    "flywayPendingMigrations": 0,
+    "flywayFailedMigrations": 0,
+    "hibernateDdlAuto": "validate",
+    "schedulerProperty": "novexa.scheduler.liquidacao-automatica.enabled",
+    "schedulerDefaultEnabled": true,
+    "schedulerLocalProfileEnabled": false,
+    "backendUrl": "http://127.0.0.1:18083",
+    "frontendUrl": "http://127.0.0.1:5180",
+    "frontendApiUrl": "http://127.0.0.1:18083",
+    "productionArtifactModified": false
+  },
   "included": [
     "Taxa de Entrega no PDV",
     "versionamento de release"

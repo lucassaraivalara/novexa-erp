@@ -1,0 +1,56 @@
+{
+  "date": "2026-11-17",
+  "status": "RUNNING",
+  "branch": "release/0.1.0",
+  "sourceCommit": "d3a7bb526b43db522625be2c252dc9a485dc88bb",
+  "scheduler": {
+    "property": "novexa.scheduler.liquidacao-automatica.enabled",
+    "defaultEnabled": true,
+    "localProfileEnabled": false,
+    "targetedTests": {
+      "run": 2,
+      "passed": 2,
+      "failed": 0
+    }
+  },
+  "backendArtifact": {
+    "path": "backend/novexa-api/target/local-homologacao-build/target/novexa-api-0.1.0-rc.1.jar",
+    "sha256": "9c708ffb6fb06a3e107f9d8f3bd5e828c4e25ec2b8cedd5c6654aca2c02149d2",
+    "originalReleaseJarSha256": "f98bda9fdad04fdc8d1c2d31256d97ef0ff898a6484c4d9faec3c178a8c2c595"
+  },
+  "database": {
+    "database": "novexa_erp",
+    "schema": "public",
+    "host": "localhost",
+    "port": 5432,
+    "historyRows": 73,
+    "latestVersion": 71,
+    "failedHistoryRows": 0,
+    "flywayValidatedMigrations": 72,
+    "pendingMigrations": 0,
+    "validation": "PASS",
+    "hibernateDdlAuto": "validate",
+    "hibernateStartup": "PASS",
+    "migrationsExecuted": 0
+  },
+  "homologationOnlyMigrationSources": {
+    "path": "backend/novexa-api/target/local-homologacao-build/flyway-local-only",
+    "versions": "V64-V70",
+    "source": "original SQL files from the local repository",
+    "includedInBackendJar": false
+  },
+  "services": {
+    "backendUrl": "http://127.0.0.1:18083",
+    "backendReadiness": "HTTP 200 UP",
+    "frontendUrl": "http://127.0.0.1:5180",
+    "frontend": "HTTP 200",
+    "frontendViteApiUrl": "http://127.0.0.1:18083",
+    "corsPreflightFromFrontendOrigin": "HTTP 200"
+  },
+  "credentials": "Existing local DB and JWT settings were reused from local configuration; no values recorded.",
+  "production": {
+    "deployed": false,
+    "pushOrMerge": false,
+    "productionArtifactModified": false
+  }
+}
