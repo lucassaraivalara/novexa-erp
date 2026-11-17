@@ -1,0 +1,63 @@
+﻿{
+    "checkedAt":  "2026-11-17",
+    "ssh":  {
+                "result":  "PASS",
+                "method":  "explicit documented identity with ssh -i and IdentitiesOnly=yes",
+                "cause":  "SSH agent socket unavailable and previous command omitted the documented identity; explicit -i and IdentitiesOnly=yes succeeded"
+            },
+    "activeBackend":  {
+                          "container":  "novexa-api",
+                          "imageId":  "sha256:7ccc3ee323b08383c2b1411b0c4a6990673c3c43a3e3c904b4c7020838541951",
+                          "createdAt":  "2026-11-05T15:31:57Z",
+                          "repositoryDigest":  null,
+                          "artifactVersion":  "0.0.1-SNAPSHOT",
+                          "sourceCommit":  "1d29b443380dfea6ae3bfb955e04d4ed0233e070",
+                          "sourceCommitStatus":  "corroborated by deployment records whose newImage and production image match active imageId; commit is ancestor of candidate baseline",
+                          "deploymentImageRecord":  "/home/ubuntu/novexa-sprint23cd-20261105/image-result.json",
+                          "deploymentProductionRecord":  "/home/ubuntu/novexa-sprint23cd-20261105/production-result.json",
+                          "productionFlywayVersion":  63,
+                          "productionFlywayChecksum":  "-1070743001"
+                      },
+    "productionDatabase":  {
+                               "latestBackup":  "novexa-postgres-20261117T060002Z-b51b34e2.dump",
+                               "backupUtc":  "2026-11-17T06:00:02Z",
+                               "bytes":  1610456,
+                               "sha256":  "7e9c9b61b3b0a5771f7d9e205082d9a768f566b00494746ee2a484015fd39a3f",
+                               "hashMatchesManifest":  true,
+                               "flywayVersion":  63,
+                               "failedMigrations":  0
+                           },
+    "isolatedRecovery":  {
+                             "image":  "supabase/postgres:17.6.1.178@sha256:c282d393ae56fd165b7ada2ddbac55e582a601b86f3840aa2bbc112e43d3a570",
+                             "restore":  "PASS",
+                             "candidateJar":  "novexa-api-0.1.0-rc.1.jar",
+                             "candidateJarSha256":  "f98bda9fdad04fdc8d1c2d31256d97ef0ff898a6484c4d9faec3c178a8c2c595",
+                             "flywayBefore":  63,
+                             "resolvedMigrationsValidated":  63,
+                             "migrationsApplied":  [
+                                                       71
+                                                   ],
+                             "versions64Through70Applied":  0,
+                             "flywayAfter":  71,
+                             "v71Checksum":  -1147503807,
+                             "hibernateValidate":  "PASS",
+                             "salesBeforeAndAfter":  817,
+                             "nullTaxRowsAfter":  0,
+                             "nonzeroTaxRowsAfter":  0,
+                             "oldTotalFormulaViolations":  0,
+                             "containerAndInternalNetworkRemoved":  true
+                         },
+    "productionMutated":  false,
+    "releaseDecision":  "NO-GO",
+    "remaining":  [
+                      "active backend source commit unavailable",
+                      "candidate Docker image/digest and V71-aware recovery artifact pending",
+                      "explicit operational PO homologation pending"
+                  ],
+    "candidateImage":  {
+                           "status":  "BUILD_PENDING",
+                           "plannedTag":  "novexa-api:0.1.0-rc.1",
+                           "recoveryAlias":  "novexa-api:0.1.0-v71-recovery",
+                           "buildCommit":  "pending"
+                       }
+}

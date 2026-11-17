@@ -65,3 +65,16 @@ Compatibilidade futura: V64-V70 continuam excluidas deste pacote. Sua introducao
 Rastreabilidade: commits originais e9f4268/a9bf348/cc0040d possuem autor Git configurado Lucas Saraiva; isso e metadado Git e nao prova aprovacao funcional do PO. Novos commits desta rodada contem apenas testes e evidencias dos gates. Nenhum push foi realizado, pois gatilhos remotos nao foram comprovados como seguros.
 
 Para GO ainda faltam: acesso administrativo autorizado, baseline real e backup recente restauravel em laboratorio Supabase compativel; qualificacao contra esse historico; imagem/digest recuperavel e homologacao explicita do PO. O PO precisa apenas prover o mecanismo de acesso ja autorizado e registrar o resultado do roteiro manual. Nao ha pedido generico de nova aprovacao tecnica.
+
+## L. Acesso, baseline e recuperação em 17/11/2026
+
+A falha SSH foi resolvida usando a identidade privada já documentada com `-i` e `IdentitiesOnly=yes`. A tentativa anterior omitiu a identidade documentada; o agente SSH estava indisponível (`ssh-add -l` não encontrou socket). Nenhuma chave foi copiada, impressa ou alterada.
+
+- Backend ativo: container `novexa-api`, image ID `sha256:7ccc3ee323b08383c2b1411b0c4a6990673c3c43a3e3c904b4c7020838541951`, criado em 05/11/2026. O JAR não contém metadado Git, porém os registros remotos `image-result.json` e `production-result.json` vinculam esse image ID ao commit `1d29b443380dfea6ae3bfb955e04d4ed0233e070`, V63 e checksum `-1070743001`. O image ID do container ativo coincide. A ancestralidade Git confirma que esse commit está na baseline do candidato. A rastreabilidade foi comprovada por evidência de deploy, apesar dos metadados ausentes no JAR/imagem.
+- O backup diário de 17/11/2026 06:00 UTC foi verificado por SHA-256 (`7e9c9b61b3b0a5771f7d9e205082d9a768f566b00494746ee2a484015fd39a3f`) e restaurado integralmente em contêiner temporário Supabase/PostgreSQL 17.6.1.178, rede Docker interna, volume apenas tmpfs e sem saída para rede externa. O clone reportou Flyway V63, zero falhas e 817 vendas. O contêiner e a rede foram removidos após a validação.
+- O JAR exato `0.1.0-rc.1` validou as 63 migrations resolvidas, aplicou somente V71 (`-1147503807`), iniciou com Hibernate `ddl-auto=validate` e preservou as 817 vendas. V64–V70 não foram executadas. Depois da migration, não há vendas com taxa nula, taxa diferente de zero ou divergência da fórmula total.
+- Nenhuma migration ou escrita foi feita no banco operacional. Não se habilitou `outOfOrder`, `repair` ou `baseline`.
+
+A restauração lógica e a compatibilidade da candidata com o snapshot V63 foram comprovadas. A origem do backend ativo foi rastreada por dois registros de deploy que apontam para o image ID atual e para `1d29b443380dfea6ae3bfb955e04d4ed0233e070`; esse commit é ancestral da baseline do candidato. A imagem Docker candidata ainda será construída e identificada nesta execução. Após V71, a recuperação deve manter o schema e usar o artefato V71-aware. A homologação operacional explícita do Product Owner continua pendente.
+
+**Decisão: NO-GO para publicação.** A baseline e a restauração foram comprovadas. A imagem candidata está sendo preparada; a homologação operacional explícita do Product Owner permanece pendente.

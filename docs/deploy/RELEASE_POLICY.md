@@ -13,10 +13,10 @@ Recuperação: preservar digest anterior, deployment e backup validado. Voltar f
 A sequência desta candidata é V1–V63 (sem V54) e V71. V64–V70 não entram no pacote. Antes de produção, confirmar V54 DELETED se existir no destino e qualificar a cópia do histórico real; o ensaio vazio não resolve esse gate. Publicar V71 antes das versões menores torna a futura introdução de V64–V70 uma mudança fora de ordem a qualificar e autorizar separadamente. Não habilitar outOfOrder genericamente.
 
 
-## Gate operacional confirmado em 17/11/2026
+## Gate operacional atualizado em 17/11/2026
 
-A tentativa administrativa SSH BatchMode foi recusada por publickey. Antes de deploy, disponibilizar acesso autorizado sem copiar chaves/secrets para Git. Consultar somente digest/labels/health e metadados Flyway; registrar backup recente e validar restore em imagem PostgreSQL/Supabase que contenha as mesmas extensoes/versoes (incluindo supabase_vault se presente). Restore public anterior nao prova recuperacao integral.
+O acesso SSH funciona com a identidade privada já documentada, usando `-i` e `IdentitiesOnly=yes`. O container ativo coincide com `image-result.json` e `production-result.json` do deploy Sprint23CD, que vinculam o image ID ao commit `1d29b443380dfea6ae3bfb955e04d4ed0233e070`, V63 e checksum `-1070743001`. Esse commit é ancestral da baseline release.
 
-O teste PostgreSQL reproduziu a formula de total anterior sobre venda com taxa positiva e recebeu violacao da constraint V71. A recuperacao requer imagem V71-aware previamente construida e qualificada; voltar simplesmente ao backend anterior nao e um procedimento aprovado. Preservar coluna, historico e vendas. Sem essa imagem e backup recuperavel, manter NO-GO.
+O backup de 17/11 foi verificado por hash e restaurado integralmente em clone isolado Supabase/PostgreSQL 17.6.1.178. O JAR candidato validou V63, aplicou somente V71, passou Hibernate validate e preservou 817 vendas. Não houve alteração de produção.
 
-Roteiro manual e ambiente local em HOMOLOGACAO_0.1.0.md. Aprovar a composicao testada, nao apenas a versao nominal. Somente depois preencher digest e baseline reais do manifesto e executar o fluxo de publicacao. Nenhum push de branch sem verificar o efeito da integracao Vercel.
+A imagem V71-aware da release e seu alias de recuperação estão sendo preparados no host ARM64, sem iniciar container de produção. O deploy permanece NO-GO até a imagem/labels serem verificados e o Product Owner concluir a homologação operacional. Procedimento, baseline imediatamente anterior, aplicação e recuperação estão em [PROCEDIMENTO_PUBLICACAO_0.1.0.md](PROCEDIMENTO_PUBLICACAO_0.1.0.md).

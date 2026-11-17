@@ -1,0 +1,4 @@
+services:
+  novexa-api:
+    image: novexa-api:0.1.0-v71-recovery
+    pull_policy: never
