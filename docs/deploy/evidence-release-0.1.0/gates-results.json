@@ -1,0 +1,20 @@
+{
+  "postgresConcurrency": {
+    "run": 5,
+    "passed": 5,
+    "skipped": 0
+  },
+  "postgresTenant": {
+    "run": 2,
+    "passed": 2,
+    "skipped": 0
+  },
+  "postgresMigrationRollback": {
+    "run": 1,
+    "passed": 1,
+    "skipped": 0
+  },
+  "previousFailure": "rollback assertion initially hit troco constraint; adjusted only synthetic statement to preserve troco and isolate total formula; final test passed",
+  "sqlChanged": false,
+  "productionChanged": false
+}

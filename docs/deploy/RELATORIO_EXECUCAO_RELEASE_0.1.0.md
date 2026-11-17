@@ -44,3 +44,24 @@ Plano em RELEASE_POLICY.md. Preservar deployment, digest e backup recuperável a
 4. Construir imagem com digest/OCI revision e executar smoke de staging coerente antes do GO.
 
 Próximo passo é fechar esses gates nesta branch. Nenhum novo prompt técnico é necessário para decisões rotineiras, mas não existe autorização para inventar acesso, homologação ou ignorar gates.
+
+
+## K. Fechamento dos gates em 17/11/2026
+
+Decisao atual: NO-GO. Nenhuma alteracao produtiva. Continuidade sobre cc0040d, sem reconstruir a composicao funcional.
+
+| Bloqueador original | Resultado atual | Evidencia/limite |
+|---|---|---|
+| Baseline produtiva | Bloqueado por acesso | SSH BatchMode ao host Oracle conhecido recusado por publickey. Alias Vercel permanece dpl_J59U2y6SXwdEnSo5zGZCGUTznbWn. UP publico nao comprova digest/schema |
+| V71/copia produtiva | Parcial | SQL identico a cc0040d normalizando LF/CRLF, identico byte a byte ao JAR; V64-V70 ausentes no JAR. Ensaio PostgreSQL sintetico reaproveitado/ampliado. Nao substitui copia do historico produtivo atual |
+| Concorrencia | Resolvido para escopo testado | 5 testes PostgreSQL concorrentes sem skips e 2 de isolamento adicionais aprovados. Os 4 skips anteriores sao 2 metodos herdados duas vezes. Nao se habilitou H2 artificialmente |
+| Backup e recuperacao | Bloqueado por acesso/infra | Sem backup produtivo recente disponivel para inspecao. Evidencia herdada schema-runtime-qualification.json comprova restore V62->V63 em 05/11, nao V71 atual. Nao atribuir a ela qualificação inexistente. Restore integral Supabase requer imagem/extensoes compativeis, incluindo supabase_vault; Docker nao disponivel nesta maquina. Nenhum dump real copiado/exposto |
+| Homologacao operacional | Ambiente pronto; PO pendente | 5180/18083, dados sinteticos, login HTTP real e roteiro HOMOLOGACAO_0.1.0.md. Smoke real sem taxa/com taxa, retry, consulta e cancelamento aprovado; saldo final estoque100/caixa0 |
+
+O teste adicional de rollback reproduz a formula anterior subtotal-desconto sobre venda com taxa positiva: o banco rejeita a gravacao. Portanto, backend antigo nao e rollback operacional seguro para esse estado. Preservar V71, bloquear temporariamente novas operacoes afetadas e usar imagem de recuperacao V71-aware previamente qualificada; remover taxa de dados ou schema nao e procedimento de rollback. Nenhuma imagem de recuperacao nova foi construida ou declarada validada. Frontend anterior so pode retornar com backend V71-aware e tratamento explicito para a entrada de taxa; o rollback de UI nao reescreve vendas existentes.
+
+Compatibilidade futura: V64-V70 continuam excluidas deste pacote. Sua introducao apos V71 exigira qualificacao/autorizacao propria de sequencia e historico, sem outOfOrder global. Compatibilidade futura nao foi declarada aprovada pela simples validacao do pacote atual.
+
+Rastreabilidade: commits originais e9f4268/a9bf348/cc0040d possuem autor Git configurado Lucas Saraiva; isso e metadado Git e nao prova aprovacao funcional do PO. Novos commits desta rodada contem apenas testes e evidencias dos gates. Nenhum push foi realizado, pois gatilhos remotos nao foram comprovados como seguros.
+
+Para GO ainda faltam: acesso administrativo autorizado, baseline real e backup recente restauravel em laboratorio Supabase compativel; qualificacao contra esse historico; imagem/digest recuperavel e homologacao explicita do PO. O PO precisa apenas prover o mecanismo de acesso ja autorizado e registrar o resultado do roteiro manual. Nao ha pedido generico de nova aprovacao tecnica.

@@ -84,6 +84,9 @@ class TaxaEntregaMigrationPostgresTest {
             }
             assertThatThrownBy(() -> s.execute("update vendas set total=96.00,troco=4.00"))
                     .hasMessageContaining("ck_vendas_total_com_taxa_entrega");
+            // A formula do backend anterior nao inclui a taxa: rollback exige binario compativel.
+            assertThatThrownBy(() -> s.execute("update vendas set total=subtotal-desconto,troco=valor_recebido-(subtotal-desconto)"))
+                    .hasMessageContaining("ck_vendas_total_com_taxa_entrega");
         }
         assertThat(flyway.migrate().migrationsExecuted).isZero();
     }

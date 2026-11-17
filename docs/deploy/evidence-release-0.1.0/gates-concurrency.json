@@ -1,0 +1,30 @@
+{
+  "date": "2026-11-17",
+  "disabledReports": 4,
+  "distinctMethods": [
+    {
+      "name": "vendaConfirmaEntradaAntesDeFechamentoConcorrente",
+      "baseline": "33ef688 ja Disabled",
+      "reportedTwice": "VendaHttpTest e VendaPrazoHttpTest herda o mesmo metodo",
+      "reason": "H2 nao garante ordem de lock",
+      "coverage": "venda com lock primeiro; fechamento aguarda commit",
+      "postgres": "PASS"
+    },
+    {
+      "name": "fechamentoConcorrentePrimeiroImpedeEntradaNaSessaoFechada",
+      "baseline": "33ef688 ja Disabled",
+      "reportedTwice": "VendaHttpTest e VendaPrazoHttpTest herda o mesmo metodo",
+      "reason": "H2 nao garante ordem de lock",
+      "coverage": "fechamento primeiro; venda aguarda e retorna 409 sem efeitos",
+      "postgres": "PASS"
+    }
+  ],
+  "extraPostgresPassed": [
+    "taxaPositivaRetryConcorrenteECancelamentoPreservamSaldo",
+    "mistoRetryConcorrenteNaoDuplicaPagamentosEstoqueOuCaixa",
+    "cicloPixConfirmacaoECancelamentoConcorrentes",
+    "outraEmpresaNaoCancelaVendaFaturadaNemAlteraSeusEfeitos",
+    "consultaPagamentosRespeitaTenantEAutenticacao"
+  ],
+  "productionWrites": false
+}

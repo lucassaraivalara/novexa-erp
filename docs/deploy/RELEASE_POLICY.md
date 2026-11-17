@@ -11,3 +11,12 @@ Para publicar: consultar alias Vercel/SHA, container Oracle/digest/labels/health
 Recuperação: preservar digest anterior, deployment e backup validado. Voltar frontend somente se contrato compatível. V71 permanece: vendas com taxa positiva impedem presumir compatibilidade do backend anterior. Preferir correção progressiva/binário compatível; restore de dados exige decisão separada sobre transações posteriores. Não remover coluna, executar repair ou editar histórico.
 
 A sequência desta candidata é V1–V63 (sem V54) e V71. V64–V70 não entram no pacote. Antes de produção, confirmar V54 DELETED se existir no destino e qualificar a cópia do histórico real; o ensaio vazio não resolve esse gate. Publicar V71 antes das versões menores torna a futura introdução de V64–V70 uma mudança fora de ordem a qualificar e autorizar separadamente. Não habilitar outOfOrder genericamente.
+
+
+## Gate operacional confirmado em 17/11/2026
+
+A tentativa administrativa SSH BatchMode foi recusada por publickey. Antes de deploy, disponibilizar acesso autorizado sem copiar chaves/secrets para Git. Consultar somente digest/labels/health e metadados Flyway; registrar backup recente e validar restore em imagem PostgreSQL/Supabase que contenha as mesmas extensoes/versoes (incluindo supabase_vault se presente). Restore public anterior nao prova recuperacao integral.
+
+O teste PostgreSQL reproduziu a formula de total anterior sobre venda com taxa positiva e recebeu violacao da constraint V71. A recuperacao requer imagem V71-aware previamente construida e qualificada; voltar simplesmente ao backend anterior nao e um procedimento aprovado. Preservar coluna, historico e vendas. Sem essa imagem e backup recuperavel, manter NO-GO.
+
+Roteiro manual e ambiente local em HOMOLOGACAO_0.1.0.md. Aprovar a composicao testada, nao apenas a versao nominal. Somente depois preencher digest e baseline reais do manifesto e executar o fluxo de publicacao. Nenhum push de branch sem verificar o efeito da integracao Vercel.

@@ -1090,3 +1090,8 @@ Regras de negócio permanecem em [estoque.md](estoque.md), sem alteração arqui
 ## Release 0.1.0-rc.1 (16/11/2026)
 
 Candidata isolada de Taxa de Entrega preparada e qualificada; NO-GO produtivo. Relatório em [execução da release](../deploy/RELATORIO_EXECUCAO_RELEASE_0.1.0.md). Baseline Oracle/backup, homologação operacional e clone produtivo permanecem gates.
+
+
+## Gates release 0.1.0-rc.1 (17/11/2026)
+
+Oito verificacoes PostgreSQL adicionais aprovadas (concorrencia, tenant e rollback), smoke HTTP real e homologacao sintetica em 5180/18083 preparados. NO-GO: SSH produtivo recusado por publickey, backup/restauracao compativel e aprovacao operacional pendentes. Detalhes em docs/deploy/RELATORIO_EXECUCAO_RELEASE_0.1.0.md. Sem deploy.

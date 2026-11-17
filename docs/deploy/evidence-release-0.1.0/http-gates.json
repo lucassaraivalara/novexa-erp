@@ -1,0 +1,20 @@
+{
+  "httpReal": true,
+  "database": "novexa_release010_manual_20261117",
+  "cenarios": [
+    {
+      "taxa": 0,
+      "total": 20.0,
+      "retryMesmoId": true,
+      "cancelada": true
+    },
+    {
+      "taxa": 2.5,
+      "total": 22.5,
+      "retryMesmoId": true,
+      "cancelada": true
+    }
+  ],
+  "saldoEstoqueFinal": 100,
+  "saldoCaixaLiquido": 0
+}

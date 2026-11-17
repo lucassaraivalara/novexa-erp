@@ -283,7 +283,10 @@
     "frontendPassed": 49,
     "frontendBuild": "PASS",
     "backendPackage": "PASS",
-    "flywayHibernatePostgres": "PASS"
+    "flywayHibernatePostgres": "PASS",
+    "concurrencyPostgresPassed": 5,
+    "tenantPostgresPassed": 2,
+    "realHttpSmoke": "PASS_ZERO_AND_POSITIVE_TAX_RETRY_QUERY_CANCEL"
   },
   "production": {
     "frontendDeployment": "dpl_J59U2y6SXwdEnSo5zGZCGUTznbWn",
@@ -294,11 +297,23 @@
     "deployed": false
   },
   "blockers": [
-    "baseline Oracle/PostgreSQL produtivo nao reconfirmada",
-    "backup recente e recuperacao nao comprovados",
-    "homologacao operacional da composicao taxa pendente",
-    "quatro testes de concorrencia desabilitados existentes nao qualificados nesta composicao"
+    "baseline Oracle/PG atual e backup recente indisponiveis por SSH publickey",
+    "restauracao compativel supabase_vault e clone produtivo pendentes",
+    "homologacao operacional explicita PO pendente",
+    "imagem/digest e recuperacao V71-aware pendentes"
   ],
   "rollback": "RELEASE_POLICY.md; nao reverter binario antigo com vendas de taxa positiva sem qualificar compatibilidade; nenhuma migration produtiva foi executada",
-  "remotePush": false
+  "remotePush": false,
+  "gatesUpdatedAt": "2026-11-17",
+  "gates": {
+    "productionBaseline": "BLOCKED_SSH_PUBLICKEY",
+    "v71Artifact": "PASS",
+    "v71RealProductionClone": "PENDING_ACCESS",
+    "concurrencyPostgres": "PASS_5",
+    "tenantPostgres": "PASS_2",
+    "backupRecovery": "BLOCKED_ACCESS_AND_COMPATIBLE_LAB",
+    "manualApproval": "PENDING_PO",
+    "homologationUrl": "http://127.0.0.1:5180",
+    "backendUrl": "http://127.0.0.1:18083"
+  }
 }

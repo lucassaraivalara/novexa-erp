@@ -9,3 +9,8 @@
 - Não inclui Devoluções, recuperação de senha, Loja Virtual ou ativação ERP do Site-Loja.
 
 A baseline anterior é o commit 33ef688; não se atribui versão retroativa à produção.
+
+### Qualificacao adicional em 17/11/2026
+
+- Concorrencia PostgreSQL e isolamento de empresas qualificados sem skips nos cenarios selecionados.
+- Homologacao local preparada; smoke HTTP real aprovado. Sem deploy ou aprovacao operacional automatica.
