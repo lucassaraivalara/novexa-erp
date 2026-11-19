@@ -1,6 +1,32 @@
 # Publicação da release 0.1.0
 
-Este procedimento prepara uma publicação isolada da Taxa de Entrega no PDV. A publicação exige homologação operacional explícita do Product Owner. Até essa aprovação, mantenha o status NO-GO.
+## Reconfirmação de 18–19/11/2026 e execução posterior
+
+Este roteiro não foi executado. O Product Owner aprovou funcionalmente a Taxa de Entrega, inclusive cancelamento e estorno, em 18/11/2026; autorização explícita de publicação continua necessária. Ver `HOMOLOGACAO_RELEASE_0.1.0.md` para os limites das evidências por cenário. Não copiar o JAR fino atual de target nem o JAR adaptado de homologação. O JAR qualificado continua na imagem remota; SHA interno `f98bda9fdad04fdc8d1c2d31256d97ef0ff898a6484c4d9faec3c178a8c2c595`. Fonte FE/BE `e9f4268`; HEAD da branch `2d13759` inclui o controle local do scheduler e documentação além da candidata, sem nova funcionalidade.
+
+Em 19/11/2026 foi criado um backup lógico não-pruning e oito backups anteriores foram conferidos como preservados. O build estático preparado está em `frontend/.release-artifacts/0.1.0-rc.1`, com a URL API produtiva verificada; detalhes e hashes estão em `evidence-release-0.1.0/backup-qualification-20261119T014309Z.json` e `frontend-build-20261119.json`. Vercel CLI 66.2.0 está disponível via npx, mas a sessão não está autenticada (`whoami`: Logged out); não houve login, link de projeto nem `vercel build`, então `.vercel/output` ainda não existe. O Preview `dpl_CWj79nrQmjS12nRUeanC6yTFUdSt` vem da branch `feat/pdv-taxa-entrega`, cuja árvore frontend diverge da release em 27 arquivos; não é promovível. A ajuda do CLI confirma que a publicação direta `vercel deploy --prebuilt --prod` é suportada e não depende de Preview.
+
+Reconfirmados por leitura: Oracle ativa 7ccc3ee323b08383c2b1411b0c4a6990673c3c43a3e3c904b4c7020838541951; candidata 9538905733eec63a3788d7ac6db4cc5d26a44ae632595365d6835124cec4d9c1, ARM64; labels version 0.1.0-rc.1/revision eff5f9d; produção com 62 migrations SQL até V63, zero falhas, sem V54 e V64–V71; 62 checksums comparados, nenhuma divergência. V71 esperada -1147503807. Vercel alias aponta a dpl_J59U2y6SXwdEnSo5zGZCGUTznbWn, READY, fonte 33ef688. Aprovação humana continua pendente.
+
+### Sequência vinculante, após autorização
+
+1. **Product Owner:** registrar aceite dos sete cenários, horário, composição e autorização de publicação. Se houver defeito, interromper e qualificar nova candidata.
+2. **Release Manager:** rodar na raiz `python scripts/local/release010_prod_readonly.py` e `python scripts/local/release010_artifacts.py` com o acesso SSH existente. Exigir baseline V63, zero falhas e checksumMismatches vazio. Esses scripts não migram o banco. Se baseline mudar, requalificar a diferença antes de prosseguir.
+3. **Operador Oracle:** imediatamente antes do deploy, executar `python scripts/local/release010_safe_backup.py` no worktree `release/0.1.0`. Esse procedimento executa `pg_dump` custom via cliente PostgreSQL 17.6 isolado, TLS verificado, grava nome exclusivo no destino root 0700, valida com `pg_restore --list`, calcula SHA-256 e compara os backups anteriores. Não chama `/usr/local/sbin/novexa-postgres-backup` e não contém limpeza, pruning ou sobrescrita. Prosseguir somente se a baseline antes/depois continuar V63, checksum `-1070743001`, zero falhas, archive validado e backups anteriores preservados. Não restaurar sobre produção.
+4. **Operador Oracle:** executar `sudo docker image inspect -f '{{.Id}}' novexa-api:0.1.0-rc.1` e o mesmo para `novexa-api:0.1.0-v71-recovery`; ambos devem retornar o ID acima. A cópia de compose.release-0.1.0.yml deve conter somente o override já qualificado. Não reconstruir imagem nem usar latest.
+5. **Operador Oracle:** usar os comandos Compose completos da seção Aplicação abaixo, primeiro `config -q` e depois `up -d --no-build --no-deps novexa-api`. Isso inicia o backend qualificado, cujo startup aplica somente V71. Não aplicar SQL manual nem desabilitar Flyway para fazê-lo iniciar.
+6. **Operador Oracle:** `curl -fsS http://127.0.0.1:8080/actuator/health/readiness` deve retornar UP; `sudo docker inspect -f '{{.Image}}' novexa-api` deve retornar a imagem candidata. Repetir o coletor e exigir V71/-1147503807, zero falhas e zero V64–V70. Se qualquer condição falhar, conter antes do frontend.
+7. **Release Manager/Vercel:** trabalhar no worktree `release/0.1.0`, projeto `prj_rtyWqjFsk91WYSoJARJ9Ssgfd594`, Node 24.x. O CLI pode ser invocado sem instalação global por `npx --yes vercel@66.2.0`. Primeiro conferir `npx --yes vercel@66.2.0 whoami`; se estiver desconectado, o responsável deve autenticar interativamente com `npx --yes vercel@66.2.0 login`. Não automatizar nem contornar essa autenticação. Depois, executar `npx --yes vercel@66.2.0 link --project novexa-erp` e conferir o projectId em `.vercel/project.json`. Não imprimir arquivos de ambiente. Definir explicitamente `$env:VITE_API_URL='https://163-176-231-214.sslip.io'`, valor observado no bundle público produtivo e validado por readiness. Executar `npx --yes vercel@66.2.0 pull --yes --environment=production` e `npx --yes vercel@66.2.0 build --prod`; comparar `.vercel/output` com os hashes de `frontend-build-20261119.json`. Divergência exige requalificação. Preview não é necessário para publicar diretamente e não foi criado. **Somente após autorização explícita e todos os gates:** `npx --yes vercel@66.2.0 deploy --prebuilt --prod`. Esse comando publica de fato; nunca usar `main` como origem.
+8. **Operador/PO:** consultar health/readiness público, abrir login, PDV e consulta sem finalizar venda ou cancelar registros reais. Smoke produtivo deve ser somente leitura; operações de negócio reais exigem autorização própria. Conferir CORS para https://novexa-erp.vercel.app e navegação SPA direta.
+9. **Release Manager:** registrar deployment Vercel, image ID Oracle, SHA do JAR, histórico antes/depois, timestamps, backup, resultados de smoke e aprovador no manifesto. Não marcar publicada antes dessas evidências. Nenhuma tag ou publicação foi executada nesta tarefa.
+
+### Contenção
+
+Se V71 ainda não foi aplicada, interromper a tentativa e preservar a baseline. Após V71, não remover coluna/histórico nem restaurar banco automaticamente. A imagem de recuperação tem o mesmo código da candidata: serve para recuperar instalação/runtime, não corrige defeito funcional. Para erro funcional, suspender as operações afetadas por procedimento operacional acordado e preparar hotfix V71-aware, preservando registros financeiros. Frontend anterior só pode voltar mantendo backend V71-aware e confirmando compatibilidade. Nunca voltar automaticamente ao backend V63 depois de vendas com taxa positiva.
+
+O backup de qualificação foi concluído sem pruning; gere outro imediatamente antes de eventual publicação se a baseline ou a atualidade tiver mudado. A autorização humana permanece pendente. A indisponibilidade do CLI Vercel local não autoriza escolher outro projeto ou construir outro artefato sem rastreabilidade.
+
+Este procedimento prepara uma publicação isolada da Taxa de Entrega no PDV. A homologação funcional foi informada como aprovada, mas a publicação permanece NO-GO enquanto faltarem autorização explícita do Product Owner, reconfirmação do backup imediatamente antes da publicação e artefato Vercel prebuilt/identificado a partir da candidata.
 
 ## Artefatos
 
@@ -39,9 +65,9 @@ Em 17/11/2026, a leitura direta e somente leitura confirmou o container anterior
 
 1. Conferir que o container ativo continua no image ID aprovado para a baseline e que os metadados de deploy vinculam esse ID ao commit produtivo registrado no manifesto.
 2. Confirmar que o histórico do banco continua em V63, com checksum V63 `-1070743001`, sem falhas e sem alterações desde o clone qualificado. Divergência em versão, checksum ou histórico interrompe o procedimento.
-3. Criar um novo backup pelo procedimento operacional vigente. Conferir manifesto SHA-256 e integridade do arquivo antes de continuar. A restauração Supabase de 17/11 qualifica o fluxo, mas não substitui o backup do instante da publicação.
+3. Criar um backup novo sem pruning com `python scripts/local/release010_safe_backup.py`. Conferir sidecar, SHA-256, `pg_restore --list`, Flyway V63 e confirmação de preservação de todos os arquivos anteriores. A restauração Supabase de 17/11 qualifica o fluxo, mas não substitui o backup do instante da publicação.
 4. Confirmar que os dois nomes locais apontam para o image ID acima e que os labels version, revision e migration set correspondem ao manifesto. A imagem não foi enviada a registry; o identificador imutável disponível é o image ID local.
-5. Confirmar aprovação manual do Product Owner para a composição homologada. Sem aprovação, não executar os comandos de aplicação abaixo.
+5. Confirmar a autorização explícita do Product Owner para a composição homologada. O aceite funcional registrado em `HOMOLOGACAO_RELEASE_0.1.0.md` não equivale a essa autorização. Sem aprovação, não executar os comandos de aplicação abaixo.
 6. Confirmar que nenhuma migration V64 a V70 está selecionada. Não usar `outOfOrder`, `repair` ou `baseline`.
 
 ## Aplicação

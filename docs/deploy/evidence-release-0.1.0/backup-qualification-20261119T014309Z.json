@@ -1,0 +1,75 @@
+{
+  "archiveValidation": "pg_restore --list passed",
+  "bytes": 1513554,
+  "completedUtc": "2026-11-19T01:43:09.836134+00:00",
+  "destinationMode": "0o700",
+  "file": "novexa-postgres-release010-20261119T014307Z-a9567bc9f2b4.dump",
+  "flywayAfter": {
+    "failedCount": 0,
+    "maxSuccessfulVersion": 63,
+    "migrationCount": 62,
+    "serverVersion": "17.6",
+    "v54Rows": 0,
+    "v63Checksum": -1070743001,
+    "v64To71Rows": 0
+  },
+  "flywayBefore": {
+    "failedCount": 0,
+    "maxSuccessfulVersion": 63,
+    "migrationCount": 62,
+    "serverVersion": "17.6",
+    "v54Rows": 0,
+    "v63Checksum": -1070743001,
+    "v64To71Rows": 0
+  },
+  "format": "pg_dump custom, compression 6",
+  "freeBytesBefore": 27471364096,
+  "path": "/var/backups/novexa-postgres/novexa-postgres-release010-20261119T014307Z-a9567bc9f2b4.dump",
+  "priorBackupCount": 8,
+  "priorBackups": [
+    {
+      "bytes": 1418823,
+      "file": "novexa-postgres-20261023T030040Z-53ef50cb.dump",
+      "sha256": "1c830583ec31359b7d32bbc7c3e5496c9a0c301d6032674222d6a371105c7e44"
+    },
+    {
+      "bytes": 1590454,
+      "file": "novexa-postgres-20261113T060002Z-b4c87cb5.dump",
+      "sha256": "9edcae614ca7dfbb35468c893a06a6bdfadd8ad3574585dd7a07d637c84c697d"
+    },
+    {
+      "bytes": 1603001,
+      "file": "novexa-postgres-20261114T060001Z-afff0d70.dump",
+      "sha256": "756dd4d29aaf9f025c022535af126a2d158f2cc3c3f237d7c6ff23bf719ed1fa"
+    },
+    {
+      "bytes": 1609102,
+      "file": "novexa-postgres-20261115T060002Z-20d1dbe9.dump",
+      "sha256": "6e44744106b35aa27c1c770715bdf3ed165367373644c77bc7aae061ed547f6e"
+    },
+    {
+      "bytes": 1609102,
+      "file": "novexa-postgres-20261116T060002Z-5d1b0952.dump",
+      "sha256": "0475254dcf49ce65f92a1687e5a897af75e6c8f7c3bb8a71a0115d3e5421b98e"
+    },
+    {
+      "bytes": 1610456,
+      "file": "novexa-postgres-20261117T060002Z-b51b34e2.dump",
+      "sha256": "7e9c9b61b3b0a5771f7d9e205082d9a768f566b00494746ee2a484015fd39a3f"
+    },
+    {
+      "bytes": 1612209,
+      "file": "novexa-postgres-20261117T172925Z-e22ad42f.dump",
+      "sha256": "1119018398f7eb1c2c4ebe6d6dff486087c1977aca7c82020d123c2eda9123e3"
+    },
+    {
+      "bytes": 1617167,
+      "file": "novexa-postgres-20261118T060002Z-b5f2aabe.dump",
+      "sha256": "04e33b01eac8646b63cc5b674d5c7b6e30aa595b193dc037e6db14e21788ec2f"
+    }
+  ],
+  "priorBackupsPreserved": true,
+  "purpose": "release-0.1.0 backup qualification, pre-V71",
+  "sha256": "8a102091d9ccde45a647953dbdc8d01f3ff2d232f333092c0a071af42e6b9695",
+  "startedUtc": "2026-11-19T01:43:07.364030+00:00"
+}

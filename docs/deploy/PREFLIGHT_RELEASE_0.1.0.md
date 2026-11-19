@@ -1,0 +1,54 @@
+# Preflight final da release 0.1.0
+
+## Gates operacionais de 19/11/2026, após aceite de 18/11/2026
+
+Homologação funcional: **APROVADA pelo Product Owner**, conforme confirmação textual desta sessão. A aprovação cobre a Taxa de Entrega e, explicitamente, cancelamento e estorno. Não foram fornecidos registros individuais dos sete cenários, capturas ou logs; ver `HOMOLOGACAO_RELEASE_0.1.0.md`. A autorização de deploy continua **PENDENTE**.
+
+| Gate final | Resultado | Evidência verificada | Pendência |
+|---|---|---|---|
+| Homologação funcional | APROVADO pelo PO | Confirmação textual em 18/11/2026 para a candidata `0.1.0-rc.1`; taxa, cancelamento e estorno | Anexar evidências individuais se desejado; não é autorização de publicação |
+| JAR backend qualificado | APROVADO | SHA-256 `f98bda9fdad04fdc8d1c2d31256d97ef0ff898a6484c4d9faec3c178a8c2c595`, conferido na cópia remota e em `/app/app.jar` da imagem | Reconfirmar o mesmo ID no instante da publicação |
+| Imagem Docker candidata | APROVADO | `sha256:9538905733eec63a3788d7ac6db4cc5d26a44ae632595365d6835124cec4d9c1`, `linux/arm64`; alias de recuperação aponta ao mesmo ID | Reconfirmar tags antes de iniciar o container |
+| JAR local de homologação | REPROVADO para publicação | `9c708ffb6fb06a3e107f9d8f3bd5e828c4e25ec2b8cedd5c6654aca2c02149d2`; duas entradas locais diferem do JAR qualificado | Não usar nem substituir o JAR qualificado |
+| Frontend candidato | Build estático local APROVADO; pacote Vercel **PENDENTE** | 99 arquivos em `frontend/.release-artifacts/0.1.0-rc.1`; `VITE_API_URL=https://163-176-231-214.sslip.io`; URL observada no bundle público atual e health HTTP 200/UP. Comparação normalizada: 98 conteúdos iguais ao dist qualificado e somente o bundle do cliente API muda | CLI Vercel 66.2.0 disponível via npx, mas `whoami` retornou `Logged out`; não há associação `.vercel/project.json` nem `.vercel/output`. Não executei `vercel build --prod`. Preview READY `dpl_CWj79nrQmjS12nRUeanC6yTFUdSt` vem de `feat/pdv-taxa-entrega` commit `31343d60...`, difere da release em 27 arquivos e não pode ser promovido. Não use o `frontend/dist` antigo, cujo fallback aponta para localhost |
+| Escopo e changelog | APROVADO | Manifesto e changelog limitam `0.1.0-rc.1` à Taxa de Entrega e dependências; exclusões explícitas para Loja Virtual, devoluções e outras frentes; fonte `e9f4268` | Não publicar `main` como atalho |
+| Flyway produtivo | APROVADO na leitura atual | 62 migrations SQL bem-sucedidas até V63; zero falhas; sem V54 nem V64–V71; 62/62 checksums coincidem; V71 esperada `-1147503807` | Conferir novamente imediatamente antes da execução |
+| Produção Oracle | APROVADO na leitura atual | Container ativo usa `sha256:7ccc3ee323b08383c2b1411b0c4a6990673c3c43a3e3c904b4c7020838541951`; readiness UP. Candidata ARM64 disponível | Não houve alteração nem restart |
+| Produção Vercel | APROVADO na leitura atual | `dpl_J59U2y6SXwdEnSo5zGZCGUTznbWn`, READY/production, commit `33ef6883b3afd177528e55f7f7d97f55cbeaedfd` | Promover somente a candidata `release/0.1.0`, nunca a `main` atual |
+| Backup seguro de qualificação | APROVADO | Criado em `2026-11-19 01:43:07 UTC`: `/var/backups/novexa-postgres/novexa-postgres-release010-20261119T014307Z-a9567bc9f2b4.dump`, 1.513.554 bytes, SHA-256 `8a102091d9ccde45a647953dbdc8d01f3ff2d232f333092c0a071af42e6b9695`; `pg_restore --list` passou. Flyway antes/depois V63, checksum `-1070743001`, 62 SQL, zero falhas, sem V54/V64–V71 | É backup de qualificação, anterior à publicação; reconfirmar baseline e gerar outro se estiver desatualizado no instante do deploy |
+| Preservação dos backups anteriores | APROVADO | 8 dumps prévios foram comparados por nome, tamanho e SHA-256 antes/depois; todos preservados sem alteração. Evidência: `evidence-release-0.1.0/backup-qualification-20261119T014309Z.json` | Manter essa verificação em qualquer novo backup |
+| Autorização de publicação | AGUARDANDO APROVAÇÃO HUMANA | O aceite funcional foi informado, sem autorização de deploy | PO deve autorizar expressamente a publicação da composição identificada |
+
+**Parecer:** NO-GO para deploy neste momento. O backup de qualificação foi criado sem pruning, a homologação funcional está aprovada e os builds backend/frontend estão identificados. Permanecem dois gates: autenticar/linkar o CLI Vercel e gerar/validar `.vercel/output` desta candidata; obter autorização explícita de publicação.
+
+O backup foi criado por procedimento independente de `/usr/local/sbin/novexa-postgres-backup`, que continua inalterado e não foi executado. O destino permaneceu `root:root`, modo `0700`. O novo arquivo e seu sidecar usam criação exclusiva; o procedimento não contém limpeza ou retenção.
+
+O procedimento precisa reconfirmar Flyway, saúde, backup recente, configuração pública de API e artefatos no instante da publicação. A imagem de recuperação é V71-aware e não torna seguro o retorno ao backend V63 após persistência de vendas com taxa.
+
+O build foi gerado exclusivamente no worktree `release/0.1.0`, HEAD `2d13759303e1106e577801da277e0dcf8acf3432`, usando o código de aplicação `e9f426842ecff3c7962eaff2d9f5bc4f7aca4373`, Node 24.20.0, npm 12.2.2, Vite 8.3.5 e TypeScript 6.0.3. O API client do dist previamente qualificado tinha fallback para `localhost:8080`; o build preparado injeta a URL pública observada no bundle atual, `https://163-176-231-214.sslip.io`, cujo readiness respondeu HTTP 200/UP. Após normalizar os nomes hashados de chunks, os 99 caminhos coincidem; 97 conteúdos textuais são idênticos, somente o módulo do API client muda, e o favicon binário também é idêntico. Manifesto dos hashes completos, Preview existente e estado do CLI: `evidence-release-0.1.0/frontend-build-20261119.json`, SHA-256 `bb3fdf52a66ecce8e97154ec81ea420c4e68a4ae6b14a20c6307508726f17800`.
+
+O projeto Vercel é `prj_rtyWqjFsk91WYSoJARJ9Ssgfd594`, framework Vite e Node `24.x`. A variável `VITE_API_URL` existe para production/preview, mas o conector não expôs seu valor. O valor efetivo foi confirmado no JavaScript público da deployment produtiva e usado no build local. O CLI Vercel 66.2.0 foi executado via `npx`; `whoami` retornou `Logged out`. Não tentei login interativo, link do projeto nem `vercel build`, então não há `.vercel/output`. A ajuda do CLI confirma que `vercel deploy --prebuilt --prod` é suportado como deployment direto de produção; não é necessário criar Preview antes. O Preview READY `dpl_CWj79nrQmjS12nRUeanC6yTFUdSt` vem do commit `31343d60da156ccefffe259f833e6751383bd950` da branch `feat/pdv-taxa-entrega`; a árvore `frontend` difere da fonte da release em 27 arquivos e inclui mudanças fora do escopo, por isso não pode ser promovido. Após o responsável autenticar-se interativamente e linkar o projeto correto, gerar `.vercel/output` com `npx --yes vercel@66.2.0 build --prod` e validar os hashes antes de solicitar autorização de publicação.
+
+Parecer inicial: GO técnico para homologação funcional no ambiente local descrito; estado atualizado após o aceite está na seção acima. Não houve execução de deploy, migration, venda/cancelamento por este agente, reinício de serviço existente ou criação de usuários.
+
+| Gate | Estado | Evidência / ação restante |
+|---|---|---|
+| Frontend homologação | APROVADO | HTTP 200 em 5180; API_URL servido aponta a 18083; fonte funcional e9f4268; dist: 99 hashes sem divergência |
+| Backend homologação | APROVADO com adaptações documentadas | PID 40072, perfil local, JAR 9c708f…149d2 e porta 18083; UP; classes funcionais iguais ao qualificado |
+| Scheduler local | APROVADO configuração; runtime da condição NÃO VERIFICADO diretamente | Perfil local com enabled=false e ConditionalOnProperty, sem falso override de produção; testes direcionados históricos 2/2. Não foi exposto actuator/conditions nem reiniciado processo para novo relatório de beans |
+| Flyway/Hibernate local | APROVADO na inicialização registrada; estado atual de history íntegro | Novexa_erp, PG18.6, 73 registros, zero falhas, V71; validate/startup PASS de 17/11. Health atual não reexecuta validate |
+| JAR de produção | APROVADO na imagem remota | f98bda9fdad04fdc8d1c2d31256d97ef0ff898a6484c4d9faec3c178a8c2c595; cópia remota e /app/app.jar conferidos |
+| Caminho JAR original no disco local | REPROVADO para publicação | Arquivo fino de 868942 bytes, SHA 46bddf…6698; usar imagem imutável já qualificada, nunca esse arquivo |
+| Imagem ARM64 candidata | APROVADO | sha256:9538905733eec63a3788d7ac6db4cc5d26a44ae632595365d6835124cec4d9c1; labels versão/revision/migrations correspondem ao manifesto |
+| Comparação de conteúdo dos JARs | APROVADO no escopo | Somente scheduler e application-local.properties diferem; sem delta em serviços/DTOs/entidades de Taxa |
+| Flyway produtivo | APROVADO | Consulta BEGIN READ ONLY/ROLLBACK: 62 SQL até V63, sem V54/V64–V71/falhas; 62 checksums iguais ao pacote. V71 esperada -1147503807 |
+| Frontend produtivo | APROVADO identidade atual | Vercel dpl_J59U2y6SXwdEnSo5zGZCGUTznbWn READY/production, SHA33ef688 |
+| Backend produtivo | APROVADO identidade/saúde | Imagem ativa sha256:7ccc3ee323b08383c2b1411b0c4a6990673c3c43a3e3c904b4c7020838541951; readiness UP; vínculo 1d29b44 corroborado pelos registros de deploy |
+| Backup atual | APROVADO integridade do último disponível, NÃO APROVADO como final | Dump 18/11 06:00:05 UTC: SHA-256 04e33b01eac8646b3cc5b674d5c7b6e30aa595b193dc037e6db14e21788ec2f; manifesto confere, archive-read-ok. Backup final não executado porque o script remove dumps fora da retenção |
+| Recuperação | APROVADO evidência histórica delimitada | Restore integral de 17/11 06:00 e upgrade V63→V71/Hibernate no laboratório Supabase compatível, sem mudança de produção. Não foi repetido restore nesta tarefa; imagem recuperação é V71-aware e tem mesmo código candidato |
+| Homologação e autorização | Homologação APROVADA; autorização AGUARDANDO | Confirmação textual do PO em 18/11/2026; publicação ainda não autorizada |
+| Artefato Vercel para promoção | NÃO VERIFICADO como deployment candidato | Dist qualificado intacto, mas sem deployment/prebuilt Vercel desta candidata. Release Manager executar roteiro após autorização; build divergente exige nova qualificação |
+
+Fonte de verdade da candidata: manifesto dentro de `.worktrees/release-0.1.0`, mais recente que a cópia histórica da raiz. Não foi modificado. O preflight genérico da branch integrada não foi instalado na release nem usado para impor igualdade indevida entre applicationSourceCommit e OCI revision. Consulta e comparações reproduzíveis: `scripts/local/release010_prod_readonly.py` e `release010_artifacts.py`. Dados de negócio não são coletados.
+
+Documentos de execução: [cenários do PO](HOMOLOGACAO_RELEASE_0.1.0.md) e [publicação posterior](PROCEDIMENTO_PUBLICACAO_0.1.0.md). Os comandos de publicação estão apenas documentados. O responsável por acesso já possui SSH explícito funcional; não há bloqueio de credencial comprovado nesta rodada.

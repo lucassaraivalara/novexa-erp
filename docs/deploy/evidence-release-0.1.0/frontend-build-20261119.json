@@ -1,0 +1,491 @@
+{
+  "createdUtc": "2026-11-19T01:45:28.035129+00:00",
+  "candidate": "0.1.0-rc.1",
+  "branch": "release/0.1.0",
+  "worktreeHead": "2d13759303e1106e577801da277e0dcf8acf3432",
+  "applicationSourceCommit": "e9f426842ecff3c7962eaff2d9f5bc4f7aca4373",
+  "productionBuild": {
+    "status": "PASS",
+    "command": "npx tsc -b && VITE_API_URL=https://163-176-231-214.sslip.io npx vite build --outDir .release-artifacts/0.1.0-rc.1",
+    "outputDirectory": "frontend/.release-artifacts/0.1.0-rc.1",
+    "runtimeVersions": {
+      "node": "v24.20.0",
+      "npm": "12.2.2",
+      "vite": "8.3.5",
+      "typescript": "6.0.3"
+    },
+    "apiBaseUrl": "https://163-176-231-214.sslip.io",
+    "apiReadiness": "HTTP 200, UP",
+    "fileCount": 99,
+    "files": [
+      {
+        "path": "assets/AberturaCaixaDialog-U07tciet.js",
+        "sha256": "4fe3368a59ffe56cc86aa447df865f53294bc2a072f36ad49fed0e59204c5ccc"
+      },
+      {
+        "path": "assets/AccountBalanceWalletOutlined-C0AhrTlJ.js",
+        "sha256": "10862af7661d3e1f303eb5f4fdcee90b31b9e55a841366667731991e75bb7492"
+      },
+      {
+        "path": "assets/AppTable-CCRirvXg.js",
+        "sha256": "af9f1fc8c1f314b9f645fcf7bafb08b9259c208d9ec11987edd45f12c7895129"
+      },
+      {
+        "path": "assets/BlockRounded-C_Fwuk5N.js",
+        "sha256": "e13c6a18c39419830e66f5d66e33125b8e576bda3917a3a8122661d8dcbb7646"
+      },
+      {
+        "path": "assets/CadastroDialog-D2asKzoK.js",
+        "sha256": "2d69749608d67ef00f00142d50b8d9e09627f00d955ccc795361ad9be259dbc4"
+      },
+      {
+        "path": "assets/Caixa-B9lmSk_u.js",
+        "sha256": "ab404d1e53bb3d8d8052e98a364eda602d67d9815bb2dc6fa6e2ef6427193a1a"
+      },
+      {
+        "path": "assets/CampoDecimal-DrLV9WxG.js",
+        "sha256": "26c57ca87db35fc09fc63d17d41cf629e702eeec3808862e06532b5033bdc682"
+      },
+      {
+        "path": "assets/CampoTexto-54EwV9Ip.js",
+        "sha256": "76d9077500f1f4d2745724d9cc33f5fd355021484764fd04b541b59573243e57"
+      },
+      {
+        "path": "assets/CancelOutlined-DsdTYO_V.js",
+        "sha256": "49f7492772c3c9867d767258c8274c4a6b5e00e5b0cc14d061889f76192d81fb"
+      },
+      {
+        "path": "assets/CategoriasProdutos-Bza3eL1h.js",
+        "sha256": "e8c426527054b317e89600d48e5c2b138894db9a56967f5a5689acb563a8521a"
+      },
+      {
+        "path": "assets/CentralVendas-C-Ey4E06.js",
+        "sha256": "002a6351d9fff3e8fc1353d59a2243daa0ade0a7a6fc8affc0df2d423b00d68f"
+      },
+      {
+        "path": "assets/CheckRounded-Bx9SYzYt.js",
+        "sha256": "c354d1ed2fda616b9ed86cc9b1dcdee4ab0ba4db8a5096dc4df430a2daa68fc6"
+      },
+      {
+        "path": "assets/Checkbox-DcjuPtbn.js",
+        "sha256": "dda10901d5c1b3414d1e9acbaaf560413cc62d9bd352f49a961b1ac27afdd4b7"
+      },
+      {
+        "path": "assets/Chip-WbA5CWgH.js",
+        "sha256": "de14e1b63203b28ae303d707c402e75b1b68e16f20ee58b5f2b2ab3bfc8c1781"
+      },
+      {
+        "path": "assets/ClassificacaoProdutoCampos-DeqZW-74.js",
+        "sha256": "61a22bd4915bdcfe1a06b7f13ba024cfc3226c79fadcea9b0902940444c4aaef"
+      },
+      {
+        "path": "assets/ClienteAutocomplete-zLomMaxE.js",
+        "sha256": "433b8497f8cab926b61fd6156c49a1afa3a851b3206debeff168f2d8eeccf068"
+      },
+      {
+        "path": "assets/Clientes-_ld8sgz-.js",
+        "sha256": "1331e7277382da6240f39e9165736f6426049692c6bdb0d69e13230a6c8bd51c"
+      },
+      {
+        "path": "assets/ConfiguracaoRecebimentos-BfeVjHQg.js",
+        "sha256": "94572a544a7280680198f8379984371384b701ce96f3fb0f40fcdf20f0b4ff48"
+      },
+      {
+        "path": "assets/Configuracoes-C5yNDByX.js",
+        "sha256": "a3f629b0cdb2b03f3dbe8d05c2b01873911e500ed9aad7d30d9c04de62900cc4"
+      },
+      {
+        "path": "assets/ConfirmationNumberOutlined-DUtmk4V4.js",
+        "sha256": "8712156a0784f29ee013cbac667bc00a5018eca3a2d15e65d7198485d9093b34"
+      },
+      {
+        "path": "assets/ContasFinanceiras-DD2h58gH.js",
+        "sha256": "acb36b564ff78d0f1831109c083e88a89ac160c7e8d754f83659201b66ed940e"
+      },
+      {
+        "path": "assets/ContasPagar-_AAiTaUc.js",
+        "sha256": "471fa4818bbb9a60db928f2148205864b7b84d24db689f5e87947cc5390bd75f"
+      },
+      {
+        "path": "assets/ContasReceber-rUtqO1-k.js",
+        "sha256": "823ecd2a6ff96f771a13167071b5ba6b3a677faf8e9ade42fc636721d58a5e7a"
+      },
+      {
+        "path": "assets/DadosBancarios-DU7Jw2h-.js",
+        "sha256": "2db88f01fd90b083bbc98cbbee8ef51c4f03f1facfe1e31a972e75919ce6ff5a"
+      },
+      {
+        "path": "assets/Dashboard-DgXSWTW3.js",
+        "sha256": "416e2f725e44ae1b00960394bd1ba4f71cd59fb446a98107ff1ab8f9d085a50f"
+      },
+      {
+        "path": "assets/DashboardAnalise-DmyP-u0Z.js",
+        "sha256": "f24f539d61beb69225f3196e73f482b7d57c30d0d7fe280ad666b71137446677"
+      },
+      {
+        "path": "assets/DeleteOutlineRounded-CVMqP6nG.js",
+        "sha256": "9b2fba91c60cfec822f5179d9ff0d797bf3e31287764783343e4b243fb0b5137"
+      },
+      {
+        "path": "assets/DialogActions-B1UeV1aB.js",
+        "sha256": "255d8ca5c3f2fef20782d92a6367b18fae60e402b9e753bb4f012b92ad9ad274"
+      },
+      {
+        "path": "assets/DialogContentText-vHXXUm7t.js",
+        "sha256": "ad5fba1cbb0a7fbeefaa02742aebc7adaaeae79be1db27c6fd0885b73675f023"
+      },
+      {
+        "path": "assets/Drawer-CWbdcmwD.js",
+        "sha256": "9e0ac105a00e42130b3f40827328f83f70634ca497769285cf85566b0ac1324e"
+      },
+      {
+        "path": "assets/EditOutlined-1Hc5V1r9.js",
+        "sha256": "fd55ba2cabcb53e08a83deb893509a3ff1280d3111dce53d40242f0ccece61b2"
+      },
+      {
+        "path": "assets/EditRounded-CvUW7yNA.js",
+        "sha256": "109f2733261e6d251ad1cb9cc2fc8d5da721e7204db38ed22ac6058cd63e2982"
+      },
+      {
+        "path": "assets/Empresa-DyY0427b.js",
+        "sha256": "e23c7717e46589f8422f0b88a30c11cabe37911fa59d189ebc3957ed52b02d1d"
+      },
+      {
+        "path": "assets/EntregaCofreCampos-vtySSSPj.js",
+        "sha256": "6d22360b6a2d3feced59b1da9dfa023ae36ccf15e60e87755c7d9bc400902327"
+      },
+      {
+        "path": "assets/Estoque-CbDxCwBL.js",
+        "sha256": "acd783f018f374345c8441ef6081411ef9c18c57c6bf57d02624d7e61990ee99"
+      },
+      {
+        "path": "assets/EventNoteOutlined-DiAdY9S3.js",
+        "sha256": "f986914c31e1ed9f10f8e58106ab58a3ab0190f8459f4204ae6e9230661fc68a"
+      },
+      {
+        "path": "assets/FormActions-CD_j9kzX.js",
+        "sha256": "18a40c103f7d23ac35f38aad6378def8857a9b6973e7b8698b2dfe3cd187e610"
+      },
+      {
+        "path": "assets/FormControlLabel-BEw7DJF0.js",
+        "sha256": "cc5123f5929b6fe5e7be255408fd6981e42210a22b7db6888cfed998dbc93c56"
+      },
+      {
+        "path": "assets/FormLabel-CpPvXhbu.js",
+        "sha256": "ccc3e6ae5d155a026c33995e8ef34fd46edf26d4185474a58b86e8d725218a6b"
+      },
+      {
+        "path": "assets/FormasPagamento-CenHohag.js",
+        "sha256": "69669dd9eeb54bbfa9d0e74a35063dec8fca25d0c030d74ab721b6cb932e114c"
+      },
+      {
+        "path": "assets/FornecedorAutocomplete-DE2MGs-6.js",
+        "sha256": "7e18ca1c79783bd4ebbac5da6f421f504740203cf7b5b5797eb3019ca584eac6"
+      },
+      {
+        "path": "assets/Inventory2Outlined-CS4T_ABE.js",
+        "sha256": "838c145255ba18a2ac96ac3a161cb2460b082c05aa62cc01df7cfe6e63ee7bab"
+      },
+      {
+        "path": "assets/Link-D1fd4SMR.js",
+        "sha256": "7dad9b2ec6d9811fcf7a7f4dace4020c5b9f26717ad2901a4a96f4500f388686"
+      },
+      {
+        "path": "assets/Login-BtlQDMWB.js",
+        "sha256": "f0fbacd32078251ff4068d1b53236d69975d06de44cd0e9b536c3adc9bbc0b91"
+      },
+      {
+        "path": "assets/Login-KYCv_d5g.css",
+        "sha256": "376796fbbdf152ebd6f0241e90e2576dc6783002ab30f5b496ef1495df375d36"
+      },
+      {
+        "path": "assets/Marcas-CiCc7Vm9.js",
+        "sha256": "f95400d13a311c0d2a4d6dd8c9bee4a1ce9982d6fdb53f6c831f7cae21b014e1"
+      },
+      {
+        "path": "assets/PageContainer-C09SRFgI.js",
+        "sha256": "36e6f5601b866ce4b6da33ef14ccf2ac47e61cfdd62823e97e7925fbe5e74264"
+      },
+      {
+        "path": "assets/PageFilters-BCrwqH69.js",
+        "sha256": "b9188e7e4e625b725f4a43b510a41504a0bb1ee697a2c48b55440c2bd9fe969e"
+      },
+      {
+        "path": "assets/PageHeader-D8PK6zJP.js",
+        "sha256": "8f66d8df158d2de92b2a66d5774282be090915550d3ae5c6ef20245672c7b1fc"
+      },
+      {
+        "path": "assets/PercentRounded-SWP2byVX.js",
+        "sha256": "d88213876c9653dde4b4641e206c47e53c185a0082785cf1c37d39f8a3a39c4f"
+      },
+      {
+        "path": "assets/PersonOutlineRounded-BAHpD-jL.js",
+        "sha256": "b172dad5daab3d0caf9f9deec1fcda7502e668fdbbc62a691d57f3fbf66d949d"
+      },
+      {
+        "path": "assets/PointOfSaleRounded-C-Fwtz_E.js",
+        "sha256": "762b8d01dcf2a786f1bdef007df22f16cc30ff90b722e45854feb24270d05907"
+      },
+      {
+        "path": "assets/ProdutoForm-olYjQQjm.js",
+        "sha256": "f468ffc8e710377067ce990aea78ae66800b2a668ac1cf07d1331654bc988745"
+      },
+      {
+        "path": "assets/ProdutosArea-CN6Pbu_K.js",
+        "sha256": "a15850034a0eb3d93225b347244503623ae5c12ae5a4c5fdb3b0d40dd1f97a3b"
+      },
+      {
+        "path": "assets/QrCode2Rounded-CMX7COkQ.js",
+        "sha256": "5ac2704670e139b80940ef99473a3305afe57f095044422027efe99119b4cef9"
+      },
+      {
+        "path": "assets/RadioGroup-1T6avQzX.js",
+        "sha256": "40f915c88ba9be8102365277aa031097b75e1e4efc42166bc7b86400bf50eb82"
+      },
+      {
+        "path": "assets/Recebiveis-CBfV7Mrt.js",
+        "sha256": "727d29c711b4005b8eb397e1959199040bf4bf1cad81951cc79597e172e924b8"
+      },
+      {
+        "path": "assets/ReceiptLongOutlined-DMTroeZM.js",
+        "sha256": "77a22b9cacf603edaf4f90ba336a58ff9c1995a8937586bf9dafcf3d720044f5"
+      },
+      {
+        "path": "assets/RtlProvider-DVl3dFr-.js",
+        "sha256": "ae43e4fe376d3b95862d90f8bb094480f86e724f840c5ce5f631ca1c91484d76"
+      },
+      {
+        "path": "assets/SaveRounded-DT6jpcZ6.js",
+        "sha256": "7cf359c8d91f0cbf8f6ba2112a553b766e22a296479f02ab0552ca33162d88f8"
+      },
+      {
+        "path": "assets/Skeleton-CdAJFwro.js",
+        "sha256": "4e0029fbe5c384f61078c822c1a28033dcdc4f099c1084119b98b83908f4c27d"
+      },
+      {
+        "path": "assets/Snackbar-CRIpqB2i.js",
+        "sha256": "a380e30bb2c30d59977f57fc3742588aab0c9d70f5502652a6eea36d2dac69c3"
+      },
+      {
+        "path": "assets/StatusChip-DMNgr8oe.js",
+        "sha256": "fd1e5f777726038880b59d3bd692788ab7d9adf0d21a945663ab7d434892dda3"
+      },
+      {
+        "path": "assets/TableRow-DBQ-mAjy.js",
+        "sha256": "f8e87ee3a7c65cd31e8457a3f9af53f0ee24af17164eb0fb410d85ac7264663c"
+      },
+      {
+        "path": "assets/Tabs-DGk5pRQi.js",
+        "sha256": "e04618e3c10b4cfd03f10d108d547022234e8831d13a6fdcb69b73dfca79b662"
+      },
+      {
+        "path": "assets/TextField-D23ENj84.js",
+        "sha256": "c6ea2768d348df784d52e766dd572b6f78d36e6cb3d5ca720fd5392606454bae"
+      },
+      {
+        "path": "assets/Tooltip-Dt7p4C-6.js",
+        "sha256": "0226af194916e2acf2ef5b0faa620c907be4457115570140d23e26f630a2ded8"
+      },
+      {
+        "path": "assets/UndoRounded-BJ5f3br7.js",
+        "sha256": "ebae2cc9e2d5a9ecec23e01cd0047336474770855aa242897cae63e0a294e5ee"
+      },
+      {
+        "path": "assets/Usuarios-BsqmkGlC.js",
+        "sha256": "6229b8204b5e94a8052d6b64b73bcb234a0dced7723c189a5e2af81c1920eee1"
+      },
+      {
+        "path": "assets/Vendas-CcE0SvpZ.js",
+        "sha256": "8f128b2b823f764860834c96da59344b3b158966988b856383b0db1f95dec624"
+      },
+      {
+        "path": "assets/VisibilityOutlined-H20mM9Y-.js",
+        "sha256": "3841d020b311104979bccd9f4a3c5b915f4ecbebdaca060d79a94ba5c9d98bf5"
+      },
+      {
+        "path": "assets/api-aYXgpFVw.js",
+        "sha256": "6d6c0475a243b899045597ab240117e0a89adbe5675a69fa08a17d2681667f36"
+      },
+      {
+        "path": "assets/categoriaProdutoService-WhOFLVGl.js",
+        "sha256": "47e718a3774210d354be888895417e5ca62359777c071b6cee3f6ae364594d2b"
+      },
+      {
+        "path": "assets/centralVendasUtils-BUlZmFSZ.js",
+        "sha256": "db0e768bf58e4d9ebe6acf82b886baaae47002651efdc4590c2dc7f5415d7b2f"
+      },
+      {
+        "path": "assets/classificacaoProdutoUtils-CtRJWiH2.js",
+        "sha256": "0c5d1dfdafb1b1e5b2aca4c2bdeadb6865ff4db8aeee8fd92367a0d28e56863b"
+      },
+      {
+        "path": "assets/clienteService-BhVA1rzf.js",
+        "sha256": "fb23b2e877ee052cdc192431d4b37bc9e9b8223fc69ae3c3ed2b8c1b50cb7b16"
+      },
+      {
+        "path": "assets/cofreFormulario-syawrRcT.js",
+        "sha256": "3b8c2497543a6a20cfc65967296cf0e7de023a042ebd09a320d42744e3aa2680"
+      },
+      {
+        "path": "assets/configuracaoFormaPagamentoService-CxFQX9Od.js",
+        "sha256": "ac67d7ed9dbf659dfe6362b7251c28177ac5f04266891fae9aacf049a517303c"
+      },
+      {
+        "path": "assets/configuracaoRecebimentosService-CthbLpC_.js",
+        "sha256": "f6894da446636d02f5804228f2a9d40b8c13f1d1a6c922d5ef152791f91e6b3c"
+      },
+      {
+        "path": "assets/contaFinanceira-CRj8G02E.js",
+        "sha256": "911046496e0b5844431fd50e0a187b65300f67705f3f32b5613d40fe4569bfd6"
+      },
+      {
+        "path": "assets/contaFinanceiraService-D51lVfY-.js",
+        "sha256": "803062c3da6cb50edb1e68b7abf34964a7c48fbe494ace3edfcc28ffc3e379dc"
+      },
+      {
+        "path": "assets/contaPagarService-CksX9iDR.js",
+        "sha256": "463cee7f0882db95dfa6f2d2d382e159f33fee6fb53d7c67583c915c8a9ed9d7"
+      },
+      {
+        "path": "assets/contaReceberUtils-BAcSg6wB.js",
+        "sha256": "6cbf3be86735f440441f9bc3eb10e52354fe9aa69ba7ded1b17738eb5c2eeb64"
+      },
+      {
+        "path": "assets/cpfValidator-CeuR1RwD.js",
+        "sha256": "91d6480672c6353a2c26f64675377c22d82ab72669571bf868cefb7de0fac01d"
+      },
+      {
+        "path": "assets/dadosBancariosService-CpC2AI4f.js",
+        "sha256": "310e1f7048f3acb800090316b89674c4df8dbf8deafddfdef3aa9e8cf122a671"
+      },
+      {
+        "path": "assets/documentoEmpresa-BWCjrVYW.js",
+        "sha256": "78a0b6959927adf405d1390eb72469a22929be7a8fda7bf21aadc29796a0c2ea"
+      },
+      {
+        "path": "assets/index-CAVSHSnZ.css",
+        "sha256": "296943604ae5e790a2a811e148c7c12d55b0b7088dabaa97df214c853fbd5303"
+      },
+      {
+        "path": "assets/index-OcEXtMS7.js",
+        "sha256": "6d39f71f66e15a527f1ac016f70cce7f3e01de62e306e22bca70c89a7522e4ea"
+      },
+      {
+        "path": "assets/index.esm-bWGUXo9p.js",
+        "sha256": "bd9a6e339624a692e8714e62e2a9e112488b9d71279fb4f10a5477abdfa94eda"
+      },
+      {
+        "path": "assets/marcaService-B99q9XDT.js",
+        "sha256": "af31198500ac28c2cafb1845dadc813c887253974a4c715d1418e94555b325f2"
+      },
+      {
+        "path": "assets/mergeSlotProps-Bm4Jiufl.js",
+        "sha256": "0dc0424cb8ed8c4a078946a29429af55439a40fd09f1bc91ee848be931639419"
+      },
+      {
+        "path": "assets/numeroFormulario-CkUebdin.js",
+        "sha256": "86dcb8b00665b4499712c155fbbdb178bfad9bc491235941869b07e27906259d"
+      },
+      {
+        "path": "assets/recebivelService-BqFHlkPj.js",
+        "sha256": "6031c7abd91aa12ddd35038ca47522c831401dfd69f66a8131f78c34209f5bba"
+      },
+      {
+        "path": "assets/rolldown-runtime-XKyaHtl9.js",
+        "sha256": "548d1dbf321e7d2ae804fcc158b588706a7c52f8ca175de1490c6ccb4dbe55b7"
+      },
+      {
+        "path": "assets/sessao-CIpww1Sv.js",
+        "sha256": "f0491186a4971cb2a3aad5f4eb90675ad53d953a5344eab304f9bb9b3f5e9c45"
+      },
+      {
+        "path": "assets/useRemoteSearch-DLplAqO4.js",
+        "sha256": "765e0928c86bbf6cc2af795ff1d1f7c272875d396ad887298a30622d8e6d1722"
+      },
+      {
+        "path": "assets/vendaService-DcP8rX7y.js",
+        "sha256": "69c23600f635f7f8f2c66eed993cb5d3c69bef042720a09078f63396c12d0bb1"
+      },
+      {
+        "path": "favicon.png",
+        "sha256": "9d129dc775bce0d9603903de5f87f533b3b7bc33b6bcca3d924669d8f56fa683"
+      },
+      {
+        "path": "index.html",
+        "sha256": "1ab11dfa8101a1bb5bfcdee6d02d3939c02c1c14bd27a1e9dc5054e77ade4518"
+      }
+    ]
+  },
+  "comparisonWithPreviouslyQualifiedDist": {
+    "qualifiedFileCount": 99,
+    "preparedFileCount": 99,
+    "normalizedPathCount": 99,
+    "normalizedContentMatches": 97,
+    "differentNormalizedTextAssets": [
+      "assets/api-HASH.js"
+    ],
+    "apiBundleContainsProductionUrl": true,
+    "apiBundleContainsLocal8080": false,
+    "note": "Generated chunk names cascade from the changed API bundle hash. After normalizing Vite content hashes in paths/import references, all text assets match except the API client bundle; favicon bytes are identical."
+  },
+  "vercel": {
+    "projectId": "prj_rtyWqjFsk91WYSoJARJ9Ssgfd594",
+    "framework": "vite",
+    "configuredNodeVersion": "24.x",
+    "cliInstalled": true,
+    "deploymentId": null,
+    "promotable": false,
+    "productionApiEnvKey": "VITE_API_URL",
+    "productionEnvValue": "not exposed by Vercel connector; effective URL verified from live production bundle",
+    "ineligiblePreview": {
+      "deploymentId": "dpl_CWj79nrQmjS12nRUeanC6yTFUdSt",
+      "deploymentUrl": "novexa-3xcp7azcg-orion-4009.vercel.app",
+      "status": "READY",
+      "gitBranch": "feat/pdv-taxa-entrega",
+      "gitCommit": "31343d60da156ccefffe259f833e6751383bd950",
+      "target": "preview",
+      "frontendTree": "35f0e40618190a247a0ecc5a2f9692902332fa46",
+      "releaseFrontendTree": "0e55c8a62c84cfa999b5df887391c548c9f8e47b",
+      "differentFrontendFilesCount": 27,
+      "differentFrontendFiles": [
+        "frontend/package-lock.json",
+        "frontend/package.json",
+        "frontend/src/pages/Estoque/AjusteEstoqueMassa.tsx",
+        "frontend/src/pages/Estoque/Estoque.tsx",
+        "frontend/src/pages/Estoque/estoqueRegras.ts",
+        "frontend/src/pages/Financeiro/Caixa.tsx",
+        "frontend/src/pages/Financeiro/CofrePainel.tsx",
+        "frontend/src/pages/Financeiro/ContaFinanceiraDrawer.tsx",
+        "frontend/src/pages/Financeiro/ContaPagarDrawer.tsx",
+        "frontend/src/pages/Financeiro/ContaReceberAcoes.tsx",
+        "frontend/src/pages/Financeiro/ContaReceberBaixaDialog.tsx",
+        "frontend/src/pages/Financeiro/ContaReceberDetalhe.tsx",
+        "frontend/src/pages/Financeiro/ContaReceberForm.tsx",
+        "frontend/src/pages/Financeiro/ContaReceberMobileList.tsx",
+        "frontend/src/pages/Financeiro/ContaReceberStatus.tsx",
+        "frontend/src/pages/Financeiro/ContasFinanceiras.tsx",
+        "frontend/src/pages/Financeiro/ContasPagar.tsx",
+        "frontend/src/pages/Financeiro/ContasReceber.tsx",
+        "frontend/src/services/estoqueService.ts",
+        "frontend/tests/ajuste-estoque-massa.test.mjs",
+        "frontend/tests/caixa-detalhe.test.mjs",
+        "frontend/tests/contas-financeiras-ux.test.mjs",
+        "frontend/tests/contas-pagar-multiorigem.test.mjs",
+        "frontend/tests/contas-pagar-ux.test.mjs",
+        "frontend/tests/contas-receber.test.mjs",
+        "frontend/tests/estoque-saldo-ui.test.mjs",
+        "frontend/tests/estoque.test.mjs"
+      ],
+      "promotableForRelease010": false
+    },
+    "cliInvocation": "npx --yes vercel@66.2.0",
+    "cliVersion": "66.2.0",
+    "authenticated": false,
+    "whoami": "Logged out",
+    "projectLinkedLocally": false,
+    "vercelBuildExecuted": false,
+    "vercelOutputGenerated": false,
+    "directPrebuiltProductionSupported": true,
+    "directDeployCommand": "npx --yes vercel@66.2.0 deploy --prebuilt --prod"
+  }
+}

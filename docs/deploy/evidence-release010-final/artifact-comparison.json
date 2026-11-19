@@ -1,0 +1,11 @@
+{
+  "qualifiedRemoteJar": "f98bda9fdad04fdc8d1c2d31256d97ef0ff898a6484c4d9faec3c178a8c2c595",
+  "localJar": "9c708ffb6fb06a3e107f9d8f3bd5e828c4e25ec2b8cedd5c6654aca2c02149d2",
+  "differentEntries": [
+    "BOOT-INF/classes/application-local.properties",
+    "BOOT-INF/classes/br/com/novexa/erp/service/LiquidacaoAutomaticaCartaoScheduler.class"
+  ],
+  "productionHistoryRows": 62,
+  "checksumMismatches": [],
+  "v71Checksum": -1147503807
+}
