@@ -106,6 +106,7 @@ public class UsuarioService {
         usuarioExistente.setNomeUsuario(dadosNovos.getNomeUsuario());
         usuarioExistente.setLogin(dadosNovos.getLogin());
         boolean mudouAcesso = !Objects.equals(usuarioExistente.getCpf(), dadosNovos.getCpf())
+                || !Objects.equals(usuarioExistente.getEmail(), dadosNovos.getEmail())
                 || (dadosNovos.getAtivo() != null && !Objects.equals(usuarioExistente.getAtivo(), dadosNovos.getAtivo()))
                 || (dadosNovos.getPerfil() != null && usuarioExistente.getPerfil() != dadosNovos.getPerfil());
         usuarioExistente.setCpf(dadosNovos.getCpf());
@@ -198,12 +199,7 @@ public class UsuarioService {
     }
 
     private String criptografarSenha(String senha) {
-        if (senha == null || senha.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A senha e obrigatoria.");
-        }
-        if (senha.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72)
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Senha excede o limite de 72 bytes.");
-
+        br.com.novexa.erp.security.PoliticaSenha.validar(senha);
         return passwordEncoder.encode(senha);
     }
     private void prepararCadastro(UsuarioEntity usuario) {

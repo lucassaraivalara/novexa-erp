@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.*;
         "spring.jpa.open-in-view=false", "spring.jpa.show-sql=false",
         "spring.flyway.enabled=false"
 })
-@Import({ComposicaoProdutoService.class,VendaService.class, MovimentacaoEstoqueService.class, PagamentoService.class, FormaPagamentoService.class, CaixaOperacionalService.class, ConfirmacaoPagamentoPixService.class, RecebivelService.class, LiquidacaoRecebivelService.class})
+@Import({ComposicaoProdutoService.class,VendaService.class, MovimentacaoEstoqueService.class, PagamentoService.class, FormaPagamentoService.class, CaixaOperacionalService.class, ConfirmacaoPagamentoPixService.class, RecebivelService.class, LiquidacaoRecebivelService.class, CreditoClienteService.class})
 @org.springframework.test.context.jdbc.Sql("/formas-pagamento-fixture.sql")
 @ActiveProfiles("test")
 class VendaServiceTest {
@@ -109,6 +109,54 @@ class VendaServiceTest {
         var items = itensVenda.findByVendaId(venda.id());
         assertThat(items).hasSize(1);
         assertThat(items.getFirst().getQuantidade()).isEqualByComparingTo("2");
+    }
+
+    @Test
+    void modalidadeInteiraAceitaUnidadesERejeitaFracaoNaAdicaoEEdicao() {
+        produto.setModalidadeVenda(ModalidadeVenda.INTEIRA);
+        produtos.saveAndFlush(produto);
+        var venda = service.criarVendaAberta(autenticado);
+        service.adicionarItem(venda.id(), produto.getId(), new BigDecimal("2.000"), autenticado);
+        var item = itensVenda.findByVendaId(venda.id()).getFirst();
+        assertThatThrownBy(() -> service.adicionarItem(venda.id(), produto.getId(), new BigDecimal("0.250"), autenticado))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode().value()).isEqualTo(400));
+        assertThatThrownBy(() -> service.alterarQuantidade(venda.id(), item.getId(), new BigDecimal("1.500"), autenticado))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode().value()).isEqualTo(400));
+        assertThat(itensVenda.findById(item.getId()).orElseThrow().getQuantidade()).isEqualByComparingTo("2");
+    }
+
+    @Test
+    void modalidadeFracionadaEProdutoLegadoAceitamQuantidadeFracionaria() {
+        produto.setModalidadeVenda(ModalidadeVenda.FRACIONADA);
+        produtos.saveAndFlush(produto);
+        var vendaFracionada = service.criarVendaAberta(autenticado);
+        service.adicionarItem(vendaFracionada.id(), produto.getId(), new BigDecimal("0.250"), autenticado);
+        assertThat(itensVenda.findByVendaId(vendaFracionada.id()).getFirst().getQuantidade()).isEqualByComparingTo("0.250");
+
+        produto.setModalidadeVenda(null);
+        produtos.saveAndFlush(produto);
+        var vendaLegada = service.criarVendaAberta(autenticado);
+        service.adicionarItem(vendaLegada.id(), produto.getId(), new BigDecimal("0.125"), autenticado);
+        assertThat(itensVenda.findByVendaId(vendaLegada.id()).getFirst().getQuantidade()).isEqualByComparingTo("0.125");
+    }
+
+    @Test
+    void faturamentoRevalidaModalidadeDoProduto() {
+        produto.setModalidadeVenda(ModalidadeVenda.FRACIONADA);
+        produtos.saveAndFlush(produto);
+        var venda = service.criarVendaAberta(autenticado);
+        service.adicionarItem(venda.id(), produto.getId(), new BigDecimal("0.500"), autenticado);
+        produto.setModalidadeVenda(ModalidadeVenda.INTEIRA);
+        produtos.saveAndFlush(produto);
+
+        var pedido = new br.com.novexa.erp.dto.FaturamentoVendaDTO(java.util.UUID.randomUUID(),
+                new BigDecimal("5.00"), FormaPagamento.DINHEIRO, new BigDecimal("5.00"));
+        assertThatThrownBy(() -> service.faturar(venda.id(), pedido, autenticado))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode().value()).isEqualTo(400));
+        assertThat(vendas.findById(venda.id()).orElseThrow().getStatus()).isEqualTo(StatusVenda.ABERTA);
     }
 
     @Test

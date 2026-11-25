@@ -34,6 +34,7 @@ import type { SxProps } from "@mui/system";
 export interface Coluna<T> {
     campo: keyof T | string;
     cabecalho: string;
+    conteudoCabecalho?: ReactNode;
     largura?: string | number;
     alinhar?: "left" | "center" | "right" | "inherit" | "justify";
     ordenavel?: boolean;
@@ -313,7 +314,7 @@ export default function AppTable<T extends Record<string, unknown>>({
                                             {coluna.cabecalho}
                                         </TableSortLabel>
                                     ) : (
-                                        coluna.cabecalho
+                                        coluna.conteudoCabecalho ?? coluna.cabecalho
                                     )}
                                 </TableCell>
                             ))}

@@ -4,6 +4,10 @@ V63 reutiliza a baixa V62: principal amortizado reduz o residual; desembolso = p
 
 FINANCEIRO NOVEXA
 
+## Devoluções e crédito do cliente — candidata posterior a V71
+
+A composição de integração prepara devoluções parciais com movimento de estoque rastreável, reembolso em dinheiro limitado ao saldo da sessão, compensação de conta a receber sem registrar recebimento e crédito do cliente mantido em ledger de eventos. O crédito usado em venda entra no total de liquidação sem criar pagamento, receita ou movimento de caixa; cancelamento e devolução geram restauração rastreável. Contas com valor compensado não podem ser canceladas. A implementação depende das migrations futuras V73–V75 e segue desabilitada por padrão até os gates operacionais/fiscais serem aprovados. Esta descrição é estado de candidata, não autorização de uso em produção; testes ainda pendentes.
+
 ## Leitura paginada do extrato — Tarefa 14A
 
 `GET /financeiro/movimentacoes-financeiras` utiliza projeção escalar no DTO existente, sem materializar movimentos/transferências/Empresa para exibir nomes e contrapartes. Preserva tenant do JWT, 404 de conta externa, filtros inclusivos, paginação, count e ordenação estável. Escritas, saldos, locks e estornos permanecem nos serviços existentes. Validado localmente em PostgreSQL descartável, com paridade HTTP e consultas constantes em páginas de 10/25/50 contrapartes; sem migration ou deploy. O custo residual de Empresa/logomarca na autenticação foi eliminado pela [Tarefa 14B](../audits/performance-autenticacao-2026-10-23.md), sem alterar os relacionamentos próprios das consultas de negócio. Medições e regressões em [validação do extrato](../audits/performance-extrato-2026-10-23.md).

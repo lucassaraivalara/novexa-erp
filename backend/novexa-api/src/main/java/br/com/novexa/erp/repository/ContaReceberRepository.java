@@ -18,6 +18,13 @@ public interface ContaReceberRepository extends JpaRepository<ContaReceberEntity
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from ContaReceberEntity c where c.empresa.id = :empresaId and c.venda.id = :vendaId order by c.id")
     java.util.List<ContaReceberEntity> bloquearDaVenda(Long vendaId, Long empresaId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from ContaReceberEntity c where c.empresa.id = :empresaId and c.venda.id = :vendaId "
+            + "and c.status in ('PENDENTE', 'PARCIAL') order by c.id")
+    java.util.List<ContaReceberEntity> bloquearDividaDaVenda(Long vendaId, Long empresaId);
+    @Query("select c from ContaReceberEntity c where c.empresa.id = :empresaId and c.venda.id = :vendaId "
+            + "and c.status in ('PENDENTE', 'PARCIAL') order by c.id")
+    java.util.List<ContaReceberEntity> dividaDaVenda(Long vendaId, Long empresaId);
 
     @EntityGraph(attributePaths = "cliente")
     @Query("""
@@ -35,7 +42,7 @@ public interface ContaReceberRepository extends JpaRepository<ContaReceberEntity
 
     interface Total { BigDecimal getTotal(); long getQuantidade(); }
     @Query("""
-        select coalesce(sum(c.valorOriginal - c.valorRecebido), 0) as total, count(c) as quantidade
+        select coalesce(sum(c.valorOriginal - c.valorRecebido - c.valorCompensado), 0) as total, count(c) as quantidade
         from ContaReceberEntity c where c.empresa.id = :empresaId and c.status in ('PENDENTE', 'PARCIAL')
           and (cast(:de as date) is null or c.dataVencimento >= :de)
           and (cast(:ate as date) is null or c.dataVencimento <= :ate)

@@ -7,8 +7,10 @@ import Inventory2RoundedIcon from "@mui/icons-material/Inventory2Rounded";
 import PeopleAltRoundedIcon from "@mui/icons-material/PeopleAltRounded";
 import AddShoppingCartRoundedIcon from "@mui/icons-material/AddShoppingCartRounded";
 import WarehouseRoundedIcon from "@mui/icons-material/WarehouseRounded";
+import StorefrontRoundedIcon from "@mui/icons-material/StorefrontRounded";
 import SettingsRoundedIcon from "@mui/icons-material/SettingsRounded";
 import PaymentsRoundedIcon from "@mui/icons-material/PaymentsRounded";
+import AssignmentReturnRoundedIcon from "@mui/icons-material/AssignmentReturnRounded";
 import { lazy, type ReactNode } from "react";
 const Caixa = lazy(() => import("../pages/Financeiro/Caixa"));
 const Clientes = lazy(() => import("../pages/Clientes/Clientes"));
@@ -17,6 +19,7 @@ const Empresa = lazy(() => import("../pages/Empresa/Empresa"));
 const Estoque = lazy(() => import("../pages/Estoque/Estoque"));
 const Produtos = lazy(() => import("../pages/Produtos/ProdutosArea"));
 const CentralVendas = lazy(() => import("../pages/Vendas/CentralVendas"));
+const Devolucoes = lazy(() => import("../pages/Vendas/Devolucoes"));
 const Vendas = lazy(() => import("../pages/Vendas/Vendas"));
 const DadosBancarios = lazy(() => import("../pages/Financeiro/DadosBancarios"));
 const FormasPagamento = lazy(() => import("../pages/Financeiro/FormasPagamento"));
@@ -32,6 +35,7 @@ const ConfiguracaoRecebimentos = lazy(() => import("../pages/Configuracoes/Confi
 const Configuracoes = lazy(() => import("../pages/Configuracoes/Configuracoes"));
 const CategoriasProdutos = lazy(() => import("../pages/Produtos/CategoriasProdutos"));
 const Marcas = lazy(() => import("../pages/Produtos/Marcas"));
+const MinhaLojaVirtual = lazy(() => import("../pages/LojaVirtual/MinhaLojaVirtual"));
 
 export type RotaInterna = {
     caminho: string;
@@ -48,6 +52,8 @@ export const rotaPdv: RotaInterna = {
     icone: <AddShoppingCartRoundedIcon />,
     elemento: <Vendas />,
 };
+
+const devolucoesAtivadas = import.meta.env.VITE_DEVOLUCOES_ATIVADAS === "true";
 
 export const rotasInternas: RotaInterna[] = [
     { caminho: "configuracoes/recebimentos-caixa", titulo: "Recebimentos e Caixa", icone: <PaymentsRoundedIcon />, elemento: <ConfiguracaoRecebimentos /> },
@@ -82,6 +88,12 @@ export const rotasInternas: RotaInterna[] = [
         elemento: <Produtos />,
     },
     {
+        caminho: "minha-loja-virtual",
+        titulo: "Minha Loja Virtual",
+        icone: <StorefrontRoundedIcon />,
+        elemento: <MinhaLojaVirtual />,
+    },
+    {
         caminho: "clientes",
         titulo: "Clientes",
         icone: <PeopleAltRoundedIcon />,
@@ -99,6 +111,7 @@ export const rotasInternas: RotaInterna[] = [
         icone: <ReceiptLongRoundedIcon />,
         elemento: <CentralVendas />,
     },
+    { caminho: "devolucoes", titulo: "Devoluções", icone: <AssignmentReturnRoundedIcon />, elemento: <Devolucoes /> },
     {
         caminho: "empresa",
         titulo: "Empresas",
@@ -153,7 +166,7 @@ export const rotasInternas: RotaInterna[] = [
         icone: <PeopleAltRoundedIcon />,
         elemento: <Usuarios />,
     },
-];
+].filter(rota => rota.caminho !== "devolucoes" || devolucoesAtivadas);
 
 // O menu aponta para telas e abas existentes; o PDV mantém seu layout independente.
 export type ItemMenu =
@@ -169,6 +182,7 @@ const rotaContasReceber = rotasInternas.find(r => r.caminho === "financeiro/cont
 const rotaRecebiveis = rotasInternas.find(r => r.caminho === "financeiro/recebiveis")!;
 
 const rotaProdutos = rotasInternas.find(r => r.caminho === "produtos")!;
+const rotaMinhaLojaVirtual = rotasInternas.find(r => r.caminho === "minha-loja-virtual")!;
 const rotaEstoque = rotasInternas.find(r => r.caminho === "estoque")!;
 
 export const menuPrincipal: AreaMenu[] = [
@@ -177,6 +191,7 @@ export const menuPrincipal: AreaMenu[] = [
     ] },
     { tipo: "grupo", id: "cadastros", titulo: "Cadastros", icone: <Inventory2RoundedIcon />, filhos: [
         { tipo: "rota", id: "produtos", rota: rotaProdutos },
+        { tipo: "rota", id: "minha-loja-virtual", rota: rotaMinhaLojaVirtual },
         { tipo: "rota", id: "clientes", rota: rotasInternas.find(r => r.caminho === "clientes")! },
         { tipo: "rota", id: "fornecedores", rota: { ...rotaProdutos, titulo: "Fornecedores", busca: "?aba=fornecedores", icone: <BusinessRoundedIcon /> } },
     ] },
@@ -187,6 +202,7 @@ export const menuPrincipal: AreaMenu[] = [
     { tipo: "grupo", id: "vendas", titulo: "Vendas", icone: <ReceiptLongRoundedIcon />, filhos: [
         { tipo: "rota", id: "pdv", titulo: "PDV", rota: rotaPdv },
         { tipo: "rota", id: "central-vendas", rota: rotasInternas.find(r => r.caminho === "vendas")! },
+        ...(devolucoesAtivadas ? [{ tipo: "rota" as const, id: "devolucoes", rota: rotasInternas.find(r => r.caminho === "devolucoes")! }] : []),
     ] },
     {
         tipo: "grupo",

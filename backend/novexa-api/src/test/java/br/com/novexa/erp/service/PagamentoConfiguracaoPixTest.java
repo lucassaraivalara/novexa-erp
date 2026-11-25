@@ -13,7 +13,7 @@ class PagamentoConfiguracaoPixTest {
     @ParameterizedTest @ValueSource(strings = {"ausente", "tenant", "inativa", "tipo", "configInativa", "BANCO", "CARTEIRA_DIGITAL"})
     void validaDestinoAntesDeRegistrarPix(String caso) {
         var repo = mock(ConfiguracaoFormaPagamentoEmpresaRepository.class);
-        var service = new PagamentoService(null, null, null, null, repo, null);
+        var service = new PagamentoService(null, null, null, null, repo, null, null);
         var config = mock(ConfiguracaoFormaPagamentoEmpresaEntity.class);
         when(repo.buscarParaAtualizar(7L, 1L)).thenReturn(Optional.of(config));
         when(config.getTipo()).thenReturn(TipoFormaPagamento.PIX);

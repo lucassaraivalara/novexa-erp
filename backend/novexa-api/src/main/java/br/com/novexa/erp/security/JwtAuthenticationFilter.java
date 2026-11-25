@@ -35,6 +35,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String path = request.getServletPath();
+        return ("GET".equals(request.getMethod()) && "/auth/recuperacao/disponibilidade".equals(path))
+                || ("POST".equals(request.getMethod()) && ("/auth/recuperacao/solicitar".equals(path)
+                || "/auth/recuperacao/confirmar".equals(path)));
+    }
+
+    @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
         String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);

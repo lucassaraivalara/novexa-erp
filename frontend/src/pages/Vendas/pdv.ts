@@ -1,10 +1,14 @@
-import type { Produto } from "../../types/produto";
+import type { ModalidadeVenda, Produto } from "../../types/produto";
 import type { Cliente } from "../../types/cliente";
 import type { FormaPagamento, VendaInput } from "../../services/vendaService";
 import type { SessaoCaixaAberta } from "../../types/caixa";
 import type { ConfiguracaoFormaPagamento } from "../../types/configuracaoFormaPagamento";
 
 export type ItemPDV = { produto: Produto; quantidade: string };
+/** quantity is expressed in thousandths, as returned by decimal(). */
+export function modalidadeAdmiteQuantidade(modalidade: ModalidadeVenda | null | undefined, quantidade: number | null): boolean {
+    return quantidade !== null && (modalidade !== "INTEIRA" || quantidade % 1000 === 0);
+}
 export type PagamentoPDV = {
     configuracaoFormaPagamentoId: number | null;
     nomeExibicao: string | null;
@@ -25,11 +29,12 @@ export type RascunhoPDV = {
     configuracaoTipo: ConfiguracaoFormaPagamento["tipo"] | null;
     pagamentos?: PagamentoPDV[];
     parcelasPrazo?: ParcelaPrazoPDV[];
+    creditoCliente?: string;
 };
 export function novoRascunho(sessaoCaixaId: number | null = null): RascunhoPDV {
     return { itens: [], desconto: "0", taxaEntrega: "0.00", cliente: null, entrega: "", observacoes: "",
         formaPagamento: "DINHEIRO", recebido: "", pendente: null, sessaoCaixaId,
-        configuracaoFormaPagamentoId: null, configuracaoNomeExibicao: null, configuracaoTipo: null };
+        configuracaoFormaPagamentoId: null, configuracaoNomeExibicao: null, configuracaoTipo: null, creditoCliente: "" };
 }
 
 export function carregarRascunhoSalvo(chave: string, sessaoCaixaId: number, chaveLegada?: string): RascunhoPDV {
@@ -99,6 +104,7 @@ export function totais(r: RascunhoPDV) {
     const taxaEntrega = decimal(r.taxaEntrega, 2);
     const total = subtotal - (desconto ?? 0) + (taxaEntrega ?? 0);
     const pagamentos = pagamentosRascunho(r);
+    const creditoCentavos = Math.max(0, decimal(r.creditoCliente ?? "", 2) ?? 0);
     const usaPrazo = pagamentos.some(p => p.formaPagamento === "A_PRAZO");
     const parcelasPrazo = usaPrazo ? (r.parcelasPrazo ?? []).map(p => ({ ...p,
         valorCentavos: p.valor === "" && pagamentos.length === 1 && r.parcelasPrazo?.length === 1 ? Math.max(0, total) : decimal(p.valor, 2),
@@ -106,7 +112,7 @@ export function totais(r: RascunhoPDV) {
     const totalPrazo = parcelasPrazo.reduce((soma, p) => soma + (p.valorCentavos ?? 0), 0);
     const valoresAplicados = pagamentos.map(p => p.formaPagamento === "A_PRAZO" ? totalPrazo
         : p.valor === "" && pagamentos.length === 1 ? Math.max(0, total) : decimal(p.valor, 2));
-    let saldoParaDinheiro = Math.max(0, total - pagamentos.reduce((soma, p, i) =>
+    let saldoParaDinheiro = Math.max(0, total - creditoCentavos - pagamentos.reduce((soma, p, i) =>
         soma + (p.formaPagamento !== "DINHEIRO" ? valoresAplicados[i] ?? 0 : 0), 0));
     const parcelas = pagamentos.map((p, i) => {
         let valor = valoresAplicados[i];
@@ -124,12 +130,13 @@ export function totais(r: RascunhoPDV) {
         && parcelasPrazo.every(p => p.valorCentavos !== null && p.valorCentavos > 0
             && /^\d{4}-\d{2}-\d{2}$/.test(p.vencimento) && !Number.isNaN(Date.parse(p.vencimento))))
         && parcelas.filter(p => p.formaPagamento === "A_PRAZO").length === 1;
-    const pagamentosValidos = parcelas.length > 0 && prazoValido && imediatos.every(p => p.configuracaoFormaPagamentoId !== null
+    const creditoCobreTotal = creditoCentavos > 0 && !usaPrazo && totalInformado === 0 && total - creditoCentavos === 0;
+    const pagamentosValidos = (parcelas.length > 0 || creditoCobreTotal) && prazoValido && imediatos.every(p => p.configuracaoFormaPagamentoId !== null
         && parcelamentoValido(p)
         && p.valorCentavos !== null && p.valorCentavos > 0 && p.recebidoCentavos !== null && p.recebidoCentavos >= p.valorCentavos)
         && new Set(imediatos.map(p => p.configuracaoFormaPagamentoId)).size === imediatos.length;
-    return { subtotal, desconto, taxaEntrega, total, totalInformado, totalPrazo, usaPrazo, parcelasPrazo,
-        totalImediato: totalInformado - totalPrazo, restante: total - totalInformado, parcelas, pagamentosValidos,
+    return { subtotal, desconto, taxaEntrega, total, totalInformado, totalPrazo, usaPrazo, parcelasPrazo, credito: creditoCentavos,
+        totalImediato: totalInformado - totalPrazo, restante: total - totalInformado - creditoCentavos, parcelas, pagamentosValidos,
         recebido: totalInformado - totalPrazo + troco, troco,
         valido: valores.every(v => v !== null) && desconto !== null && desconto < subtotal && taxaEntrega !== null
             && total > 0 && Number.isSafeInteger(subtotal) && Number.isSafeInteger(total) };
@@ -154,7 +161,10 @@ export function criarPedido(r: RascunhoPDV, chave: string): VendaInput {
     if (t.parcelas.some(p => p.recebidoCentavos === null || p.recebidoCentavos < (p.valorCentavos ?? 0)))
         throw new Error("Informe um valor recebido igual ou maior que a parcela em dinheiro.");
     if (!t.pagamentosValidos) throw new Error("Revise os valores e nao repita a mesma configuracao de pagamento.");
-    if (t.restante !== 0) throw new Error("A soma dos pagamentos deve corresponder ao total da venda.");
+    const creditoCentavos = t.credito;
+    if (creditoCentavos > 0 && !r.cliente) throw new Error("Selecione um cliente para usar o credito do cliente.");
+    if (creditoCentavos > t.total) throw new Error("O credito utilizado nao pode exceder o total da venda.");
+    if (t.restante !== 0) throw new Error("A soma dos pagamentos e do credito deve corresponder ao total da venda.");
     return { chaveRequisicao: chave,
         itens: r.itens.map(i => ({ produtoId: i.produto.id, quantidade: decimal(i.quantidade, 3)! / 1000,
             precoUnitarioEsperado: i.produto.precoVenda,
@@ -165,6 +175,7 @@ export function criarPedido(r: RascunhoPDV, chave: string): VendaInput {
             ...(p.formaPagamento === "CARTAO_CREDITO" && (p.parcelasConsumidor ?? 1) > 1 ? { parcelasConsumidor: p.parcelasConsumidor } : {}),
             ...(p.formaPagamento === "DINHEIRO" ? { valorRecebido: p.recebidoCentavos! / 100 } : {}) })),
         ...(t.usaPrazo ? { parcelasPrazo: t.parcelasPrazo.map(p => ({ valor: p.valorCentavos! / 100, vencimento: p.vencimento })) } : {}),
+        ...(creditoCentavos > 0 ? { creditoCliente: creditoCentavos / 100 } : {}),
         entrega: r.entrega.trim(), observacoes: r.observacoes.trim(),
         sessaoCaixaId: r.sessaoCaixaId ?? undefined };
 }

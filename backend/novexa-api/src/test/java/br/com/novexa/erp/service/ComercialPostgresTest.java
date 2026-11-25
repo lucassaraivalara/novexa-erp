@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @org.springframework.test.context.jdbc.Sql(statements = "SELECT 1")
 @Import({ComposicaoProdutoService.class,VendaService.class, MovimentacaoEstoqueService.class, PagamentoService.class, FormaPagamentoService.class,
         CaixaOperacionalService.class, ConfirmacaoPagamentoPixService.class, RecebivelService.class,
-        ProdutoService.class, EmpresaService.class})
+        ProdutoService.class, EmpresaService.class, CreditoClienteService.class})
 class ComercialPostgresTest extends VendaServiceTest {
     private static final String SCHEMA = "teste_comercial_" + UUID.randomUUID().toString().replace("-", "");
     private static final String URL = System.getProperty("novexa.test.admin.jdbc-url");

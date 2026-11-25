@@ -100,6 +100,23 @@ public class MovimentacaoEstoqueService {
                 OrigemMovimentacaoEstoque.CANCELAMENTO, original.getQuantidade(), motivo);
     }
 
+    // Retorno parcial de item faturado; o chamador valida a baixa hist?rica e mant?m a Venda bloqueada.
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    MovimentacaoEstoqueEntity registrarDevolucao(MovimentacaoEstoqueEntity original,
+            Long usuarioId, BigDecimal quantidade, String motivo) {
+        if (original.getTipo() != TipoMovimentacaoEstoque.SAIDA
+                || original.getOrigem() != OrigemMovimentacaoEstoque.VENDA
+                || quantidade == null || quantidade.signum() <= 0
+                || quantidade.compareTo(original.getQuantidade()) > 0)
+            throw new IllegalArgumentException("Retorno de estoque incompat?vel com a sa?da original.");
+        Long empresaId = original.getEmpresa().getId();
+        ProdutoEntity produto = buscarProdutoComLock(original.getProduto().getId(), empresaId);
+        UsuarioEntity usuario = buscarUsuario(usuarioId, empresaId);
+        validarEmpresaUsuario(produto, usuario, original.getEmpresa());
+        return aplicarMovimentacao(original.getEmpresa(), produto, usuario, TipoMovimentacaoEstoque.ENTRADA,
+                OrigemMovimentacaoEstoque.DEVOLUCAO, quantidade, motivo);
+    }
+
     private MovimentacaoEstoqueEntity aplicarMovimentacao(EmpresaEntity empresa, ProdutoEntity produto,
             UsuarioEntity usuario, TipoMovimentacaoEstoque tipo, OrigemMovimentacaoEstoque origem,
             BigDecimal quantidade, String motivo) {

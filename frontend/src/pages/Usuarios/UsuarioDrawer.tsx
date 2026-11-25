@@ -11,6 +11,7 @@ import { obterSessao } from "../../utils/auth/sessao";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import FormActions from "../../components/ui/FormActions";
 import { mensagemUsuario, redefinirSenhaUsuario, salvarUsuario } from "../../services/usuarioService";
+import { novaSenhaValida, orientacaoSenha } from "../../utils/politicaSenha";
 import type { Usuario, UsuarioInput } from "../../types/usuario";
 
 type Props = {
@@ -83,7 +84,7 @@ export default function UsuarioDrawer({ usuario, focarSenha = false, onFechar, o
             cpfRef.current?.focus();
             return;
         }
-        if (exibirSenha && !form.senha?.trim()) {
+        if (exibirSenha && !novaSenhaValida(form.senha ?? "")) {
             setErroSenha(true);
             senhaRef.current?.focus();
             return;
@@ -137,12 +138,12 @@ export default function UsuarioDrawer({ usuario, focarSenha = false, onFechar, o
                             <CampoTexto placeholder="Digite o CPF…" inputRef={cpfRef} label="CPF" name="cpf" disabled={preservado} autoComplete="off" inputMode="numeric" required fullWidth value={form.cpf} onChange={(e) => atualizar("cpf", e.target.value)} error={erroCpf} helperText={erroCpf ? "Informe um CPF com 11 dígitos." : undefined} slotProps={{ htmlInput: { maxLength: 14 } }} />
                             <CampoTexto placeholder="Identificação interna do usuário…" label="Login" name="login" required fullWidth autoComplete="off" value={form.login} onChange={(e) => atualizar("login", e.target.value)} helperText="Identificação interna. O acesso continua sendo feito pelo CPF." slotProps={{ htmlInput: { maxLength: 255 } }} />
                             <CampoTexto placeholder="Ex.: pessoa@empresa.com.br…" label="E-mail" name="email" type="email" autoComplete="email" spellCheck={false} required fullWidth value={form.email} onChange={(e) => atualizar("email", e.target.value)} />
-                            {!usuario && <CampoTexto placeholder="Digite a senha inicial…" inputRef={senhaRef} label="Senha" name="senha" type={mostrarSenha ? "text" : "password"} slotProps={{ input: { endAdornment: <InputAdornment position="end"><IconButton aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"} onClick={() => setMostrarSenha(v => !v)} edge="end">{mostrarSenha ? <VisibilityOff /> : <Visibility />}</IconButton></InputAdornment> } }} autoComplete="new-password" required fullWidth value={form.senha} onChange={(e) => atualizar("senha", e.target.value)} error={erroSenha} helperText={erroSenha ? "Informe a senha." : undefined} />}
+                            {!usuario && <CampoTexto placeholder="Digite a senha inicial…" inputRef={senhaRef} label="Senha" name="senha" type={mostrarSenha ? "text" : "password"} slotProps={{ input: { endAdornment: <InputAdornment position="end"><IconButton aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"} onClick={() => setMostrarSenha(v => !v)} edge="end">{mostrarSenha ? <VisibilityOff /> : <Visibility />}</IconButton></InputAdornment> } }} autoComplete="new-password" required fullWidth value={form.senha} onChange={(e) => atualizar("senha", e.target.value)} error={erroSenha} helperText={orientacaoSenha} />}
                         </Stack>}
                         {redefinindoSenha && <Stack spacing={2}>
                             <Typography component="h3" variant="subtitle1" sx={{ fontWeight: 700 }}>Nova senha</Typography>
                             <Divider />
-                            <CampoTexto placeholder="Digite a nova senha…" inputRef={senhaRef} label="Nova senha" name="senha" type={mostrarSenha ? "text" : "password"} slotProps={{ input: { endAdornment: <InputAdornment position="end"><IconButton aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"} onClick={() => setMostrarSenha(v => !v)} edge="end">{mostrarSenha ? <VisibilityOff /> : <Visibility />}</IconButton></InputAdornment> } }} autoComplete="new-password" required fullWidth value={form.senha} onChange={(e) => atualizar("senha", e.target.value)} error={erroSenha} helperText={erroSenha ? "Informe a nova senha." : "As sessões anteriores serão encerradas. Entre novamente com a nova senha."} />
+                            <CampoTexto placeholder="Digite a nova senha…" inputRef={senhaRef} label="Nova senha" name="senha" type={mostrarSenha ? "text" : "password"} slotProps={{ input: { endAdornment: <InputAdornment position="end"><IconButton aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"} onClick={() => setMostrarSenha(v => !v)} edge="end">{mostrarSenha ? <VisibilityOff /> : <Visibility />}</IconButton></InputAdornment> } }} autoComplete="new-password" required fullWidth value={form.senha} onChange={(e) => atualizar("senha", e.target.value)} error={erroSenha} helperText={`${orientacaoSenha} As sessões anteriores serão encerradas.`} />
                         </Stack>}
                         {!redefinindoSenha && <Stack spacing={2}>
                             <Typography component="h3" variant="subtitle1" sx={{ fontWeight: 700 }}>Acesso</Typography>

@@ -39,6 +39,8 @@ public class SecurityConfig {
                         // Preserva o status original no despacho interno de erro do servlet.
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/vendas/analise/**").hasAnyRole("ADMIN", "GERENTE")
+                        .requestMatchers(HttpMethod.GET, "/v1/public/lojas/*/catalogo").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/v1/public/lojas/*/validacao-sacola").permitAll()
                         .requestMatchers(HttpMethod.PUT, "/financeiro/configuracoes/recebimentos").hasAnyRole("ADMIN", "GERENTE")
                         .requestMatchers(HttpMethod.POST, "/financeiro/configuracoes-formas-pagamento", "/financeiro/configuracoes-formas-pagamento/**")
                             .hasAnyRole("ADMIN", "GERENTE")
@@ -46,6 +48,8 @@ public class SecurityConfig {
                             .hasAnyRole("ADMIN", "GERENTE")
                         .requestMatchers(HttpMethod.POST, "/financeiro/recebiveis/liquidar-lote").hasAnyRole("ADMIN", "GERENTE")
                         .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/auth/recuperacao/disponibilidade").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/auth/recuperacao/solicitar", "/auth/recuperacao/confirmar").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/liveness",
                                 "/actuator/health/readiness").permitAll()
                         .requestMatchers(HttpMethod.POST, "/financeiro/formas-pagamento", "/financeiro/formas-pagamento/**").denyAll()

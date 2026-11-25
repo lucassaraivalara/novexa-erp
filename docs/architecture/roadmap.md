@@ -198,3 +198,8 @@ O Novexa ERP será desenvolvido utilizando uma arquitetura preparada para ambien
 A primeira implantação será realizada em ambiente local, permitindo validação do produto com clientes reais sem dependência de internet.
 
 A arquitetura deverá permitir futura migração para infraestrutura em nuvem mantendo a organização dos módulos e da aplicação.
+## Próxima composição após a release 0.1.0 (25/11/2026)
+
+A branch isolada `integration/pos-release-0.2.0`, baseada em `f761bae`, reúne Minha Loja/Loja Virtual, catálogo/publicação/validação de sacola, modalidade de venda, devoluções e recuperação de senha. Nenhum desses itens foi declarado publicado. Instalação nova até V78 e upgrade V71→V78 foram executados em PostgreSQL 18.6 descartável, com Hibernate `validate` e readiness aprovados; V64–V70 não foram executadas. Os testes direcionados combinados passaram: 134 backend e 86 frontend; três cenários frontend opcionais ficaram pulados. Build frontend passou e lint não encontrou erros, com dois avisos existentes em `ContaBancariaForm.tsx`.
+
+A candidata ainda não está pronta para publicação. Próximos gates: validar migrations na versão PostgreSQL produtiva 17.6; definir entrega de e-mail segura para ativar recuperação fora do profile `local`; validar e autorizar as flags fiscal/comercial das devoluções; fornecer fixture ou decisão documentada para os cenários frontend pulados. A publicação continua pendente de autorização e checklist da versão.

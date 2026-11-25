@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import AddShoppingCartRoundedIcon from "@mui/icons-material/AddShoppingCartRounded";
 import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
+import AssignmentReturnRoundedIcon from "@mui/icons-material/AssignmentReturnRounded";
 import OpenInNewRoundedIcon from "@mui/icons-material/OpenInNewRounded";
 import ReceiptLongRoundedIcon from "@mui/icons-material/ReceiptLongRounded";
 import FilterAltOffRoundedIcon from "@mui/icons-material/FilterAltOffRounded";
@@ -49,6 +50,8 @@ import AppTable, { type AcaoTabela, type Coluna } from "../../components/ui/AppT
 import ClienteAutocomplete from "../../components/clientes/ClienteAutocomplete";
 import StatusChip from "../../components/ui/StatusChip";
 import VendaExpandida, { type ConsultaVenda } from "./VendaExpandida";
+import HistoricoDevolucoesVenda from "./HistoricoDevolucoesVenda";
+import NovaDevolucaoDialog from "./NovaDevolucaoDialog";
 import AnaliseVendas from "./AnaliseVendas";
 import { listarRecebiveis, mensagemRecebivel } from "../../services/recebivelService";
 import type { Recebivel, StatusRecebivel } from "../../types/recebivel";
@@ -154,6 +157,8 @@ function ConsultaVendas({ ativa, filtrosSolicitados }: { ativa: boolean; filtros
     const [erroPix, setErroPix] = useState("");
     const [sucessoPix, setSucessoPix] = useState(false);
     const [expandida, setExpandida] = useState<number | null>(null);
+    const [devolucaoPreparar, setDevolucaoPreparar] = useState<number | null>(null);
+    const [atualizacaoDevolucao, setAtualizacaoDevolucao] = useState(0);
     const [consultas] = useState(() => new Map<number, ConsultaVenda>());
     const [, atualizarContagemItens] = useState(0);
     const consultaCarregada = useCallback(() => atualizarContagemItens(v => v + 1), []);
@@ -367,6 +372,14 @@ function ConsultaVendas({ ativa, filtrosSolicitados }: { ativa: boolean; filtros
             onClick: venda => void visualizar(venda),
             desabilitado: venda => carregandoDetalhe || cancelando === venda.id,
         },
+        {
+            rotulo: "Devolver",
+            tooltip: "Iniciar devolução desta venda",
+            icone: <AssignmentReturnRoundedIcon fontSize="small" />,
+            onClick: venda => setDevolucaoPreparar(venda.id),
+            desabilitado: venda => venda.status !== "FATURADA" || cancelando !== null,
+            cor: "inherit",
+        },
         ...(podeCancelar ? [{
             rotulo: "Cancelar venda",
             tooltip: "Cancelar venda",
@@ -565,6 +578,11 @@ function ConsultaVendas({ ativa, filtrosSolicitados }: { ativa: boolean; filtros
                             Registro operacional não é conciliação bancária. Consulte os pagamentos e as contas a prazo abaixo para acompanhar cada efeito financeiro.
                         </Typography>
                     </Box>
+                    {detalhe.status === "FATURADA" && <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
+                        <Button size="small" variant="outlined" startIcon={<AssignmentReturnRoundedIcon />}
+                            onClick={() => setDevolucaoPreparar(detalhe.id)}>Devolver</Button>
+                    </Box>}
+                    {detalhe.status === "FATURADA" && <HistoricoDevolucoesVenda key={`${detalhe.id}-${atualizacaoDevolucao}`} vendaId={detalhe.id} />}
                     <Stack component="section" aria-labelledby="itens-venda-titulo" spacing={1.25}>
                     <Typography id="itens-venda-titulo" component="h3" variant="h6" sx={{ fontSize: 16, fontWeight: 700 }}>Itens da venda</Typography>
                     <TableContainer sx={{ border: 1, borderColor: "divider", borderRadius: 1.5 }}>
@@ -667,5 +685,8 @@ function ConsultaVendas({ ativa, filtrosSolicitados }: { ativa: boolean; filtros
         <Snackbar open={sucesso} autoHideDuration={4000} onClose={() => setSucesso(false)}>
             <Alert severity="success" onClose={() => setSucesso(false)}>Venda cancelada com sucesso.</Alert>
         </Snackbar>
+        <NovaDevolucaoDialog open={devolucaoPreparar !== null} vendaIdInicial={devolucaoPreparar}
+            onClose={() => setDevolucaoPreparar(null)}
+            onConfirmed={() => { setDevolucaoPreparar(null); setAtualizacaoDevolucao(n => n + 1); }} />
     </Stack>;
 }

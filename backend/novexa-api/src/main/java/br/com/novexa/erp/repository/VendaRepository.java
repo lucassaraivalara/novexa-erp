@@ -31,6 +31,8 @@ public interface VendaRepository extends JpaRepository<VendaEntity, Long> {
 
     Optional<VendaEntity> findByEmpresaIdAndUsuarioIdAndChaveRequisicao(Long empresaId, Long usuarioId, UUID chave);
     Optional<VendaEntity> findByIdAndEmpresaId(Long id, Long empresaId);
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"itemVendas", "sessaoCaixa", "cliente"})
+    Optional<VendaEntity> findByIdAndEmpresaIdAndStatus(Long id, Long empresaId, StatusVenda status);
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"usuario", "cliente"})
     List<VendaEntity> findByEmpresaIdAndSessaoCaixaIdOrderByDataHoraAscIdAsc(Long empresaId, Long sessaoId);
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"usuario", "cliente"})

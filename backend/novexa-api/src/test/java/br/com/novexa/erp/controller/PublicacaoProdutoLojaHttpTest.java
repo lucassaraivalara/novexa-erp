@@ -1,0 +1,273 @@
+package br.com.novexa.erp.controller;
+
+import br.com.novexa.erp.entity.*;
+import br.com.novexa.erp.repository.*;
+import br.com.novexa.erp.service.JwtService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
+import java.math.BigDecimal;
+import java.util.*;
+import java.util.concurrent.*;
+import static org.assertj.core.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest(properties={"spring.datasource.url=jdbc:h2:mem:publicacao-admin;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=10000",
+        "spring.datasource.username=sa", "spring.datasource.password=", "spring.datasource.driver-class-name=org.h2.Driver",
+        "spring.jpa.hibernate.ddl-auto=create-drop", "spring.flyway.enabled=false",
+        "novexa.jwt.secret=01234567890123456789012345678901", "novexa.jwt.expiration-ms=60000"})
+@AutoConfigureMockMvc
+@Transactional
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+class PublicacaoProdutoLojaHttpTest {
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper json;
+    @Autowired EmpresaRepository empresas;
+    @Autowired LojaVirtualRepository lojas;
+    @Autowired ProdutoRepository produtos;
+    @Autowired UsuarioRepository usuarios;
+    @Autowired ProdutoAuditoriaRepository auditoria;
+    @Autowired PublicacaoProdutoLojaRepository publicacoes;
+    @Autowired CategoriaProdutoRepository categorias;
+    @Autowired JwtService jwt;
+    EmpresaEntity empresa, outra;
+    LojaVirtualEntity loja, segunda, alheia;
+    ProdutoEntity produto;
+    String token, tokenB;
+
+    @BeforeEach void preparar() {
+        empresa=empresa(); outra=empresa();
+        token=br.com.novexa.erp.support.AutenticacaoTeste.token(usuarios,jwt,empresa,PerfilUsuario.ADMIN,"12345678909");
+        tokenB=br.com.novexa.erp.support.AutenticacaoTeste.token(usuarios,jwt,outra,PerfilUsuario.OPERADOR,"52998224725");
+        loja=loja(empresa); segunda=loja(empresa); alheia=loja(outra);
+        produto=produto(empresa);
+    }
+
+    @Test void listaAdministrativaExponeDadosComerciaisEFiltrosAntesDaPaginacao() throws Exception {
+        produto.setCodigoInterno("SKU-AGUA");
+        produto.setCodigoBarras("7891234567890");
+        var categoria = categorias.saveAndFlush(new CategoriaProdutoEntity(empresa, "Bebidas", true));
+        produto.setCategoria(categoria);
+        produtos.saveAndFlush(produto);
+        var pendente=produto(empresa); pendente.setModalidadeVenda(null); produtos.saveAndFlush(pendente);
+        var outroElegivel=produto(empresa); outroElegivel.setCodigoInterno("SKU-OUTRO"); produtos.saveAndFlush(outroElegivel);
+        alterar(loja, produto, true);
+
+        mvc.perform(get(base(loja)).header("Authorization", token).param("situacao", "PUBLICADOS")
+                        .param("busca", "SKU-AGUA").param("size", "1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.items[0].codigoInterno").value("SKU-AGUA"))
+                .andExpect(jsonPath("$.items[0].codigoBarras").value("7891234567890"))
+                .andExpect(jsonPath("$.items[0].precoVenda").value(10))
+                .andExpect(jsonPath("$.items[0].modalidadeVenda").value("INTEIRA"))
+                .andExpect(jsonPath("$.items[0].categoriaId").value(categoria.getId()))
+                .andExpect(jsonPath("$.items[0].categoriaNome").value("Bebidas"))
+                .andExpect(jsonPath("$.items[0].publicado").value(true));
+        mvc.perform(get(base(loja)).header("Authorization", token).param("situacao", "DISPONIVEIS").param("size", "1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(1));
+        mvc.perform(get(base(loja)).header("Authorization", token).param("situacao", "PENDENTES"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.items[0].motivo").value("MODALIDADE_VENDA_DESCONHECIDA"));
+        mvc.perform(get(base(loja)).header("Authorization", tokenB).param("situacao", "PUBLICADOS"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test void consultaEPaginaNaoPublicamAutomaticamenteEOmitemDadosInternos() throws Exception {
+        mvc.perform(get(base(loja)).header("Authorization",token)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalItems").value(1)).andExpect(jsonPath("$.items[0].publicado").value(false))
+                .andExpect(jsonPath("$.items[0].imagemUrl").doesNotExist())
+                .andExpect(jsonPath("$.items[0].precoCusto").doesNotExist()).andExpect(jsonPath("$.items[0].empresaId").doesNotExist());
+        assertThat(publicacoes.findByEmpresa_IdAndLoja_IdAndProduto_Id(empresa.getId(),loja.getId(),produto.getId())).isEmpty();
+        alterar(loja,produto,false).andExpect(jsonPath("$.publicado").value(false));
+        assertThat(vinculo(loja).isPublicado()).isFalse();
+    }
+
+    @Test void publicaDespublicaPorLojaSemDuplicarOuReauditarRepeticao() throws Exception {
+        alterar(loja,produto,true).andExpect(jsonPath("$.sucesso").value(true)).andExpect(jsonPath("$.alterado").value(true));
+        String productRef = vinculo(loja).getProductRef();
+        alterar(loja,produto,true).andExpect(jsonPath("$.alterado").value(false));
+        assertThat(auditoria.findByEmpresaIdAndProdutoIdOrderByDataHoraDescIdDesc(empresa.getId(),produto.getId())).hasSize(1);
+        mvc.perform(get(base(segunda)+"/"+produto.getId()).header("Authorization",token))
+                .andExpect(jsonPath("$.publicado").value(false));
+        alterar(segunda,produto,true);
+        alterar(loja,produto,false).andExpect(jsonPath("$.publicado").value(false));
+        assertThat(vinculo(loja).getProductRef()).isEqualTo(productRef);
+        alterar(loja,produto,true);
+        assertThat(vinculo(loja).getProductRef()).isEqualTo(productRef);
+        assertThat(vinculo(segunda).isPublicado()).isTrue();
+        assertThat(produtos.findById(produto.getId()).orElseThrow().getEstoqueAtual()).isEqualByComparingTo("2.500");
+        assertThat(produtos.findById(produto.getId()).orElseThrow().getPrecoVenda()).isEqualByComparingTo("10");
+        assertThat(publicacoes.findAllByEmpresa_IdAndProduto_IdOrderByLoja_IdAsc(empresa.getId(),produto.getId())).hasSize(2);
+    }
+
+    @Test void loteParcialRetornaCadaMotivoSemRevelarEmpresaAlheia() throws Exception {
+        var inativo=produto(empresa); inativo.setAtivo(false); produtos.saveAndFlush(inativo);
+        var fracao=produto(empresa); fracao.setModalidadeVenda(ModalidadeVenda.FRACIONADA); produtos.saveAndFlush(fracao);
+        var legado=produto(empresa); legado.setModalidadeVenda(null); produtos.saveAndFlush(legado);
+        var kit=produto(empresa); kit.setComposto(true); produtos.saveAndFlush(kit);
+        var preco=produto(empresa); preco.setPrecoVenda(BigDecimal.ZERO); produtos.saveAndFlush(preco);
+        var externo=produto(outra);
+        var ids=List.of(produto.getId(),inativo.getId(),fracao.getId(),legado.getId(),kit.getId(),preco.getId(),externo.getId(),Long.MAX_VALUE);
+        mvc.perform(put(base(loja)+"/publicacoes").header("Authorization",token).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsBytes(Map.of("produtoIds",ids,"publicado",true))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].sucesso").value(true))
+                .andExpect(jsonPath("$[1].motivo").value("PRODUTO_INATIVO"))
+                .andExpect(jsonPath("$[2].motivo").value("MODALIDADE_VENDA_FRACIONADA"))
+                .andExpect(jsonPath("$[3].motivo").value("MODALIDADE_VENDA_DESCONHECIDA"))
+                .andExpect(jsonPath("$[4].motivo").value("PRODUTO_COMPOSTO"))
+                .andExpect(jsonPath("$[5].motivo").value("PRECO_INVALIDO"))
+                .andExpect(jsonPath("$[6].motivo").value("PRODUTO_NAO_ENCONTRADO"))
+                .andExpect(jsonPath("$[7].motivo").value("PRODUTO_NAO_ENCONTRADO"));
+        assertThat(publicacoes.findAllByEmpresa_IdAndLoja_IdOrderByProduto_IdAsc(empresa.getId(),loja.getId())).hasSize(1);
+        mvc.perform(put(base(loja)+"/publicacoes").header("Authorization",token).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsBytes(Map.of("produtoIds",List.of(produto.getId()),"publicado",false))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].publicado").value(false));
+    }
+
+    @Test void escopaLojaProdutoELoteEExigeSessao() throws Exception {
+        mvc.perform(get(base(loja))).andExpect(status().isUnauthorized());
+        mvc.perform(put(base(loja)+"/"+produto.getId()+"/publicacao").contentType(MediaType.APPLICATION_JSON).content("{\"publicado\":true}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get(base(loja)).header("Authorization",tokenB)).andExpect(status().isNotFound());
+        mvc.perform(put(base(alheia)+"/"+produto.getId()+"/publicacao").header("Authorization",token).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"publicado\":true}")).andExpect(status().isNotFound());
+        var externo=produto(outra);
+        mvc.perform(put(base(loja)+"/"+externo.getId()+"/publicacao").header("Authorization",token).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"publicado\":true}")).andExpect(status().isNotFound());
+        for (var payload : List.of("{}","{\"produtoIds\":[],\"publicado\":true}",
+                json.writeValueAsString(Map.of("produtoIds",List.of(produto.getId(),produto.getId()),"publicado",true)))) {
+            mvc.perform(put(base(loja)+"/publicacoes").header("Authorization",token).contentType(MediaType.APPLICATION_JSON).content(payload))
+                    .andExpect(status().isBadRequest());
+        }
+        assertThat(publicacoes.findAllByEmpresa_IdAndLoja_IdOrderByProduto_IdAsc(empresa.getId(),loja.getId())).isEmpty();
+    }
+
+    @Test void inativacaoDespublicaTodasAsLojasEReativacaoExigeAcaoExplicita() throws Exception {
+        alterar(loja,produto,true); alterar(segunda,produto,true);
+        mvc.perform(delete("/produtos/"+produto.getId()).header("Authorization",token)).andExpect(status().isNoContent());
+        assertThat(vinculo(loja).isPublicado()).isFalse(); assertThat(vinculo(segunda).isPublicado()).isFalse();
+        atualizarProduto(10,true);
+        assertThat(vinculo(loja).isPublicado()).isFalse(); assertThat(vinculo(segunda).isPublicado()).isFalse();
+        alterar(loja,produto,true).andExpect(jsonPath("$.sucesso").value(true));
+        var trilha=auditoria.findByEmpresaIdAndProdutoIdOrderByDataHoraDescIdDesc(empresa.getId(),produto.getId());
+        assertThat(trilha.stream().filter(a -> a.campo.startsWith("publicacao_loja_")).toList()).hasSize(5)
+                .allSatisfy(a -> {assertThat(a.usuario).isNotNull(); assertThat(a.dataHora).isNotNull();});
+    }
+
+    @Test void precoInvalidoExigeRepublicacaoMasPrecoValidoNovoPreservaVinculo() throws Exception {
+        alterar(loja,produto,true); atualizarProduto(12,true);
+        assertThat(vinculo(loja).isPublicado()).isTrue();
+        atualizarProduto(0,true); assertThat(vinculo(loja).isPublicado()).isFalse();
+        alterar(loja,produto,true).andExpect(jsonPath("$.sucesso").value(false)).andExpect(jsonPath("$.motivo").value("PRECO_INVALIDO"));
+        atualizarProduto(15,true); assertThat(vinculo(loja).isPublicado()).isFalse();
+    }
+
+    @Test void esgotadoContinuaPublicavelMasInelegivelNuncaPodeSerExposto() throws Exception {
+        produto.setEstoqueAtual(new BigDecimal("0.250")); produtos.saveAndFlush(produto);
+        alterar(loja,produto,true).andExpect(jsonPath("$.sucesso").value(true));
+        mvc.perform(get(base(loja)+"/"+produto.getId()).header("Authorization",token)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.exposicaoPermitida").value(true))
+                .andExpect(jsonPath("$.disponibilidade.disponibilidade").value("SOLD_OUT"));
+        produto.setAtivo(false); produtos.saveAndFlush(produto);
+        mvc.perform(get(base(loja)+"/"+produto.getId()).header("Authorization",token))
+                .andExpect(jsonPath("$.exposicaoPermitida").value(false)).andExpect(jsonPath("$.motivo").value("PRODUTO_INATIVO"));
+    }
+
+    @Test void catalogoPublicoExigeSomenteUuidEExpoeAllowlistPorLojaComEtag() throws Exception {
+        alterar(loja, produto, true);
+        produto.setEstoqueAtual(BigDecimal.ZERO);
+        produtos.saveAndFlush(produto);
+        var deOutraLoja = produto(empresa);
+        alterar(segunda, deOutraLoja, true);
+        var disponivel = produto(empresa);
+        alterar(loja, disponivel, true);
+        var inelegivel = produto(empresa);
+        inelegivel.setModalidadeVenda(null);
+        produtos.saveAndFlush(inelegivel);
+        vincularPublicado(loja, inelegivel);
+
+        String caminho = "/v1/public/lojas/" + loja.getPublicId() + "/catalogo";
+        var resposta = mvc.perform(get(caminho)).andExpect(status().isOk())
+                .andExpect(header().exists("ETag"))
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("max-age=60")))
+                .andExpect(jsonPath("$.produtos.length()").value(2))
+                .andExpect(jsonPath("$.produtos[0].productRef").value(vinculo(loja).getProductRef()))
+                .andExpect(jsonPath("$.produtos[0].produtoId").doesNotExist())
+                .andExpect(jsonPath("$.produtos[0].nome").value("Produto"))
+                .andExpect(jsonPath("$.produtos[0].preco").value(10))
+                .andExpect(jsonPath("$.produtos[0].disponibilidade").value("SOLD_OUT"))
+                .andExpect(jsonPath("$.produtos[0].quantidadeMaxima").value(0))
+                .andExpect(jsonPath("$.produtos[1].productRef").value(
+                        publicacoes.findByEmpresa_IdAndLoja_IdAndProduto_Id(empresa.getId(), loja.getId(), disponivel.getId())
+                                .orElseThrow().getProductRef()))
+                .andExpect(jsonPath("$.produtos[1].disponibilidade").value("AVAILABLE"))
+                .andExpect(jsonPath("$.produtos[0].precoCusto").doesNotExist())
+                .andExpect(jsonPath("$.produtos[0].fornecedor").doesNotExist())
+                .andExpect(jsonPath("$.empresaId").doesNotExist())
+                .andReturn().getResponse();
+        assertThat(vinculo(loja).getProductRefExpostoEm()).isNotNull();
+        mvc.perform(get(caminho).header("If-None-Match", resposta.getHeader("ETag")))
+                .andExpect(status().isNotModified()).andExpect(content().string(""));
+        mvc.perform(get("/lojas-virtuais/" + loja.getId() + "/produtos"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/v1/public/lojas/" + segunda.getPublicId() + "/catalogo"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.produtos.length()").value(1))
+                .andExpect(jsonPath("$.produtos[0].productRef").value(
+                        publicacoes.findByEmpresa_IdAndLoja_IdAndProduto_Id(empresa.getId(), segunda.getId(), deOutraLoja.getId())
+                                .orElseThrow().getProductRef()))
+                .andExpect(jsonPath("$.produtos[0].produtoId").doesNotExist());
+        var lojaInativa = loja(empresa);
+        lojaInativa.setAtivo(false);
+        lojas.saveAndFlush(lojaInativa);
+        mvc.perform(get("/v1/public/lojas/" + lojaInativa.getPublicId() + "/catalogo"))
+                .andExpect(status().isNotFound());
+    }
+
+    private void vincularPublicado(LojaVirtualEntity lojaDestino, ProdutoEntity produtoDestino) {
+        var vinculo = new PublicacaoProdutoLojaEntity();
+        vinculo.setEmpresa(empresa); vinculo.setLoja(lojaDestino); vinculo.setProduto(produtoDestino); vinculo.setPublicado(true);
+        publicacoes.saveAndFlush(vinculo);
+    }
+
+    @Test void lojaInativaRecusaPublicacaoMasPermiteDespublicar() throws Exception {
+        alterar(loja,produto,true); loja.setAtivo(false); lojas.saveAndFlush(loja);
+        alterar(loja,produto,true).andExpect(jsonPath("$.sucesso").value(false)).andExpect(jsonPath("$.motivo").value("LOJA_INATIVA"));
+        alterar(loja,produto,false).andExpect(jsonPath("$.sucesso").value(true));
+    }
+
+    @Test @Order(100) @Transactional(propagation=Propagation.NOT_SUPPORTED)
+    void publicacoesConcorrentesNaoDuplicamVinculoNemAuditoria() throws Exception {
+        try (var executor=Executors.newFixedThreadPool(2)) {
+            var inicio=new CountDownLatch(1);
+            Callable<Void> acao=() -> {inicio.await(); alterar(loja,produto,true).andExpect(status().isOk()); return null;};
+            var a=executor.submit(acao); var b=executor.submit(acao); inicio.countDown();
+            a.get(20,TimeUnit.SECONDS); b.get(20,TimeUnit.SECONDS);
+        }
+        assertThat(publicacoes.findAllByEmpresa_IdAndProduto_IdOrderByLoja_IdAsc(empresa.getId(),produto.getId())).hasSize(1);
+        assertThat(auditoria.findByEmpresaIdAndProdutoIdOrderByDataHoraDescIdDesc(empresa.getId(),produto.getId())).hasSize(1);
+    }
+
+    private void atualizarProduto(int preco, boolean ativo) throws Exception {
+        mvc.perform(put("/produtos/"+produto.getId()).header("Authorization",token).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsBytes(Map.of("nome","Produto","unidadeMedida","UN","precoVenda",preco,"ativo",ativo))))
+                .andExpect(status().isOk());
+    }
+    private org.springframework.test.web.servlet.ResultActions alterar(LojaVirtualEntity l,ProdutoEntity p,boolean publicar) throws Exception {
+        return mvc.perform(put(base(l)+"/"+p.getId()+"/publicacao").header("Authorization",token).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsBytes(Map.of("publicado",publicar)))).andExpect(status().isOk());
+    }
+    private String base(LojaVirtualEntity l) {return "/lojas-virtuais/"+l.getId()+"/produtos";}
+    private PublicacaoProdutoLojaEntity vinculo(LojaVirtualEntity l) {
+        return publicacoes.findByEmpresa_IdAndLoja_IdAndProduto_Id(empresa.getId(),l.getId(),produto.getId()).orElseThrow();
+    }
+    private EmpresaEntity empresa() {var e=new EmpresaEntity();e.setRazaoSocial("Empresa");e.setAtivo(true);e.getCadastro().setRegimeTributario(RegimeTributario.SIMPLES_NACIONAL);return empresas.saveAndFlush(e);}
+    private LojaVirtualEntity loja(EmpresaEntity e) {var l=new LojaVirtualEntity();l.setEmpresa(e);l.setNome("Loja");return lojas.saveAndFlush(l);}
+    private ProdutoEntity produto(EmpresaEntity e) {var p=new ProdutoEntity();p.setEmpresa(e);p.setNome("Produto");p.setUnidadeMedida("UN");p.setModalidadeVenda(ModalidadeVenda.INTEIRA);p.setPrecoVenda(BigDecimal.TEN);p.setEstoqueAtual(new BigDecimal("2.500"));return produtos.saveAndFlush(p);}
+}

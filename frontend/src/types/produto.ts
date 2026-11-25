@@ -1,8 +1,10 @@
 import type { CategoriaProduto, SubcategoriaProduto } from "./categoriaProduto";
 import type { Marca } from "./marca";
+export type ModalidadeVenda = "INTEIRA" | "FRACIONADA";
 export type Produto = {
     composto?: boolean;
     composicaoVersao?: number;
+    modalidadeVenda?: ModalidadeVenda | null;
     componentes?: { produtoId: number; nome: string; unidade: string; quantidadePorKit: number; estoqueAtual: number }[];
     id: number;
     empresaId: number;
@@ -38,6 +40,7 @@ export type ProdutoFornecedorVinculoInput = {
 };
 
 export type ProdutoInput = {
+    modalidadeVenda?: ModalidadeVenda | null;
     composto?: boolean;
     componentes?: { produtoId: number; quantidade: number; fator: number; unidade: string }[];
     categoriaId?: number | null;

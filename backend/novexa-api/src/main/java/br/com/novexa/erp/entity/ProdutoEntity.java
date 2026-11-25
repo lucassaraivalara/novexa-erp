@@ -37,6 +37,13 @@ import java.time.LocalDateTime;
 )
 public class ProdutoEntity {
 
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(name = "modalidade_venda", length = 20)
+    private ModalidadeVenda modalidadeVenda;
+
+    public ModalidadeVenda getModalidadeVenda() { return modalidadeVenda; }
+    public void setModalidadeVenda(ModalidadeVenda valor) { modalidadeVenda = valor; }
+
     @Column(nullable=false) private boolean composto;
     @Column(nullable=false) private long composicaoVersao;
     public boolean isComposto() { return composto; }

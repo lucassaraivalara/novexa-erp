@@ -307,6 +307,15 @@ Antes de executar tarefas de desenvolvimento, consulte [agent-workflow.md](docs/
 
 O documento define papéis, ownership, Git/worktrees, CONTRACT READY, migrations, commits, validações, continuidade e integração.
 
+### Integração permanente de funcionalidades concluídas
+
+- Toda funcionalidade concluída e testada deve ser encaminhada para integração; testes aprovados não significam integração nem publicação concluídas.
+- A entrega deve identificar a branch e o commit que contêm a implementação, além dos testes executados e das pendências.
+- Funcionalidades não devem permanecer indefinidamente em worktrees isolados. A etapa de integração deve concluir a incorporação aprovada ou registrar um bloqueio concreto e o próximo responsável.
+- Cada release deve declarar explicitamente as funcionalidades incluídas e excluídas, com os commits e artefatos correspondentes.
+- Após integração aprovada, preparar a funcionalidade para a próxima publicação: atualizar estado/documentação, validar a composição e registrar os gates restantes. Isso não autoriza deploy.
+- Manter migrations alinhadas ao histórico efetivamente aplicado em produção. Não preencher lacunas históricas automaticamente, alterar migration aplicada, habilitar `outOfOrder` ou usar `repair` para forçar integração.
+
 ## Execução econômica e coordenação entre agentes
 
 - Começar pelos arquivos diretamente relacionados à tarefa.

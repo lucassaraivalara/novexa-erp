@@ -57,7 +57,8 @@ public class DashboardService {
                         abertas.stream().map(sessao -> sessao.getId()).toList(),
                         abertas.stream().map(sessao -> CaixaOperacionalService.chaveSaldoInicial(sessao.getId())).toList(),
                         java.util.List.of(TipoMovimentacaoCaixa.VENDA, TipoMovimentacaoCaixa.SUPRIMENTO),
-                        java.util.List.of(TipoMovimentacaoCaixa.ESTORNO_VENDA, TipoMovimentacaoCaixa.SANGRIA))
+                        java.util.List.of(TipoMovimentacaoCaixa.ESTORNO_VENDA, TipoMovimentacaoCaixa.SANGRIA,
+                                TipoMovimentacaoCaixa.REEMBOLSO_DEVOLUCAO))
                     .stream()
                     .collect(Collectors.toMap(
                             MovimentacaoCaixaRepository.SaldoMovimentacoesSessao::getSessaoId,

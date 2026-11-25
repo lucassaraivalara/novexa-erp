@@ -1,5 +1,5 @@
 import CampoTexto from "../../components/ui/CampoTexto";
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { Alert, alpha, Box, Button, ButtonBase, Dialog, DialogContent, DialogTitle, IconButton, InputAdornment, MenuItem, Stack, Typography } from "@mui/material";
 import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
 import PixIcon from "@mui/icons-material/Pix";
@@ -12,9 +12,11 @@ import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import ShoppingCartCheckoutRoundedIcon from "@mui/icons-material/ShoppingCartCheckoutRounded";
 import PersonOutlineRoundedIcon from "@mui/icons-material/PersonOutlineRounded";
+import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalanceWalletOutlined";
 import type { ConfiguracaoFormaPagamento } from "../../types/configuracaoFormaPagamento";
 import { decimal, moeda, pagamentosRascunho, parcelamentoValido, subtotalItem, type PagamentoPDV, type RascunhoPDV, type totais } from "./pdv";
 import ValorMonetarioPDV from "./ValorMonetarioPDV";
+import { buscarSaldoCredito } from "../../services/creditoClienteService";
 
 type Props = {
     open: boolean; rascunho: RascunhoPDV; t: ReturnType<typeof totais>; configuracoes: ConfiguracaoFormaPagamento[];
@@ -32,6 +34,18 @@ export default function PagamentoVendaDialog({ open, rascunho, t, configuracoes,
     const focoPendente = useRef<string | null>(null);
     const aberturaInicializada = useRef(false);
     const pagamentos = pagamentosRascunho(rascunho);
+    const clienteSaldoId = open && rascunho.cliente ? rascunho.cliente.id : null;
+    const [saldoConsulta, setSaldoConsulta] = useState<{ clienteId: number; valor: number | null; erro: boolean } | null>(null);
+    useEffect(() => {
+        if (clienteSaldoId === null) return;
+        const atual = new AbortController();
+        buscarSaldoCredito(clienteSaldoId, atual.signal)
+            .then(resposta => { if (!atual.signal.aborted) setSaldoConsulta({ clienteId: clienteSaldoId, valor: Math.round(resposta.saldoDisponivel * 100), erro: false }); })
+            .catch(() => { if (!atual.signal.aborted) setSaldoConsulta({ clienteId: clienteSaldoId, valor: null, erro: true }); });
+        return () => atual.abort();
+    }, [clienteSaldoId]);
+    const saldoCredito = clienteSaldoId !== null && saldoConsulta?.clienteId === clienteSaldoId ? saldoConsulta.valor : null;
+    const saldoCreditoErro = clienteSaldoId !== null && saldoConsulta?.clienteId === clienteSaldoId && saldoConsulta.erro;
     useLayoutEffect(() => {
         if (!open) { aberturaInicializada.current = false; focoPendente.current = null; return; }
         if (aberturaInicializada.current || carregando || erroConfig || bloqueado) return;
@@ -113,7 +127,7 @@ export default function PagamentoVendaDialog({ open, rascunho, t, configuracoes,
                 <Box sx={{ p: 2, flexShrink: 0, bgcolor: theme => alpha(theme.palette.primary.main, .06), borderRadius: 1.5 }}>
                     <Typography variant="subtitle2">Total da venda</Typography><Typography aria-label="Total a pagar" sx={{ fontSize: { xs: 32, md: 40 }, fontWeight: 800, color: "primary.main", fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere" }}>{moeda(Math.max(0, t.total))}</Typography>
                     <Typography variant="body2" color="text.secondary">Taxa de entrega: {t.taxaEntrega === null ? "Valor inválido" : moeda(t.taxaEntrega)}</Typography>
-                    <Stack direction="row" aria-live="polite" sx={{ gap: 2, pt: 1.25, mt: 1, borderTop: 1, borderColor: "divider", flexWrap: "wrap" }}><Box><Typography variant="caption" color="text.secondary">Valor aplicado</Typography><Typography aria-label="Valor aplicado" sx={{ fontWeight: 700 }}>{moeda(t.totalInformado)}</Typography></Box><Box><Typography variant="caption" color="text.secondary">Falta a pagar</Typography><Typography aria-label="Falta a pagar" sx={{ fontWeight: 700, color: t.restante < 0 ? "error.main" : "primary.main" }}>{moeda(Math.max(0, t.restante))}</Typography></Box></Stack>
+                    <Stack direction="row" aria-live="polite" sx={{ gap: 2, pt: 1.25, mt: 1, borderTop: 1, borderColor: "divider", flexWrap: "wrap" }}><Box><Typography variant="caption" color="text.secondary">Valor aplicado</Typography><Typography aria-label="Valor aplicado" sx={{ fontWeight: 700 }}>{moeda(t.totalInformado)}</Typography></Box>{t.credito > 0 && <Box><Typography variant="caption" color="text.secondary">Crédito do cliente</Typography><Typography aria-label="Valor de crédito do cliente utilizado" sx={{ fontWeight: 700 }}>{moeda(t.credito)}</Typography></Box>}<Box><Typography variant="caption" color="text.secondary">Falta a pagar</Typography><Typography aria-label="Falta a pagar" sx={{ fontWeight: 700, color: t.restante < 0 ? "error.main" : "primary.main" }}>{moeda(Math.max(0, t.restante))}</Typography></Box></Stack>
                 </Box>
                 <Stack direction="row" sx={{ justifyContent: "space-between", gap: 1 }}><Typography variant="subtitle2">Itens da venda</Typography><Typography variant="body2" color="text.secondary">{rascunho.itens.length} {rascunho.itens.length === 1 ? "item" : "itens"}</Typography></Stack>
                 <Box component="ul" aria-label="Produtos da venda" sx={{ m: 0, p: 0, listStyle: "none", overflowY: "auto", minHeight: 0, flex: 1, maxHeight: { xs: 160, md: "none" }, "& li + li": { borderTop: 1, borderColor: "divider" } }}>
@@ -151,6 +165,18 @@ export default function PagamentoVendaDialog({ open, rascunho, t, configuracoes,
                                     </CampoTexto>}
                             </Box>;
                         })}
+                        <Box role="group" aria-label="Crédito do cliente" sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 132px", gap: 1, alignItems: "center", py: 1, px: 1, borderBottom: 1, borderColor: "divider", borderRadius: 1, opacity: rascunho.cliente ? 1 : .6 }}>
+                            <ButtonBase disabled={bloqueado || !rascunho.cliente || saldoCredito === null || saldoCredito <= 0 || t.restante <= 0}
+                                onClick={() => { if (saldoCredito === null) return; const valor = Math.min(saldoCredito, Math.max(0, t.restante)); onAlterar({ creditoCliente: valor > 0 ? (valor / 100).toFixed(2) : "" }); }}
+                                aria-label="Usar crédito do cliente" sx={{ gap: 1, justifyContent: "flex-start", minWidth: 0, minHeight: 40, textAlign: "left", borderRadius: 1, "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: 2 } }}>
+                                <AccountBalanceWalletOutlinedIcon aria-hidden="true" sx={{ fontSize: 23, color: "primary.main", flexShrink: 0 }} />
+                                <Box sx={{ minWidth: 0 }}><Typography variant="body2">Crédito do cliente</Typography><Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                                    {!rascunho.cliente ? "Selecione um cliente para usar o crédito." : saldoCreditoErro ? "Saldo indisponível no momento." : saldoCredito === null ? "Consultando saldo…" : saldoCredito <= 0 ? "Sem saldo disponível." : `Saldo disponível: ${moeda(saldoCredito)}`}</Typography></Box>
+                            </ButtonBase>
+                            <ValorMonetarioPDV size="small" value={rascunho.creditoCliente ?? ""} placeholder="0,00" disabled={bloqueado || !rascunho.cliente}
+                                slotProps={{ htmlInput: { "aria-label": "Valor de crédito do cliente (R$)", inputMode: "decimal", style: { textAlign: "right", fontWeight: 600 } }, input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> } }}
+                                onChange={valor => { if (valor !== "" && saldoCredito !== null) { const informado = decimal(valor, 2); if (informado !== null && informado > saldoCredito) { onAlterar({ creditoCliente: (saldoCredito / 100).toFixed(2) }); return; } } onAlterar({ creditoCliente: valor }); }} />
+                        </Box>
                         <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 132px", alignItems: "center", gap: 1, p: 1, bgcolor: t.usaPrazo ? "action.selected" : undefined }}>
                             <Button startIcon={<EventNoteOutlinedIcon />} disabled={bloqueado || (!t.usaPrazo && pagamentos.length >= 20)} onClick={() => { if (!t.usaPrazo && t.restante <= 0) { focoValor("prazo"); return; } if (!t.usaPrazo) selecionarPrazo(); if (!rascunho.cliente) onCliente(); else focoValor("prazo"); }} sx={{ justifyContent: "flex-start" }}>A prazo</Button>
                             <ValorMonetarioPDV size="small" value={t.usaPrazo ? (t.totalPrazo / 100).toFixed(2) : ""} placeholder="0,00" disabled={bloqueado || t.parcelasPrazo.length > 1}

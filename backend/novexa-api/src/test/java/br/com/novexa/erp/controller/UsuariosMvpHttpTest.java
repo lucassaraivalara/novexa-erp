@@ -54,8 +54,8 @@ class UsuariosMvpHttpTest {
             .andExpect(jsonPath("$.senha").doesNotExist()).andExpect(jsonPath("$.versaoToken").doesNotExist())
             .andExpect(jsonPath("$.login").value("novo")).andExpect(jsonPath("$.empresa.id").value(empresa.getId())).andReturn();
         var salvo = usuarios.findById(json.readTree(resultado.getResponse().getContentAsString()).get("id").asLong()).orElseThrow();
-        assertThat(salvo.getSenha()).startsWith("$2"); assertThat(encoder.matches(" senha nova ", salvo.getSenha())).isTrue();
-        login(salvo.getCpf(), " senha nova ", 200);
+        assertThat(salvo.getSenha()).startsWith("$2"); assertThat(encoder.matches(" senha nova segura ", salvo.getSenha())).isTrue();
+        login(salvo.getCpf(), " senha nova segura ", 200);
     }
 
     @ParameterizedTest @ValueSource(strings = {"cpf", "login", "email"})
@@ -84,11 +84,11 @@ class UsuariosMvpHttpTest {
     @Test void redefineSenhaRevogaTokenAnteriorEPermiteNovoLogin() throws Exception {
         String anterior = "Bearer " + jwt.gerarToken(alvo);
         mvc.perform(patch("/usuarios/"+alvo.getId()+"/senha").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
-            .content("{\"senha\":\"nova senha\"}")).andExpect(status().isOk()).andExpect(jsonPath("$.senha").doesNotExist());
+            .content("{\"senha\":\"nova senha segura\"}")).andExpect(status().isOk()).andExpect(jsonPath("$.senha").doesNotExist());
         em.flush(); em.clear();
         mvc.perform(get("/clientes").header("Authorization", anterior)).andExpect(status().isUnauthorized());
         login(alvo.getCpf(), "senha123", 401);
-        var resultado = login(alvo.getCpf(), "nova senha", 200);
+        var resultado = login(alvo.getCpf(), "nova senha segura", 200);
         String token = json.readTree(resultado.getResponse().getContentAsString()).get("token").asText();
         mvc.perform(get("/clientes").header("Authorization", "Bearer "+token)).andExpect(status().isOk());
     }
@@ -159,7 +159,7 @@ class UsuariosMvpHttpTest {
         mvc.perform(get("/usuarios/pagina").header("Authorization",auth).param("sort","senha,asc")).andExpect(status().isBadRequest());
     }
 
-    Map<String,Object> dados(){ return new HashMap<>(Map.of("nomeUsuario","Novo usuário","cpf","39053344705","login","novo","email","novo@teste.com","senha"," senha nova ","perfil","OPERADOR","ativo",true)); }
+    Map<String,Object> dados(){ return new HashMap<>(Map.of("nomeUsuario","Novo usuário","cpf","39053344705","login","novo","email","novo@teste.com","senha"," senha nova segura ","perfil","OPERADOR","ativo",true)); }
     void situacao(UsuarioEntity u,boolean ativo,int status)throws Exception{mvc.perform(patch("/usuarios/"+u.getId()+"/situacao").header("Authorization",auth).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(Map.of("ativo",ativo)))).andExpect(status().is(status));}
     org.springframework.test.web.servlet.MvcResult login(String cpf,String senha,int status)throws Exception{return mvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(Map.of("cpf",cpf,"senha",senha)))).andExpect(status().is(status)).andExpect(jsonPath("$.senha").doesNotExist()).andReturn();}
     EmpresaEntity empresa(String nome,String cnpj){var e=new EmpresaEntity();e.setRazaoSocial(nome);e.setCnpj(cnpj);e.setAtivo(true);return empresas.saveAndFlush(e);}

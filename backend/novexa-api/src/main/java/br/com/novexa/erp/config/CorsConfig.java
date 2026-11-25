@@ -21,6 +21,11 @@ public class CorsConfig implements WebMvcConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
+        registry.addMapping("/v1/public/lojas/{publicId}/catalogo")
+                .allowedOrigins(allowedOrigins)
+                .allowedMethods("GET", "OPTIONS")
+                .allowedHeaders("Content-Type", "Authorization", "X-Request-ID", "If-None-Match")
+                .exposedHeaders("WWW-Authenticate", "X-Request-ID", "ETag");
         registry.addMapping("/**")
                 .allowedOrigins(allowedOrigins)
                 .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")

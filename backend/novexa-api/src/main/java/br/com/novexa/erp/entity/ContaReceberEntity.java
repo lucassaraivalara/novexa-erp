@@ -20,6 +20,7 @@ public class ContaReceberEntity {
     @Column(nullable = false, length = 200) private String descricao;
     @Column(nullable = false, precision = 19, scale = 2) private BigDecimal valorOriginal;
     @Column(nullable = false, precision = 19, scale = 2) private BigDecimal valorRecebido = new BigDecimal("0.00");
+    @Column(nullable = false, precision = 19, scale = 2) private BigDecimal valorCompensado = new BigDecimal("0.00");
     private LocalDate dataEmissao;
     @Column(nullable = false) private LocalDate dataVencimento;
     @Enumerated(EnumType.STRING) @Column(nullable = false, length = 20) private StatusContaReceber status = StatusContaReceber.PENDENTE;
@@ -59,14 +60,37 @@ public class ContaReceberEntity {
     }
     public void aplicarRecebimento(BigDecimal diferenca) {
         var novoValor = valorRecebido.add(diferenca);
-        if (status == StatusContaReceber.CANCELADA || novoValor.signum() < 0 || novoValor.compareTo(valorOriginal) > 0)
+        if (status == StatusContaReceber.CANCELADA || novoValor.signum() < 0
+                || novoValor.add(valorCompensado).compareTo(valorOriginal) > 0)
             throw new IllegalStateException("Acumulado de recebimentos invalido.");
         valorRecebido = novoValor;
-        status = novoValor.signum() == 0 ? StatusContaReceber.PENDENTE
-                : novoValor.compareTo(valorOriginal) == 0 ? StatusContaReceber.RECEBIDA : StatusContaReceber.PARCIAL;
+        atualizarStatus();
         atualizarData();
     }
-    public void cancelar() { status = StatusContaReceber.CANCELADA; atualizarData(); }
+    /** Compensa??o por devolu??o: reduz o saldo sem representar recebimento de dinheiro. */
+    public void compensar(BigDecimal valor) {
+        if (status == StatusContaReceber.CANCELADA || valor == null || valor.signum() <= 0
+                || valor.stripTrailingZeros().scale() > 2
+                || valor.add(valorRecebido).add(valorCompensado).compareTo(valorOriginal) > 0)
+            throw new IllegalStateException("Compensa??o inv?lida para esta conta.");
+        valorCompensado = valorCompensado.add(valor);
+        atualizarStatus();
+        atualizarData();
+    }
+    private void atualizarStatus() {
+        var coberto = valorRecebido.add(valorCompensado);
+        status = coberto.signum() == 0 ? StatusContaReceber.PENDENTE
+                : coberto.compareTo(valorOriginal) == 0
+                ? (valorRecebido.compareTo(valorOriginal) == 0
+                        ? StatusContaReceber.RECEBIDA : StatusContaReceber.COMPENSADA)
+                : StatusContaReceber.PARCIAL;
+    }
+    public void cancelar() {
+        if (valorCompensado.signum() > 0)
+            throw new IllegalStateException("Conta com compensa??o n?o pode ser cancelada.");
+        status = StatusContaReceber.CANCELADA;
+        atualizarData();
+    }
     private void atualizarData() { dataAtualizacao = TempoNovexa.agora().truncatedTo(ChronoUnit.MICROS); }
     public Long getId() { return id; }
     public EmpresaEntity getEmpresa() { return empresa; }
@@ -75,7 +99,8 @@ public class ContaReceberEntity {
     public String getDescricao() { return descricao; }
     public BigDecimal getValorOriginal() { return valorOriginal; }
     public BigDecimal getValorRecebido() { return valorRecebido; }
-    public BigDecimal getSaldo() { return valorOriginal.subtract(valorRecebido); }
+    public BigDecimal getValorCompensado() { return valorCompensado; }
+    public BigDecimal getSaldo() { return valorOriginal.subtract(valorRecebido).subtract(valorCompensado); }
     public LocalDate getDataEmissao() { return dataEmissao; }
     public LocalDate getDataVencimento() { return dataVencimento; }
     public StatusContaReceber getStatus() { return status; }

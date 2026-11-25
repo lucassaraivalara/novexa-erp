@@ -61,6 +61,10 @@ Confirme a branch correta, o worktree limpo e a ausência de alterações de out
 
 Use branch e worktree próprios, a partir do baseline de integração definido. Não use `main` como local normal de desenvolvimento. A retomada de alterações conhecidas da mesma tarefa segue a seção de continuidade e não autoriza misturar tarefas.
 
+### Integração após conclusão
+
+Toda funcionalidade concluída e testada deve ser encaminhada à integração com branch, commit de origem, testes e pendências identificados. Aprovação dos testes comprova validação técnica daquele escopo, não sua integração nem publicação. Nenhuma funcionalidade deve permanecer indefinidamente em worktree isolado: concluir a integração aprovada ou registrar o bloqueio concreto e seu responsável. Cada release lista explicitamente incluídos e excluídos e referencia commits/artefatos. Após integrar, preparar a funcionalidade para a próxima publicação com documentação e gates atualizados, sem presumir autorização de deploy. A sequência de migrations deve refletir o histórico real de produção; lacunas antigas não são preenchidas retroativamente.
+
 ## 5. Commits e conclusão
 
 Uma tarefa implementada não está concluída sem commit. Antes de criar o commit:

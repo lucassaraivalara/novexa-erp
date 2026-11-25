@@ -26,14 +26,17 @@ public class PagamentoService {
     private final CaixaOperacionalService caixa;
     private final ConfiguracaoFormaPagamentoEmpresaRepository configuracoes;
     private final ConfirmacaoPagamentoPixService pix;
+    private final CreditoClienteService creditoCliente;
 
     public PagamentoService(PagamentoRepository pagamentos, VendaRepository vendas, FormaPagamentoService formas, CaixaOperacionalService caixa,
-            ConfiguracaoFormaPagamentoEmpresaRepository configuracoes, ConfirmacaoPagamentoPixService pix) {
+            ConfiguracaoFormaPagamentoEmpresaRepository configuracoes, ConfirmacaoPagamentoPixService pix,
+            CreditoClienteService creditoCliente) {
         this.pagamentos = pagamentos;
         this.vendas = vendas;
         this.formas = formas; this.caixa = caixa;
         this.configuracoes = configuracoes;
         this.pix = pix;
+        this.creditoCliente = creditoCliente;
     }
 
     // Uso interno do faturamento, sob o lock da Venda e na mesma transação dos demais efeitos.
@@ -97,9 +100,11 @@ public class PagamentoService {
         var registros = pagamentos.buscarParaCancelar(venda.getEmpresa().getId(), venda.getId());
         var valorPrazo = venda.getContasReceber().stream().map(br.com.novexa.erp.entity.ContaReceberEntity::getValorOriginal)
                 .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
-        if ((registros.isEmpty() && venda.getContasReceber().isEmpty()) || registros.stream().anyMatch(p -> p.getStatus() != br.com.novexa.erp.entity.StatusPagamento.REGISTRADO)
+        var creditoConsumido = creditoCliente.consumidoPendenteDaVenda(venda);
+        if ((registros.isEmpty() && venda.getContasReceber().isEmpty() && creditoConsumido.signum() == 0)
+                || registros.stream().anyMatch(p -> p.getStatus() != br.com.novexa.erp.entity.StatusPagamento.REGISTRADO)
                 || registros.stream().map(PagamentoEntity::getValor).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add)
-                        .add(valorPrazo).compareTo(venda.getTotal()) != 0)
+                        .add(valorPrazo).add(creditoConsumido).compareTo(venda.getTotal()) != 0)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Registros financeiros incompatíveis com o cancelamento.");
         if (!registros.isEmpty()) caixa.reverterVenda(venda, registros, operador);
         registros.forEach(p -> pix.estornarNoCancelamento(p, operador));

@@ -5,5 +5,6 @@ public enum OrigemMovimentacaoEstoque {
     VENDA,
     COMPRA,
     AJUSTE,
-    CANCELAMENTO
+    CANCELAMENTO,
+    DEVOLUCAO
 }

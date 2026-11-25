@@ -29,6 +29,7 @@ public class ProdutoMapper {
         ProdutoResponseDTO response = new ProdutoResponseDTO();
 
         response.setId(produto.getId());
+        response.setModalidadeVenda(produto.getModalidadeVenda());
         response.setNcm(produto.getNcm()); response.setCest(produto.getCest());
         response.setEmpresaId(produto.getEmpresa().getId());
         response.setFornecedor(br.com.novexa.erp.dto.FornecedorProdutoResponseDTO.de(produto.getFornecedorPrincipal()));
@@ -55,6 +56,7 @@ public class ProdutoMapper {
     }
 
     private void preencherDados(ProdutoRequestDTO request, ProdutoEntity produto) {
+        if (request.isModalidadeVendaInformada()) produto.setModalidadeVenda(request.getModalidadeVenda());
         produto.setCodigoInterno(request.getCodigoInterno());
         produto.setCodigoBarras(request.getCodigoBarras());
         produto.setNome(request.getNome());

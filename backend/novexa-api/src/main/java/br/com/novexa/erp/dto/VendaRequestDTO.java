@@ -23,7 +23,8 @@ public record VendaRequestDTO(
         @Size(max = 20) List<@NotNull @Valid PagamentoVendaRequestDTO> pagamentos,
         @Size(min = 1, max = 120) List<@NotNull @Valid ParcelaPrazoVendaDTO> parcelasPrazo,
         Boolean confirmarEstoqueInsuficiente,
-        @DecimalMin("0.00") @Digits(integer = 12, fraction = 2) BigDecimal taxaEntrega
+        @DecimalMin("0.00") @Digits(integer = 12, fraction = 2) BigDecimal taxaEntrega,
+        @DecimalMin("0.00") @Digits(integer = 12, fraction = 2) BigDecimal creditoCliente
 ) {
     public VendaRequestDTO(UUID chaveRequisicao, List<Item> itens, Long clienteId, BigDecimal desconto,
             BigDecimal totalEsperado, FormaPagamento formaPagamento, BigDecimal valorRecebido,
@@ -31,7 +32,16 @@ public record VendaRequestDTO(
             List<PagamentoVendaRequestDTO> pagamentos, List<ParcelaPrazoVendaDTO> parcelasPrazo, Boolean confirmarEstoqueInsuficiente) {
         this(chaveRequisicao, itens, clienteId, desconto, totalEsperado, formaPagamento, valorRecebido,
                 entrega, observacoes, formaPagamentoId, sessaoCaixaId, configuracaoFormaPagamentoId, pagamentos, parcelasPrazo,
-                confirmarEstoqueInsuficiente, null);
+                confirmarEstoqueInsuficiente, null, null);
+    }
+    public VendaRequestDTO(UUID chaveRequisicao, List<Item> itens, Long clienteId, BigDecimal desconto,
+            BigDecimal totalEsperado, FormaPagamento formaPagamento, BigDecimal valorRecebido,
+            String entrega, String observacoes, Long formaPagamentoId, Long sessaoCaixaId, Long configuracaoFormaPagamentoId,
+            List<PagamentoVendaRequestDTO> pagamentos, List<ParcelaPrazoVendaDTO> parcelasPrazo,
+            Boolean confirmarEstoqueInsuficiente, BigDecimal taxaEntrega) {
+        this(chaveRequisicao, itens, clienteId, desconto, totalEsperado, formaPagamento, valorRecebido,
+                entrega, observacoes, formaPagamentoId, sessaoCaixaId, configuracaoFormaPagamentoId, pagamentos,
+                parcelasPrazo, confirmarEstoqueInsuficiente, taxaEntrega, null);
     }
     public VendaRequestDTO(UUID chaveRequisicao, List<Item> itens, Long clienteId, BigDecimal desconto,
             BigDecimal totalEsperado, FormaPagamento formaPagamento, BigDecimal valorRecebido,
@@ -76,7 +86,9 @@ public record VendaRequestDTO(
     public boolean isFormaInformadaCorretamente() {
         return pagamentos != null || parcelasPrazo != null
                 ? formaPagamento == null && formaPagamentoId == null && configuracaoFormaPagamentoId == null && valorRecebido == null
-                    && ((pagamentos != null && !pagamentos.isEmpty()) || (parcelasPrazo != null && !parcelasPrazo.isEmpty()))
+                    && ((pagamentos != null && !pagamentos.isEmpty())
+                        || (creditoCliente != null && creditoCliente.signum() > 0)
+                        || (parcelasPrazo != null && !parcelasPrazo.isEmpty()))
                 : (formaPagamento == null) != (formaPagamentoId == null) && valorRecebido != null;
     }
 
@@ -91,7 +103,8 @@ public record VendaRequestDTO(
                 + (pagamentos == null ? "" : ", pagamentos=" + pagamentos)
                 + (parcelasPrazo == null ? "" : ", parcelasPrazo=" + parcelasPrazo)
                 + (Boolean.TRUE.equals(confirmarEstoqueInsuficiente) ? ", confirmarEstoqueInsuficiente=true" : "")
-                + (taxaEntrega == null || taxaEntrega.signum() == 0 ? "" : ", taxaEntrega=" + taxaEntrega.stripTrailingZeros().toPlainString()) + "]";
+                + (taxaEntrega == null || taxaEntrega.signum() == 0 ? "" : ", taxaEntrega=" + taxaEntrega.stripTrailingZeros().toPlainString())
+                + (creditoCliente == null ? "" : ", creditoCliente=" + creditoCliente) + "]";
     }
 
     public record Item(

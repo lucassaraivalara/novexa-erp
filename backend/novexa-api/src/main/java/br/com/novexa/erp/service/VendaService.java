@@ -39,19 +39,21 @@ public class VendaService {
     private final RecebivelService recebiveis;
     private final ContaReceberService contasReceber;
     private final CaixaOperacionalService caixaOperacional;
+    private final CreditoClienteService creditoCliente;
     @PersistenceContext private EntityManager entityManager;
 
     public VendaService(VendaRepository vendas, ClienteRepository clientes,
                         ItemVendaRepository itensVenda, ProdutoRepository produtos,
                         MovimentacaoEstoqueService estoque,
                         PagamentoService pagamentos, CaixaOperacionalService caixaOperacional, RecebivelService recebiveis,
-                        ContaReceberService contasReceber) {
+                        ContaReceberService contasReceber, CreditoClienteService creditoCliente) {
         this.vendas = vendas; this.clientes = clientes; this.itensVenda = itensVenda;
         this.produtos = produtos; this.estoque = estoque;
         this.pagamentos = pagamentos;
         this.recebiveis = recebiveis;
         this.contasReceber = contasReceber;
         this.caixaOperacional = caixaOperacional;
+        this.creditoCliente = creditoCliente;
     }
 
     public VendaResponseDTO criarVendaAberta(UsuarioAutenticado autenticado) {
@@ -73,13 +75,15 @@ public class VendaService {
         if (!Boolean.TRUE.equals(produto.getAtivo())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Produto inativo.");
         }
-        validarQuantidade(quantidade);
+        validarQuantidade(quantidade, produto);
         Optional<ItemVendaEntity> existente = venda.getItens().stream()
                 .filter(i -> i.getProduto().getId().equals(produtoId)).findFirst();
         if (existente.isPresent()) {
             ItemVendaEntity item = existente.get();
             validarUnidadeItem(item, produto);
-            item.setQuantidade(item.getQuantidade().add(quantidade));
+            BigDecimal quantidadeAtualizada = item.getQuantidade().add(quantidade);
+            validarQuantidade(quantidadeAtualizada, produto);
+            item.setQuantidade(quantidadeAtualizada);
             item.setSubtotal(item.getQuantidade().multiply(item.getPrecoUnitario()).setScale(2, RoundingMode.HALF_UP));
             itensVenda.save(item);
         } else {
@@ -102,7 +106,8 @@ public class VendaService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Item não pertence a esta venda.");
         }
         validarQuantidade(quantidade);
-        item.setQuantidade(quantidade);
+            validarQuantidade(quantidade, item.getProduto());
+            item.setQuantidade(quantidade);
         item.setSubtotal(quantidade.multiply(item.getPrecoUnitario()).setScale(2, RoundingMode.HALF_UP));
         itensVenda.save(item);
         recalcularTotais(venda);
@@ -241,7 +246,7 @@ public class VendaService {
             if (produto.getPrecoVenda().compareTo(item.precoUnitarioEsperado()) != 0) {
                 throw conflito("Preço alterado: " + produto.getNome() + ". Remova e adicione o item novamente.");
             }
-            validarQuantidade(item.quantidade());
+            validarQuantidade(item.quantidade(), produto);
             subtotal = subtotal.add(subtotal(produto, item));
         }
         VendaEntity venda = vendas.save(new VendaEntity(operador, cliente, pedido.chaveRequisicao(), resumo,
@@ -257,7 +262,7 @@ public class VendaService {
         return faturar(venda, new FaturamentoVendaDTO(pedido.chaveRequisicao(), pedido.totalEsperado(),
                 pedido.formaPagamento(), pedido.valorRecebido(), pedido.formaPagamentoId(), pedido.sessaoCaixaId(),
                 pedido.configuracaoFormaPagamentoId(), pedido.pagamentos(), pedido.parcelasPrazo(), pedido.confirmarEstoqueInsuficiente(),
-                pedido.taxaEntrega()), autenticado, operador, resumo, produtosMap);
+                pedido.taxaEntrega(), pedido.creditoCliente()), autenticado, operador, resumo, produtosMap);
     }
 
     public VendaResponseDTO faturar(Long vendaId, FaturamentoVendaDTO pedido, UsuarioAutenticado autenticado) {
@@ -313,7 +318,7 @@ public class VendaService {
             if(produto.isComposto() && item.getComposicaoVersao()!=produto.getComposicaoVersao())
                 throw conflito("A composição do Kit/Combo '"+produto.getNome()+"' foi alterada após a inclusão na venda. Remova o item e adicione novamente para conferir os componentes.");
             validarUnidadeItem(item, produto);
-            validarQuantidade(item.getQuantidade());
+            validarQuantidade(item.getQuantidade(), produto);
             if (item.getPrecoUnitario() == null || item.getPrecoUnitario().signum() < 0) throw conflito("Preço inválido.");
             BigDecimal valor = item.getQuantidade().multiply(item.getPrecoUnitario()).setScale(2, RoundingMode.HALF_UP);
             if (valor.compareTo(item.getSubtotal()) != 0) throw conflito("Subtotal do item inconsistente.");
@@ -342,7 +347,12 @@ public class VendaService {
         boolean permitido = Boolean.TRUE.equals(empresaPolitica.getPermitirVendaEstoqueNegativo());
         if (!insuficientes.isEmpty() && (!permitido || !Boolean.TRUE.equals(pedido.confirmarEstoqueInsuficiente())))
             throw new br.com.novexa.erp.exception.ConfirmacaoEstoqueException(permitido, insuficientes);
-        var parcelas = prepararPagamentos(pedido, autenticado.empresaId(), total);
+        BigDecimal credito = pedido.creditoCliente() == null ? BigDecimal.ZERO.setScale(2) : pedido.creditoCliente();
+        if (credito.signum() > 0) {
+            if (venda.getCliente() == null) throw conflito("Crédito do cliente exige cliente identificado na venda.");
+            if (credito.compareTo(total) > 0) throw conflito("Crédito do cliente não pode exceder o total da venda.");
+        }
+        var parcelas = prepararPagamentos(pedido, autenticado.empresaId(), total.subtract(credito));
         if (empresaPolitica.getModoRecebimentoFinanceiro() == ModoRecebimentoFinanceiro.SIMPLIFICADO
                 && parcelas.stream().anyMatch(p -> (p.forma().getTipo() == TipoFormaPagamento.DEBITO
                         || p.forma().getTipo() == TipoFormaPagamento.CREDITO) && p.configuracao() == null))
@@ -370,7 +380,16 @@ public class VendaService {
         venda.registrarFaturamento(pedido.chaveRequisicao(), resumo,
                 unico == null ? null : unico.forma().getTipo().contratoVenda(), recebido,
                 recebido.subtract(parcelas.stream().map(PagamentoPreparado::valor).reduce(BigDecimal.ZERO, BigDecimal::add)),
-                total.subtract(parcelas.stream().map(PagamentoPreparado::valor).reduce(BigDecimal.ZERO, BigDecimal::add)));
+                total.subtract(parcelas.stream().map(PagamentoPreparado::valor).reduce(BigDecimal.ZERO, BigDecimal::add))
+                        .subtract(credito));
+        if (credito.signum() > 0) {
+            try {
+                creditoCliente.consumir(venda.getCliente(), venda, credito, operador,
+                        pedido.chaveRequisicao(), resumo);
+            } catch (IllegalStateException e) {
+                throw conflito(e.getMessage());
+            }
+        }
         var pagamentosCriados = new java.util.ArrayList<PagamentoEntity>();
         var recebiveisCriados = new java.util.ArrayList<RecebivelEntity>();
         for (int i = 0; i < parcelas.size(); i++) {
@@ -408,7 +427,8 @@ public class VendaService {
             var config = pagamentos.resolverConfiguracao(pedido.configuracaoFormaPagamentoId(), empresaId, forma);
             parcelas.add(prepararParcela(forma, config, total, pedido.valorRecebido(), null));
         } else if (pedido.pagamentos() != null) {
-            if ((pedido.pagamentos().isEmpty() && pedido.parcelasPrazo() == null) || pedido.pagamentos().size() > 20)
+            if ((pedido.pagamentos().isEmpty() && pedido.parcelasPrazo() == null && total.signum() > 0)
+                    || pedido.pagamentos().size() > 20)
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe de 1 a 20 pagamentos.");
             var ids = pedido.pagamentos().stream().map(p -> p == null ? null : p.configuracaoFormaPagamentoId()).toList();
             if (ids.stream().anyMatch(id -> id == null || id <= 0))
@@ -431,7 +451,10 @@ public class VendaService {
                 soma = soma.add(p.valor());
             }
         }
-        if (soma.compareTo(total) != 0) throw conflito("A soma dos pagamentos e parcelas a prazo deve corresponder ao total da venda.");
+        if (soma.compareTo(total) != 0) throw conflito(
+                "A soma dos pagamentos e parcelas a prazo deve fechar o total da venda"
+                        + (pedido.creditoCliente() != null && pedido.creditoCliente().signum() > 0
+                        ? ", já descontado o crédito do cliente." : "."));
         return parcelas;
     }
 
@@ -465,6 +488,15 @@ public class VendaService {
         if (quantidade == null || quantidade.signum() <= 0
                 || quantidade.stripTrailingZeros().scale() > 3 || quantidade.compareTo(new BigDecimal("1000000000")) >= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantidade deve ser positiva, com até três casas decimais.");
+        }
+    }
+
+    private void validarQuantidade(BigDecimal quantidade, ProdutoEntity produto) {
+        validarQuantidade(quantidade);
+        ModalidadeVenda modalidade = produto.getModalidadeVenda();
+        if (modalidade != null && !modalidade.admite(quantidade)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "O produto '" + produto.getNome() + "' é vendido somente em unidades inteiras.");
         }
     }
 

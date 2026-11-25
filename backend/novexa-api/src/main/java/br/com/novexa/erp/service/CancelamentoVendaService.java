@@ -26,16 +26,21 @@ public class CancelamentoVendaService {
     private final ContaReceberService contasReceber;
     private final ContaFinanceiraRepository contasFinanceiras;
     private final MovimentacaoFinanceiraRepository movimentosFinanceiros;
+    private final DevolucaoVendaRepository devolucoes;
+    private final CreditoClienteService creditoCliente;
 
     public CancelamentoVendaService(VendaRepository vendas, MovimentacaoEstoqueRepository movimentos,
             MovimentacaoEstoqueService estoque, EntityManager em, PagamentoService pagamentos, LiquidacaoRecebivelService recebiveis,
             ContaReceberService contasReceber, ContaFinanceiraRepository contasFinanceiras,
-            MovimentacaoFinanceiraRepository movimentosFinanceiros) {
+            MovimentacaoFinanceiraRepository movimentosFinanceiros, DevolucaoVendaRepository devolucoes,
+            CreditoClienteService creditoCliente) {
         this.vendas = vendas; this.movimentos = movimentos; this.estoque = estoque; this.em = em; this.pagamentos = pagamentos;
         this.recebiveis = recebiveis;
         this.contasReceber = contasReceber;
         this.contasFinanceiras = contasFinanceiras;
         this.movimentosFinanceiros = movimentosFinanceiros;
+        this.devolucoes = devolucoes;
+        this.creditoCliente = creditoCliente;
     }
 
     @Transactional
@@ -50,6 +55,8 @@ public class CancelamentoVendaService {
         if (venda.getStatus() == StatusVenda.CANCELADA) return VendaResponseDTO.de(venda);
         if (venda.getStatus() != StatusVenda.FATURADA)
             throw conflito("Somente venda FATURADA pode ser cancelada.");
+        if (devolucoes.existsByVendaIdAndEmpresaId(vendaId, autenticado.empresaId()))
+            throw conflito("Venda com devolução confirmada não pode ser cancelada integralmente.");
 
         List<MovimentacaoEstoqueEntity> originais = new ArrayList<>();
         Set<Long> idsMovimentos = new HashSet<>();
@@ -113,6 +120,7 @@ public class CancelamentoVendaService {
         recebiveis.cancelar(venda, operador);
         pagamentos.cancelarFaturamento(venda, operador);
         contasReceber.cancelarDaVenda(direitos, autenticado.empresaId(), operador.getId(), vendaId);
+        creditoCliente.restaurarDaVendaCancelada(venda, operador);
         venda.setStatus(StatusVenda.CANCELADA);
         vendas.saveAndFlush(venda);
         return VendaResponseDTO.de(venda);

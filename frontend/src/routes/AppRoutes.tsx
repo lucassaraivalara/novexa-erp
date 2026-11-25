@@ -3,6 +3,7 @@ import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import MainLayout from "../components/layout/MainLayout";
 import RouteContent from "./RouteContent";
 const Login = lazy(() => import("../pages/Login/Login"));
+const RecuperacaoSenha = lazy(() => import("../pages/Login/RecuperacaoSenha"));
 import { obterSessao, possuiSessao } from "../utils/auth/sessao";
 import { podeGerenciarUsuarios } from "../utils/auth/perfis";
 import { rotaPdv, rotasInternas } from "./navigation";
@@ -31,6 +32,8 @@ function RedirecionamentoInicial() {
 function AppRoutes() {
     return (
         <Routes>
+            <Route path="/recuperar-senha" element={<RouteContent><RecuperacaoSenha /></RouteContent>} />
+            <Route path="/redefinir-senha" element={<RouteContent><RecuperacaoSenha /></RouteContent>} />
             <Route
                 path="/login"
                 element={

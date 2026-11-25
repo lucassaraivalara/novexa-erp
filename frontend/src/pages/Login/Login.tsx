@@ -1,4 +1,5 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useState, useEffect } from "react";
+import { disponibilidadeRecuperacao } from "../../services/recuperacaoSenhaService";
 import { useNavigate } from "react-router-dom";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import BadgeOutlinedIcon from "@mui/icons-material/BadgeOutlined";
@@ -47,6 +48,12 @@ function Login() {
         ? "Sua sessão expirou. Entre novamente para continuar; o rascunho do PDV foi preservado neste navegador." : "");
     const [carregando, setCarregando] = useState(false);
     const [mostrarSenha, setMostrarSenha] = useState(false);
+    const [recuperacaoHabilitada, setRecuperacaoHabilitada] = useState(false);
+    useEffect(() => {
+        const controller = new AbortController();
+        disponibilidadeRecuperacao(controller.signal).then(setRecuperacaoHabilitada).catch(() => {});
+        return () => controller.abort();
+    }, []);
 
     async function handleLogin(evento: FormEvent<HTMLFormElement>) {
         evento.preventDefault();
@@ -139,8 +146,8 @@ function Login() {
                             <div>
                                 <div className="login-label-row">
                                     <label className="login-label" htmlFor="login-password">Senha</label>
-                                    <Tooltip title="Recuperação de senha ainda não disponível.">
-                                        <span><Button className="login-text-link" disabled>Esqueci minha senha</Button></span>
+                                    <Tooltip title={recuperacaoHabilitada ? "Recuperar acesso por CPF e e-mail" : "Recuperação por e-mail indisponível neste ambiente. Procure o administrador."}>
+                                        <span><Button className="login-text-link" disabled={!recuperacaoHabilitada} onClick={() => navigate("/recuperar-senha")}>Esqueci minha senha</Button></span>
                                     </Tooltip>
                                 </div>
                                 <TextField

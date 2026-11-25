@@ -29,6 +29,7 @@ export type VendaInput = {
     valorRecebido?: number; entrega: string; observacoes: string;
     pagamentos?: PagamentoVendaInput[];
     parcelasPrazo?: ParcelaPrazoVendaInput[];
+    creditoCliente?: number;
     formaPagamentoId?: number;
     sessaoCaixaId?: number;
     configuracaoFormaPagamentoId?: number;

@@ -167,6 +167,21 @@ public class CaixaOperacionalService {
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
+    public MovimentacaoCaixaEntity registrarReembolsoDevolucao(SessaoCaixaEntity sessao,
+            UsuarioEntity operador, UUID chave, BigDecimal valor, String observacao) {
+        exigirAberta(sessao);
+        if (!Objects.equals(sessao.getEmpresa().getId(), operador.getEmpresa().getId())
+                || !Objects.equals(sessao.getUsuarioAbertura().getId(), operador.getId())
+                || chave == null || valor == null || valor.signum() < 0 || valor.scale() > 2)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Sess?o, operador ou valor do reembolso incompat?vel.");
+        if (valor.signum() == 0) return null;
+        if (calcular(sessao).saldoEsperadoDinheiro().compareTo(valor) < 0)
+            throw conflito("Saldo em dinheiro insuficiente para o reembolso.");
+        return movimentos.saveAndFlush(new MovimentacaoCaixaEntity(sessao, operador, null, chave,
+                TipoMovimentacaoCaixa.REEMBOLSO_DEVOLUCAO, valor, observacao));
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
     public void registrarSaldoInicial(SessaoCaixaEntity sessao, UsuarioEntity usuario, BigDecimal valor) {
         UUID chave = chaveSaldoInicial(sessao.getId());
         movimentos.save(new MovimentacaoCaixaEntity(sessao, usuario, null, chave,
@@ -285,6 +300,7 @@ public class CaixaOperacionalService {
             switch (m.getTipo()) {
                 case VENDA -> dinheiro = dinheiro.add(m.getValor());
                 case ESTORNO_VENDA -> dinheiro = dinheiro.subtract(m.getValor());
+                case REEMBOLSO_DEVOLUCAO -> dinheiro = dinheiro.subtract(m.getValor());
                 case SUPRIMENTO -> suprimentos = suprimentos.add(m.getValor());
                 case SANGRIA -> sangrias = sangrias.add(m.getValor());
             }

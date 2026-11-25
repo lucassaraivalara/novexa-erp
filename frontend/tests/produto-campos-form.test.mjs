@@ -163,6 +163,26 @@ test("cadastro: moeda brasileira e quantidade chegam como números no contrato e
     assert.equal(stored().estoqueAtual, 8); // Nenhum saldo é enviado/editado.
 }));
 
+test("modalidade pode ser escolhida no cadastro e enviada ao backend", () => withForm(async (page, writes) => {
+    await campo(page, "Nome").fill("Produto em unidades"); await precos(page);
+    await campo(page, "Modalidade de venda").click();
+    await page.getByRole("option", {name: "Somente unidades inteiras"}).click();
+    await campo(page, "Preço de venda").fill("10,00"); await salvar(page);
+    await page.getByTestId("salvo").filter({hasText: "42"}).waitFor();
+    assert.equal(writes[0].payload.modalidadeVenda, "INTEIRA");
+}));
+
+test("edição de produto legado permite definir modalidade e persistí-la", () => withForm(async (page, writes, stored) => {
+    await precos(page);
+    assert.equal((await campo(page, "Modalidade de venda").textContent()).trim(), "Permite frações");
+    await campo(page, "Modalidade de venda").click();
+    await page.getByRole("option", {name: "Somente unidades inteiras"}).click();
+    await salvar(page);
+    await page.getByTestId("salvo").filter({hasText: "42"}).waitFor();
+    assert.equal(writes[0].payload.modalidadeVenda, "INTEIRA");
+    assert.equal(stored().modalidadeVenda, "INTEIRA");
+}, {query: "?editar=1"}));
+
 test("edição e releitura mantêm os dados após salvar; erros da API preservam texto", () => withForm(async (page, writes, stored) => {
     await precos(page); assert.equal(await campo(page, "Preço de venda").inputValue(), "1.234,56");
     assert.equal(await campo(page, "Estoque mínimo").inputValue(), "0,125");

@@ -45,7 +45,7 @@ class UsuarioServiceTest {
 
     @Test
     void deveSalvarSenhaCriptografada() {
-        UsuarioEntity usuario = criarUsuario("senha123", true);
+        UsuarioEntity usuario = criarUsuario("senha nova segura 123", true);
         usuario.setPerfil(null);
         EmpresaEntity empresa = criarEmpresa(true);
 
@@ -56,8 +56,8 @@ class UsuarioServiceTest {
 
         UsuarioEntity usuarioSalvo = usuarioService.salvar(usuario, empresa.getId());
 
-        assertThat(usuarioSalvo.getSenha()).isNotEqualTo("senha123");
-        assertThat(passwordEncoder.matches("senha123", usuarioSalvo.getSenha())).isTrue();
+        assertThat(usuarioSalvo.getSenha()).isNotEqualTo("senha nova segura 123");
+        assertThat(passwordEncoder.matches("senha nova segura 123", usuarioSalvo.getSenha())).isTrue();
         assertThat(usuarioSalvo.getAtivo()).isTrue();
         assertThat(usuarioSalvo.getPerfil()).isEqualTo(PerfilUsuario.OPERADOR);
         assertThat(usuarioSalvo.getEmpresa()).isSameAs(empresa);
