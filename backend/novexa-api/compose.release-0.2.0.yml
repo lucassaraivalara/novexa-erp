@@ -1,0 +1,6 @@
+services:
+  novexa-api:
+    image: novexa-api:0.2.0-rc.1-arm64-d26a5c8-94713026
+    pull_policy: never
+    environment:
+      SPRING_FLYWAY_TARGET: "78"
