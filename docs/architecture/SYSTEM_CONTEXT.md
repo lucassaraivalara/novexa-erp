@@ -65,10 +65,14 @@ Não misturar Caixa do PDV com Dados Bancários nem com o tipo CAIXA da Conta Fi
 
 ## Como consultar a documentação
 
+O [índice por domínio e roteiro para novos chats](CONTEXT_INDEX.md) aponta regras, código, testes e OpenSpec relacionados. Este arquivo mantém a visão geral; não substitui o índice nem o estado verificado. A lista “Pós-MVP” acima é histórica: confirme entregas posteriores em [CURRENT_STATE.md](CURRENT_STATE.md) e no manifesto da release da base autorizada antes de tratá-la como pendência.
+
 Regras vinculantes do saldo e da identidade bancária: [FINANCEIRO_RULES.md](FINANCEIRO_RULES.md).
 
 Comece pelas regras de [AGENTS.md](../../AGENTS.md).
 Leia somente os documentos necessários ao escopo da tarefa.
+
+Governança, especificações e modos DEV_FAST/VALIDATION/RELEASE ficam em [Política de execução e validação](PROJECT_RULES.md#política-de-execução-e-validação). Coordenação técnica segue [agent-workflow.md](agent-workflow.md).
 
 | Documento | Responsabilidade | Quando consultar |
 |---|---|---|
@@ -77,6 +81,9 @@ Leia somente os documentos necessários ao escopo da tarefa.
 | [requisitos.md](requisitos.md) | Requisitos e regras funcionais | Implementação ou alteração de comportamento |
 | [financeiro.md](financeiro.md) | Arquitetura financeira e regras de destino dos pagamentos | Pagamentos, Caixa, bancos, recebíveis e liquidação |
 | [CURRENT_STATE.md](CURRENT_STATE.md) | Estado implementado, limitações e pendências verificadas | Planejamento e retomada de tarefas |
+| [CONTEXT_INDEX.md](CONTEXT_INDEX.md) | Entrada modular por domínio, código e OpenSpec | Todo novo chat ou tarefa |
+| [TASK_TEMPLATE.md](../development/TASK_TEMPLATE.md) | Estados e entrega de tarefas | Revisão, integração e continuidade |
+| [HANDOFF_TEMPLATE.md](../development/HANDOFF_TEMPLATE.md) | Retomada de tarefa incompleta | Troca de desenvolvedor ou agente |
 | [frontend.md](frontend.md) | Padrões de cadastros, ações por ícones, busca/debounce e formulários/feedback | Implementação ou revisão do frontend |
 | [paginacao.md](paginacao.md) | Contratos paginados, filtros, ordenação e índices | Listagens de Vendas, Clientes, Produtos, financeiro e Estoque |
 | [analise-vendas.md](analise-vendas.md) | Indicadores comerciais, comparação, rateio, rankings e CSV | Aba gerencial da Central de Vendas; sem efeitos financeiros |
@@ -91,7 +98,7 @@ Os documentos devem distinguir comportamento implementado de arquitetura alvo. U
 
 ## Regras transversais
 
-- Toda funcionalidade deve seguir o princípio permanente de [segurança operacional e clareza dos processos](../../AGENTS.md#segurança-operacional-e-clareza-dos-processos), definido no AGENTS.md.
+- Toda funcionalidade deve seguir o princípio permanente de [segurança operacional e clareza dos processos](PROJECT_RULES.md#segurança-operacional-e-clareza-dos-processos).
 - Data/hora operacional, regras de hoje/vencido e exibição usam `America/Sao_Paulo` como referência oficial. Fontes centralizadas e semântica dos contratos em [arquitetura.md](arquitetura.md#data-e-hora-oficial--brasília).
 - O frontend não determina a empresa da operação.
 - Movimentações de estoque devem preservar saldo e histórico.
