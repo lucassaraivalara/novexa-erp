@@ -1,3 +1,7 @@
+## Unidade comercial no contrato da Loja Virtual (desenvolvimento isolado)
+
+O catalogo publico de produtos ERP inclui `unidadeMedida` como dado comercial de origem. A elegibilidade de publicacao nao depende de uma classificacao de quantidade. PDV determina quantidade permitida a partir da unidade; a validacao publica da sacola continua aceitando quantidades inteiras. A mudanca local esta em `feat/unidade-medida-sem-modalidade` e ainda nao esta publicada.
+
 ## Baixas parciais — V63
 
 ContaPagar mantém principalQuitado e saldo derivado; cada baixa V62 possui principal próprio, encargos e origens/movimentos existentes. V63 permite várias baixas confirmadas, serializadas pelo lock da obrigação; UUID por empresa e locks ordenados de contas preservados. Sem novo motor ou integração automática com sessão PDV. [Detalhes de release](../audits/publicacao-sprint23cd-contas-pagar.md).

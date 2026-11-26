@@ -9,7 +9,7 @@ O ERP ainda não representa lojas online conectadas nem controla quais produtos 
 - Definir lojas vinculadas a uma empresa e publicação explícita e independente de produtos por loja, com operações individuais e em lote.
 - Usar dados atuais do cadastro mestre do ERP, com critérios de elegibilidade, preço, disponibilidade, imagem e projeção pública limitada à loja.
 - Revalidar publicação, preço e quantidade solicitada antes do encaminhamento da sacola ao WhatsApp; falhas de validação não podem ser tratadas como confirmação.
-- Consumir `ProdutoEntity.modalidadeVenda`, disponibilizada pela mudança independente `modalidade-venda-produtos`: somente `INTEIRA` é elegível; `FRACIONADA` e null ficam fora da publicação. Não inferir pela unidade ou saldo nem modificar o cadastro mestre neste MVP.
+- A elegibilidade de publicacao depende de produto ativo, preco positivo e produto simples. A unidade comercial e informada no catalogo e define a quantidade no PDV; a sacola da loja segue inteira nesta versao.
 - Em modo ERP, expor somente vínculos publicados manualmente na loja selecionada e aprovados pelas regras de elegibilidade. O catálogo STATIC legado permanece preservado para rollback, sem importação, associação ou fallback automáticos; eventual migração será uma iniciativa independente.
 - Usar o Site-Loja Mustache como primeira integração, mantendo o Strapi para conteúdo editorial.
 - Excluir outros conectores no MVP, sincronização de pedidos, pagamento online, reserva/baixa de estoque pela sacola, preço por loja, novo cadastro de produtos e alterações em saldos históricos.

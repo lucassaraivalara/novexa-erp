@@ -1,7 +1,6 @@
 package br.com.novexa.erp.service;
 
 import br.com.novexa.erp.entity.ProdutoEntity;
-import br.com.novexa.erp.entity.ModalidadeVenda;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -35,9 +34,8 @@ class ElegibilidadePublicacaoServiceTest {
 
     @Test
     void recusaKitOuProdutoComposto() {
-        for (var modalidade : new ModalidadeVenda[]{null, ModalidadeVenda.INTEIRA, ModalidadeVenda.FRACIONADA}) {
-            var produto = produto("UN");
-            produto.setModalidadeVenda(modalidade);
+        for (var unidade : List.of("UN", "KG", "MEDIDA-LEGADA")) {
+            var produto = produto(unidade);
             produto.setComposto(true);
             assertThat(elegibilidade.avaliar(produto).motivo())
                     .isEqualTo(ElegibilidadePublicacaoService.Motivo.PRODUTO_COMPOSTO);
@@ -45,17 +43,15 @@ class ElegibilidadePublicacaoServiceTest {
     }
 
     @Test
-    void mantemModalidadeDesconhecidaBloqueadaSemInferirPelaUnidadeOuSaldo() {
-        for (var unidade : List.of("UN", "KG", "L")) {
+    void unidadeOuClassificacaoAnteriorNaoImpedemPublicacao() {
+        for (var unidade : List.of("UN", "KG", "L", "MEDIDA-LEGADA")) {
             var produto = produto(unidade);
-            produto.setModalidadeVenda(null);
             produto.setEstoqueAtual(new BigDecimal("12.750"));
 
             var resultado = elegibilidade.avaliar(produto);
 
-            assertThat(resultado.elegivel()).isFalse();
-            assertThat(resultado.motivo())
-                    .isEqualTo(ElegibilidadePublicacaoService.Motivo.MODALIDADE_VENDA_DESCONHECIDA);
+            assertThat(resultado.elegivel()).isTrue();
+            assertThat(resultado.motivo()).isNull();
             assertThat(produto.getEstoqueAtual()).isEqualByComparingTo("12.750");
         }
     }
@@ -74,7 +70,6 @@ class ElegibilidadePublicacaoServiceTest {
                     assertThat(resultado.elegivel()).isTrue();
                     assertThat(resultado.motivo()).isNull();
                     assertThat(produto.getEstoqueAtual()).isEqualByComparingTo(saldo);
-                    assertThat(produto.getModalidadeVenda()).isEqualTo(ModalidadeVenda.INTEIRA);
                     assertThat(produto.getControlaEstoque()).isEqualTo(controlaEstoque);
                 }
             }
@@ -82,27 +77,12 @@ class ElegibilidadePublicacaoServiceTest {
     }
 
     @Test
-    void recusaFracionadaMesmoComUnidadeUnESaldoInteiro() {
-        var produto = produto("UN");
-        produto.setModalidadeVenda(ModalidadeVenda.FRACIONADA);
-        produto.setEstoqueAtual(new BigDecimal("12.000"));
-        produto.setControlaEstoque(false);
-
-        var resultado = elegibilidade.avaliar(produto);
-
-        assertThat(resultado.elegivel()).isFalse();
-        assertThat(resultado.motivo()).isEqualTo(ElegibilidadePublicacaoService.Motivo.MODALIDADE_VENDA_FRACIONADA);
-        assertThat(produto.getEstoqueAtual()).isEqualByComparingTo("12.000");
-        assertThat(produto.getModalidadeVenda()).isEqualTo(ModalidadeVenda.FRACIONADA);
-    }
-
     private ProdutoEntity produto(String unidade) {
         var produto = new ProdutoEntity();
         produto.setNome("Produto de teste");
         produto.setUnidadeMedida(unidade);
         produto.setPrecoVenda(new BigDecimal("10.00"));
         produto.setAtivo(true);
-        produto.setModalidadeVenda(ModalidadeVenda.INTEIRA);
         return produto;
     }
 }

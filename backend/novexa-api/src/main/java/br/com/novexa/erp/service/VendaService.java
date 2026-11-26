@@ -493,10 +493,9 @@ public class VendaService {
 
     private void validarQuantidade(BigDecimal quantidade, ProdutoEntity produto) {
         validarQuantidade(quantidade);
-        ModalidadeVenda modalidade = produto.getModalidadeVenda();
-        if (modalidade != null && !modalidade.admite(quantidade)) {
+        if (!PoliticaQuantidadeProduto.admiteQuantidade(produto.getUnidadeMedida(), quantidade)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "O produto '" + produto.getNome() + "' é vendido somente em unidades inteiras.");
+                    "A unidade '" + produto.getUnidadeMedida() + "' não permite quantidade fracionada para o produto '" + produto.getNome() + "'.");
         }
     }
 

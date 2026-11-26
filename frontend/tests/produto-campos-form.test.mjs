@@ -163,24 +163,25 @@ test("cadastro: moeda brasileira e quantidade chegam como números no contrato e
     assert.equal(stored().estoqueAtual, 8); // Nenhum saldo é enviado/editado.
 }));
 
-test("modalidade pode ser escolhida no cadastro e enviada ao backend", () => withForm(async (page, writes) => {
+test("cadastro nao solicita nem envia modalidade adicional", () => withForm(async (page, writes) => {
+    assert.equal(await page.getByLabel("Modalidade de venda").count(), 0);
     await campo(page, "Nome").fill("Produto em unidades"); await precos(page);
-    await campo(page, "Modalidade de venda").click();
-    await page.getByRole("option", {name: "Somente unidades inteiras"}).click();
+    await campo(page, "Unidade de medida").fill("UN");
     await campo(page, "Preço de venda").fill("10,00"); await salvar(page);
     await page.getByTestId("salvo").filter({hasText: "42"}).waitFor();
-    assert.equal(writes[0].payload.modalidadeVenda, "INTEIRA");
+    assert.equal(writes[0].payload.unidadeMedida, "UN");
+    assert.equal("modalidadeVenda" in writes[0].payload, false);
 }));
 
-test("edição de produto legado permite definir modalidade e persistí-la", () => withForm(async (page, writes, stored) => {
+test("edicao de produto legado nao exige modalidade", () => withForm(async (page, writes, stored) => {
+    assert.equal(await page.getByLabel("Modalidade de venda").count(), 0);
     await precos(page);
-    assert.equal((await campo(page, "Modalidade de venda").textContent()).trim(), "Permite frações");
-    await campo(page, "Modalidade de venda").click();
-    await page.getByRole("option", {name: "Somente unidades inteiras"}).click();
+    await campo(page, "Unidade de medida").fill("UN");
     await salvar(page);
     await page.getByTestId("salvo").filter({hasText: "42"}).waitFor();
-    assert.equal(writes[0].payload.modalidadeVenda, "INTEIRA");
-    assert.equal(stored().modalidadeVenda, "INTEIRA");
+    assert.equal(writes[0].payload.unidadeMedida, "UN");
+    assert.equal("modalidadeVenda" in writes[0].payload, false);
+    assert.equal("modalidadeVenda" in stored(), false);
 }, {query: "?editar=1"}));
 
 test("edição e releitura mantêm os dados após salvar; erros da API preservam texto", () => withForm(async (page, writes, stored) => {

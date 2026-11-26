@@ -39,10 +39,9 @@ public interface PublicacaoProdutoLojaRepository extends JpaRepository<Publicaca
                     select pub.id from PublicacaoProdutoLojaEntity pub
                     where pub.empresa.id = :empresaId and pub.loja.id = :lojaId
                       and pub.produto.id = p.id and pub.publicado = true)
-                    and p.ativo = true and p.precoVenda > 0 and p.composto = false
-                    and p.modalidadeVenda = 'INTEIRA')
+                    and p.ativo = true and p.precoVenda > 0 and p.composto = false)
                 or (:situacao = 'PENDENTES' and (p.ativo = false or p.precoVenda is null or p.precoVenda <= 0
-                    or p.composto = true or p.modalidadeVenda is null or p.modalidadeVenda <> 'INTEIRA'))
+                    or p.composto = true))
               )
             """)
     org.springframework.data.domain.Page<br.com.novexa.erp.entity.ProdutoEntity> listarProdutos(

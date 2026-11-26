@@ -1,7 +1,6 @@
 package br.com.novexa.erp.service;
 
 import br.com.novexa.erp.entity.ProdutoEntity;
-import br.com.novexa.erp.entity.ModalidadeVenda;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -13,9 +12,7 @@ public class ElegibilidadePublicacaoService {
     public enum Motivo {
         PRODUTO_INATIVO,
         PRECO_INVALIDO,
-        PRODUTO_COMPOSTO,
-        MODALIDADE_VENDA_FRACIONADA,
-        MODALIDADE_VENDA_DESCONHECIDA
+        PRODUTO_COMPOSTO
     }
 
     public record Resultado(Motivo motivo) {
@@ -37,12 +34,6 @@ public class ElegibilidadePublicacaoService {
             return new Resultado(Motivo.PRODUTO_COMPOSTO);
         }
 
-        if (produto.getModalidadeVenda() == null) {
-            return new Resultado(Motivo.MODALIDADE_VENDA_DESCONHECIDA);
-        }
-        if (produto.getModalidadeVenda() != ModalidadeVenda.INTEIRA) {
-            return new Resultado(Motivo.MODALIDADE_VENDA_FRACIONADA);
-        }
         return new Resultado(null);
     }
 }

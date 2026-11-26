@@ -137,7 +137,7 @@ public class PublicacaoProdutoLojaService {
         String motivo=!loja.isAtivo() ? "LOJA_INATIVA" : estado.elegibilidade().elegivel() ? null : estado.elegibilidade().motivo().name();
         return new PublicacaoProdutoLojaResponseDTO(produto.getId(), produto.getNome(),
                 arquivoStorage.obterUrlPublica(produto.getImagemPath()), produto.getCodigoInterno(),
-                produto.getCodigoBarras(), produto.getPrecoVenda(), produto.getModalidadeVenda(), publicado,
+                produto.getCodigoBarras(), produto.getUnidadeMedida(), produto.getPrecoVenda(), publicado,
                 publicado && motivo==null, motivo, estado,
                 produto.getCategoria() == null ? null : produto.getCategoria().getId(),
                 produto.getCategoria() == null ? null : produto.getCategoria().getNome());

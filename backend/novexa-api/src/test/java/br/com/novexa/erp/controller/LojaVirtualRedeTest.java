@@ -35,8 +35,8 @@ class LojaVirtualRedeTest {
         var outra = empresa();
         var token = AutenticacaoTeste.token(usuarios, jwt, empresa, PerfilUsuario.ADMIN, "12345678909");
         var tokenB = AutenticacaoTeste.token(usuarios, jwt, outra, PerfilUsuario.ADMIN, "52998224725");
-        var produto = produto(empresa, ModalidadeVenda.INTEIRA);
-        var fracionado = produto(empresa, ModalidadeVenda.FRACIONADA);
+        var produto = produto(empresa, "UN");
+        var fracionado = produto(empresa, "KG");
         var criada = chamar(HttpMethod.POST, "/lojas-virtuais", token, Map.of("nome", "Loja teste"), 201);
         long id = criada.path("id").asLong();
         String loja = "/lojas-virtuais/" + id;
@@ -54,7 +54,7 @@ class LojaVirtualRedeTest {
         var ids = List.of(produto.getId(), fracionado.getId());
         var lote = chamar(HttpMethod.PUT, base + "/publicacoes", token, Map.of("produtoIds", ids, "publicado", true), 200);
         assertThat(lote.get(0).path("sucesso").asBoolean()).isTrue();
-        assertThat(lote.get(1).path("motivo").asText()).isEqualTo("MODALIDADE_VENDA_FRACIONADA");
+        assertThat(lote.get(1).path("sucesso").asBoolean()).isTrue();
         var despublicados = chamar(HttpMethod.PUT, base + "/publicacoes", token, Map.of("produtoIds", ids, "publicado", false), 200);
         assertThat(despublicados.get(0).path("publicado").asBoolean()).isFalse();
         assertThat(despublicados.get(1).path("sucesso").asBoolean()).isTrue();
@@ -79,9 +79,9 @@ class LojaVirtualRedeTest {
         e.getCadastro().setRegimeTributario(RegimeTributario.SIMPLES_NACIONAL);
         return empresas.saveAndFlush(e);
     }
-    private ProdutoEntity produto(EmpresaEntity empresa, ModalidadeVenda modalidade) {
-        var p = new ProdutoEntity(); p.setEmpresa(empresa); p.setNome(modalidade.name());
-        p.setUnidadeMedida("UN"); p.setModalidadeVenda(modalidade);
+    private ProdutoEntity produto(EmpresaEntity empresa, String unidade) {
+        var p = new ProdutoEntity(); p.setEmpresa(empresa); p.setNome("Produto " + unidade);
+        p.setUnidadeMedida(unidade);
         p.setPrecoVenda(BigDecimal.TEN); p.setEstoqueAtual(new BigDecimal("2.500"));
         return produtos.saveAndFlush(p);
     }

@@ -83,24 +83,20 @@ O sistema SHALL recusar publicação quando o preço de venda for igual ou infer
 - **WHEN** o preço de venda de um produto publicado passa a ser igual ou inferior a zero
 - **THEN** o produto deixa de ser exposto nas lojas até voltar a ter preço válido e ser publicado novamente
 
-### Requirement: RN08 — Elegibilidade de venda fracionária é explícita
-O sistema SHALL consumir `ProdutoEntity.getModalidadeVenda()` e permitir elegibilidade somente para `ModalidadeVenda.INTEIRA`, respeitando também as demais regras de produto simples, ativo e preço positivo. O sistema SHALL bloquear `FRACIONADA` e null, sem inferir modalidade pela unidade de medida, pelo saldo ou pelo controle de estoque. Os fluxos de publicação individual/em lote, catálogo e validação SHALL reutilizar `ElegibilidadePublicacaoService.avaliar`.
+### Requirement: RN08 - Unidade comercial e elegibilidade sao independentes
+O sistema SHALL considerar elegibilidade de publicacao somente atividade do produto, preco positivo e restricao vigente a produto simples. A unidade comercial SHALL determinar a validacao de quantidade no PDV, sem criar configuracao individual de modalidade. A resposta publica do catalogo SHALL incluir `unidadeMedida`; a sacola atual SHALL continuar limitada a quantidades inteiras positivas.
 
-#### Scenario: Produto simples de modalidade inteira
-- **WHEN** o produto é simples, ativo, tem preço positivo e modalidade INTEIRA
-- **THEN** o serviço considera o produto elegível independentemente de sua unidade e saldo, deixando a disponibilidade para sua política própria
+#### Scenario: Produto simples elegivel em qualquer unidade
+- **WHEN** produto simples esta ativo e tem preco positivo, independentemente da unidade
+- **THEN** o sistema permite sua publicacao e deixa a disponibilidade sob a regra existente de estoque
 
-#### Scenario: Produto vendido por quantidade fracionária
-- **WHEN** um usuário tenta publicar um produto cuja modalidade confiável exige venda fracionária
-- **THEN** o sistema recusa a publicação e informa que vendas fracionárias não são suportadas
+#### Scenario: Produto inelegivel pelas regras comerciais existentes
+- **WHEN** produto esta inativo, tem preco invalido ou e composto
+- **THEN** o sistema bloqueia a publicacao pelo motivo correspondente, sem motivo de modalidade
 
-#### Scenario: Modalidade de venda desconhecida
-- **WHEN** não há informação confiável para determinar a modalidade de venda de um produto
-- **THEN** o sistema mantém o produto fora da loja e informa que a modalidade precisa ser validada
-
-#### Scenario: Saldo decimal em produto vendido por unidade
-- **WHEN** um produto tem saldo decimal, mas sua modalidade confiável não é fracionária
-- **THEN** o sistema não o classifica como produto fracionário apenas por causa do saldo
+#### Scenario: Catalogo informa unidade comercial
+- **WHEN** o produto publicado aparece no catalogo publico
+- **THEN** a resposta inclui `unidadeMedida` do cadastro mestre e nao expoe propriedade de modalidade
 
 ### Requirement: RN09 — Controle efetivo usa as configurações existentes
 O sistema SHALL considerar o estoque controlado somente quando o controle estiver habilitado simultaneamente para a empresa e para o produto.
@@ -165,8 +161,8 @@ Para produtos elegíveis com estoque efetivamente controlado e quantidade inteir
 - **WHEN** o estoque não é controlado ou o produto é inelegível para venda inteira
 - **THEN** o limite de estoque baixo não é aplicado nem convertido por suposição
 
-#### Scenario: Saldo decimal de modalidade inteira
-- **WHEN** um produto INTEIRA tem saldo controlado de 2,500
+#### Scenario: Saldo decimal com sacola inteira
+- **WHEN** um produto publicado em qualquer unidade tem saldo controlado de 2,500
 - **THEN** sua quantidade máxima é 2 e o indicador de estoque baixo é aplicado à quantidade vendável, preservando o saldo 2,500
 
 ### Requirement: RN14 — Saldos do piloto são preservados

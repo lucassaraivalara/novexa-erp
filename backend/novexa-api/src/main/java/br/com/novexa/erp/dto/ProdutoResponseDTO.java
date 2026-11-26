@@ -4,9 +4,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public class ProdutoResponseDTO {
-    private br.com.novexa.erp.entity.ModalidadeVenda modalidadeVenda;
-    public br.com.novexa.erp.entity.ModalidadeVenda getModalidadeVenda() { return modalidadeVenda; }
-    public void setModalidadeVenda(br.com.novexa.erp.entity.ModalidadeVenda valor) { modalidadeVenda = valor; }
     public record Componente(Long produtoId,String nome,String unidade,BigDecimal quantidadePorKit,BigDecimal estoqueAtual) { }
     private java.util.List<Componente> componentes=java.util.List.of();
     public java.util.List<Componente> getComponentes(){return componentes;}

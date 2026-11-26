@@ -28,7 +28,7 @@ import { listarConfiguracoesParaPDV } from "../../services/configuracaoFormaPaga
 import { obterSessao } from "../../utils/auth/sessao";
 import type { Produto } from "../../types/produto";
 import type { ConfiguracaoFormaPagamento } from "../../types/configuracaoFormaPagamento";
-import { carregarRascunhoSalvo, salvarRascunho, encontrarProdutoPorCodigo, criarPedido, decimal, modalidadeAdmiteQuantidade, moeda, moverIndiceProduto, novoRascunho, parcelamentoValido, subtotalItem, totais, type RascunhoPDV } from "./pdv";
+import { carregarRascunhoSalvo, salvarRascunho, encontrarProdutoPorCodigo, criarPedido, decimal, unidadeAdmiteQuantidade, moeda, moverIndiceProduto, novoRascunho, parcelamentoValido, subtotalItem, totais, type RascunhoPDV } from "./pdv";
 import PagamentoVendaDialog from "./PagamentoVendaDialog";
 import BuscaAvancadaProdutoDialog from "./BuscaAvancadaProdutoDialog";
 import SessaoCaixaPDVDialog from "./SessaoCaixaPDVDialog";
@@ -247,7 +247,7 @@ export default function Vendas() {
     function abrirPagamento() {
         if (revisaoDesabilitada) return;
         const itemInvalido = rascunho.itens.find(item =>
-            !modalidadeAdmiteQuantidade(item.produto.modalidadeVenda, decimal(item.quantidade, 3)));
+            !unidadeAdmiteQuantidade(item.produto.unidadeMedida, decimal(item.quantidade, 3)));
         if (itemInvalido) {
             setErro(`${itemInvalido.produto.nome} é vendido somente em unidades inteiras. Ajuste a quantidade antes de continuar.`);
             return;
@@ -272,7 +272,7 @@ export default function Vendas() {
         const item = rascunho.itens.find(linha => linha.produto.id === id);
         const quantidadeNumerica = decimal(quantidade, 3);
         if (item && quantidade !== "" && quantidadeNumerica !== null
-            && !modalidadeAdmiteQuantidade(item.produto.modalidadeVenda, quantidadeNumerica)) {
+            && !unidadeAdmiteQuantidade(item.produto.unidadeMedida, quantidadeNumerica)) {
             setErro(`${item.produto.nome} é vendido somente em unidades inteiras.`);
             return false;
         }
@@ -295,8 +295,8 @@ export default function Vendas() {
             setErro("O limite é de 200 produtos diferentes por venda."); return false;
         }
         const existenteRascunho = rascunho.itens.find(item => item.produto.id === produto.id);
-        if (existenteRascunho && !modalidadeAdmiteQuantidade(produto.modalidadeVenda, decimal(existenteRascunho.quantidade, 3))) {
-            setErro(`${produto.nome} está cadastrado para unidades inteiras. Ajuste a quantidade do item antes de adicionar novamente.`);
+        if (existenteRascunho && !unidadeAdmiteQuantidade(produto.unidadeMedida, decimal(existenteRascunho.quantidade, 3))) {
+            setErro(`${produto.nome} é vendido em quantidades inteiras pela unidade ${produto.unidadeMedida}. Ajuste a quantidade antes de adicionar novamente.`);
             return false;
         }
         quantidadeFocoPendenteRef.current = produto.id;

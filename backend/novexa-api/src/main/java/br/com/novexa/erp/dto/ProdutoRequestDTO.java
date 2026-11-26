@@ -8,11 +8,6 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 
 public class ProdutoRequestDTO {
-    private br.com.novexa.erp.entity.ModalidadeVenda modalidadeVenda;
-    @com.fasterxml.jackson.annotation.JsonIgnore private boolean modalidadeVendaInformada;
-    public br.com.novexa.erp.entity.ModalidadeVenda getModalidadeVenda() { return modalidadeVenda; }
-    public void setModalidadeVenda(br.com.novexa.erp.entity.ModalidadeVenda valor) { modalidadeVenda = valor; modalidadeVendaInformada = true; }
-    @com.fasterxml.jackson.annotation.JsonIgnore public boolean isModalidadeVendaInformada() { return modalidadeVendaInformada; }
     private Boolean composto;
     public Boolean getComposto() { return composto; }
     public void setComposto(Boolean valor) { composto=valor; }

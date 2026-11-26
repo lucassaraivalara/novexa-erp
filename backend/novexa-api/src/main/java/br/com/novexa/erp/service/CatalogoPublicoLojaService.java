@@ -93,7 +93,7 @@ public class CatalogoPublicoLojaService {
         var estado = disponibilidade.avaliar(produto);
         if (!estado.elegibilidade().elegivel()) return null;
         return new CatalogoPublicoLojaDTO.Produto(
-                vinculo.getProductRef(), produto.getNome(),
+                vinculo.getProductRef(), produto.getNome(), produto.getUnidadeMedida(),
                 produto.getCategoria() == null ? null : produto.getCategoria().getNome(),
                 produto.getMarca() == null ? null : produto.getMarca().getNome(),
                 produto.getPrecoVenda(), imagens.obterUrlPublica(produto.getImagemPath()),

@@ -17,8 +17,6 @@ const motivos: Record<string, string> = {
     PRODUTO_INATIVO: "Produto inativo. Reative-o no cadastro antes de publicar.",
     PRECO_INVALIDO: "Preço inválido. Informe um preço de venda maior que zero no cadastro.",
     PRODUTO_COMPOSTO: "Kits e produtos compostos não podem ser publicados nesta etapa.",
-    MODALIDADE_VENDA_FRACIONADA: "Produtos com venda fracionada não podem ser publicados nesta etapa.",
-    MODALIDADE_VENDA_DESCONHECIDA: "Modalidade de venda não definida. Classifique o produto no cadastro.",
     LOJA_INATIVA: "Loja inativa. Ative a loja antes de publicar.",
     PRODUTO_NAO_ENCONTRADO: "Produto não encontrado. Atualize a lista antes de tentar novamente.",
 };
@@ -158,7 +156,7 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
     function identificacao(produto: ProdutoLojaVirtual) {
         return <Box sx={{ minWidth: 0 }}>
             <Typography variant="body2" sx={{ fontWeight: 600, whiteSpace: "normal", overflowWrap: "anywhere" }}>{produto.nome}</Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ display: "block", whiteSpace: "normal", overflowWrap: "anywhere" }}>{[produto.codigoInterno || produto.codigoBarras, produto.modalidadeVenda === "INTEIRA" ? "Venda por unidade" : produto.modalidadeVenda === "FRACIONADA" ? "Venda fracionada" : null].filter(Boolean).join(" · ")}</Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ display: "block", whiteSpace: "normal", overflowWrap: "anywhere" }}>{[produto.codigoInterno || produto.codigoBarras, produto.unidadeMedida].filter(Boolean).join(" · ")}</Typography>
         </Box>;
     }
 

@@ -296,7 +296,7 @@ test("mantém o conteúdo e os formulários acessíveis em viewport mobile", asy
 });
 
 function produtoLoja(produtoId, nome, motivo = null, esgotado = false) {
-    return { produtoId, nome, imagemUrl: null, publicado: false, exposicaoPermitida: false, motivo,
+    return { produtoId, nome, unidadeMedida: "UN", imagemUrl: null, publicado: false, exposicaoPermitida: false, motivo,
         disponibilidade: { elegibilidade: { motivo }, disponibilidade: esgotado ? "SOLD_OUT" : "AVAILABLE",
             quantidadeMaxima: esgotado ? 0 : 2, estoqueBaixo: !esgotado } };
 }
@@ -358,19 +358,21 @@ test("publicação: operações individuais usam a loja selecionada e permitem p
     assert.equal(chamadas.at(-1).lojaId, 2);
 });
 
-test("publicação: lote parcial distingue aprovados e rejeitados com todos os motivos do servidor", async t => {
+test("publicacao independe da antiga classificacao e preserva bloqueios comerciais", async t => {
     const itens = [produtoLoja(1, "Permitido"), produtoLoja(2, "Kit", "PRODUTO_COMPOSTO"),
-        produtoLoja(3, "Fracionado", "MODALIDADE_VENDA_FRACIONADA"), produtoLoja(4, "Legado", "MODALIDADE_VENDA_DESCONHECIDA"),
-        produtoLoja(5, "Inativo", "PRODUTO_INATIVO"), produtoLoja(6, "Sem preço", "PRECO_INVALIDO")];
+        { ...produtoLoja(3, "Por peso"), unidadeMedida: "KG" }, { ...produtoLoja(4, "Unidade legada"), unidadeMedida: "CX-LEGACY" },
+        produtoLoja(5, "Inativo", "PRODUTO_INATIVO"), produtoLoja(6, "Sem preco", "PRECO_INVALIDO")];
     const { page, chamadas } = await gestaoProdutos(t, { itens });
-    await page.getByRole("checkbox", { name: "Selecionar produtos desta página" }).check();
+    await page.getByRole("checkbox").first().check();
     await page.getByRole("button", { name: "Publicar selecionados", exact: true }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "1 publicado; 5 rejeitados." })).toBeVisible();
-    const resultado = page.getByRole("list", { name: "Resultado das publicações" });
-    for (const texto of ["Kits e produtos compostos", "venda fracionada", "Modalidade de venda não definida", "Produto inativo", "Preço inválido"]) {
+    await expect(page.getByRole("alert").filter({ hasText: "3 publicados; 3 rejeitados." })).toBeVisible();
+    const resultado = page.locator("ul[aria-label]").filter({ hasText: "Kits e produtos compostos" });
+    for (const texto of ["Kits e produtos compostos", "Produto inativo", "Pre\u00e7o inv\u00e1lido"]) {
         await expect(resultado).toContainText(texto);
     }
     await expect(page.getByRole("checkbox", { name: "Selecionar Permitido", exact: true })).not.toBeChecked();
+    await expect(page.getByRole("checkbox", { name: "Selecionar Por peso", exact: true })).not.toBeChecked();
+    await expect(page.getByRole("checkbox", { name: "Selecionar Unidade legada", exact: true })).not.toBeChecked();
     await expect(page.getByRole("checkbox", { name: "Selecionar Kit", exact: true })).toBeChecked();
     assert.deepEqual(chamadas.find(item => item.method === "PUT").body, { produtoIds: [1, 2, 3, 4, 5, 6], publicado: true });
     await mkdir("node_modules/.loja-publicacao-evidencias", { recursive: true });
@@ -517,9 +519,9 @@ test("publicação: mobile permite seleção por teclado e não causa rolagem ho
 
 test("redesign: capturas desktop e mobile com categoria e estados reais do contrato simulado", async t => {
     const itens = [
-        { ...produtoLoja(10, "Água Mineral 500ml"), codigoInterno: "AGUA-500", precoVenda: 3, modalidadeVenda: "INTEIRA", categoriaNome: "Bebidas", publicado: true },
-        { ...produtoLoja(11, "Suco de Laranja 1L", null, true), codigoInterno: "SUCO-1L", precoVenda: 12.9, modalidadeVenda: "INTEIRA", categoriaNome: "Bebidas" },
-        { ...produtoLoja(12, "Produto a classificar", "MODALIDADE_VENDA_DESCONHECIDA"), codigoInterno: "PROD-12", precoVenda: 9.5 },
+        { ...produtoLoja(10, "Água Mineral 500ml"), codigoInterno: "AGUA-500", precoVenda: 3, categoriaNome: "Bebidas", publicado: true },
+        { ...produtoLoja(11, "Suco de Laranja 1L", null, true), unidadeMedida: "L", codigoInterno: "SUCO-1L", precoVenda: 12.9, categoriaNome: "Bebidas" },
+        { ...produtoLoja(12, "Produto a classificar"), unidadeMedida: "CX-LEGACY", codigoInterno: "PROD-12", precoVenda: 9.5 },
     ];
     const { page } = await gestaoProdutos(t, { itens, viewport: { width: 1672, height: 941 } });
     const pasta = resolve("../docs/audits/assets/loja-virtual-redesign");

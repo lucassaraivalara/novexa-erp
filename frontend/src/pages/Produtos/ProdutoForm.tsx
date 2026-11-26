@@ -17,7 +17,6 @@ import {
     Divider,
     FormControlLabel,
     IconButton,
-    MenuItem,
     Radio,
     RadioGroup,
     Stack,
@@ -32,7 +31,7 @@ import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import CadastroDialog from "../../components/ui/CadastroDialog";
 import { CampoMonetario, CampoQuantidade } from "../../components/ui/CampoDecimal";
 import { numeroDecimal } from "../../utils/numeroFormulario";
-import type {ModalidadeVenda, Produto, ProdutoFornecedorVinculoInput, ProdutoInput} from "../../types/produto";
+import type {Produto, ProdutoFornecedorVinculoInput, ProdutoInput} from "../../types/produto";
 import {cadastrarProduto, listarKitsDependentes, obterMensagemDaApi, type KitDependente} from "../../services/produtoService";
 import FornecedorAutocomplete, { type FornecedorOpcao } from "../../components/fornecedores/FornecedorAutocomplete";
 
@@ -69,7 +68,6 @@ type EstadoFormulario = {
     nome: string;
     descricao: string;
     unidadeMedida: string;
-    modalidadeVenda: ModalidadeVenda;
     precoCusto: string;
     precoVenda: string;
     estoqueMinimo: string;
@@ -95,7 +93,6 @@ const estadoInicial: EstadoFormulario = {
     nome: "",
     descricao: "",
     unidadeMedida: "UN",
-    modalidadeVenda: "FRACIONADA",
     precoCusto: "0,00",
     precoVenda: "",
     estoqueMinimo: "0,000",
@@ -114,7 +111,6 @@ function criarEstadoFormulario(produto: Produto | null, duplicando = false): Est
         nome: produto.nome,
         descricao: produto.descricao ?? "",
         unidadeMedida: produto.unidadeMedida,
-        modalidadeVenda: produto.modalidadeVenda ?? "FRACIONADA",
         precoCusto: numeroParaCampo(duplicando && produto.composto ? 0 : produto.precoCusto, 2),
         precoVenda: numeroParaCampo(produto.precoVenda, 2),
         estoqueMinimo: numeroParaCampo(produto.estoqueMinimo, 3),
@@ -165,7 +161,6 @@ function ProdutoForm({
             nome: dadosIniciais?.nome ?? "",
             codigoBarras: dadosIniciais?.codigoBarras ?? "",
             unidadeMedida: dadosIniciais?.unidadeMedida ?? "UN",
-            modalidadeVenda: "FRACIONADA",
             precoCusto: String(dadosIniciais?.precoCusto ?? 0).replace(".", ","),
         } : criarEstadoFormulario(produto, duplicando)
     );
@@ -434,7 +429,6 @@ function ProdutoForm({
             nome: formulario.nome.trim(),
             descricao: formulario.descricao.trim() || null,
             unidadeMedida: formulario.unidadeMedida.trim(),
-            ...(!rapido ? { modalidadeVenda: formulario.modalidadeVenda } : {}),
             precoCusto,
             precoVenda,
             estoqueMinimo: formulario.controlaEstoque
@@ -811,19 +805,6 @@ function ProdutoForm({
                                     },
                                 }}
                             />
-
-                            {!rapido && <TextField
-                                select
-                                label="Modalidade de venda"
-                                name="modalidadeVenda"
-                                value={formulario.modalidadeVenda}
-                                onChange={e => alterarCampo("modalidadeVenda", e.target.value as ModalidadeVenda)}
-                                helperText="Define se a quantidade pode ser fracionada."
-                            >
-                                <MenuItem value="INTEIRA">Somente unidades inteiras</MenuItem>
-                                <MenuItem value="FRACIONADA">Permite frações</MenuItem>
-                            </TextField>}
-
                             <CampoMonetario
                                 required={!composto}
                                 label="Preço de custo"

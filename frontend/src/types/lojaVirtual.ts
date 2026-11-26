@@ -17,7 +17,7 @@ export type ProdutoLojaVirtual = {
     codigoInterno?: string | null;
     codigoBarras?: string | null;
     precoVenda?: number | null;
-    modalidadeVenda?: "INTEIRA" | "FRACIONADA" | null;
+    unidadeMedida: string;
     publicado: boolean;
     exposicaoPermitida: boolean;
     motivo: string | null;

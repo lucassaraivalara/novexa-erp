@@ -1,4 +1,4 @@
-import type { ModalidadeVenda, Produto } from "../../types/produto";
+import type { Produto } from "../../types/produto";
 import type { Cliente } from "../../types/cliente";
 import type { FormaPagamento, VendaInput } from "../../services/vendaService";
 import type { SessaoCaixaAberta } from "../../types/caixa";
@@ -6,8 +6,10 @@ import type { ConfiguracaoFormaPagamento } from "../../types/configuracaoFormaPa
 
 export type ItemPDV = { produto: Produto; quantidade: string };
 /** quantity is expressed in thousandths, as returned by decimal(). */
-export function modalidadeAdmiteQuantidade(modalidade: ModalidadeVenda | null | undefined, quantidade: number | null): boolean {
-    return quantidade !== null && (modalidade !== "INTEIRA" || quantidade % 1000 === 0);
+const UNIDADES_FRACIONAVEIS = new Set(["KG", "G", "GR", "GRAMA", "GRAMAS", "L", "LT", "LITRO", "LITROS", "ML", "M", "CM", "M2", "M3"]);
+export function unidadeAdmiteQuantidade(unidadeMedida: string, quantidade: number | null): boolean {
+    const unidade = unidadeMedida.trim().toUpperCase();
+    return quantidade !== null && (UNIDADES_FRACIONAVEIS.has(unidade) || quantidade % 1000 === 0);
 }
 export type PagamentoPDV = {
     configuracaoFormaPagamentoId: number | null;

@@ -56,7 +56,7 @@ class PublicacaoProdutoLojaHttpTest {
         var categoria = categorias.saveAndFlush(new CategoriaProdutoEntity(empresa, "Bebidas", true));
         produto.setCategoria(categoria);
         produtos.saveAndFlush(produto);
-        var pendente=produto(empresa); pendente.setModalidadeVenda(null); produtos.saveAndFlush(pendente);
+        var pendente=produto(empresa); pendente.setComposto(true); produtos.saveAndFlush(pendente);
         var outroElegivel=produto(empresa); outroElegivel.setCodigoInterno("SKU-OUTRO"); produtos.saveAndFlush(outroElegivel);
         alterar(loja, produto, true);
 
@@ -65,8 +65,9 @@ class PublicacaoProdutoLojaHttpTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(1))
                 .andExpect(jsonPath("$.items[0].codigoInterno").value("SKU-AGUA"))
                 .andExpect(jsonPath("$.items[0].codigoBarras").value("7891234567890"))
+                .andExpect(jsonPath("$.items[0].unidadeMedida").value("UN"))
                 .andExpect(jsonPath("$.items[0].precoVenda").value(10))
-                .andExpect(jsonPath("$.items[0].modalidadeVenda").value("INTEIRA"))
+                .andExpect(jsonPath("$.items[0].modalidadeVenda").doesNotExist())
                 .andExpect(jsonPath("$.items[0].categoriaId").value(categoria.getId()))
                 .andExpect(jsonPath("$.items[0].categoriaNome").value("Bebidas"))
                 .andExpect(jsonPath("$.items[0].publicado").value(true));
@@ -74,7 +75,7 @@ class PublicacaoProdutoLojaHttpTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(1));
         mvc.perform(get(base(loja)).header("Authorization", token).param("situacao", "PENDENTES"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(1))
-                .andExpect(jsonPath("$.items[0].motivo").value("MODALIDADE_VENDA_DESCONHECIDA"));
+                .andExpect(jsonPath("$.items[0].motivo").value("PRODUTO_COMPOSTO"));
         mvc.perform(get(base(loja)).header("Authorization", tokenB).param("situacao", "PUBLICADOS"))
                 .andExpect(status().isNotFound());
     }
@@ -109,8 +110,8 @@ class PublicacaoProdutoLojaHttpTest {
 
     @Test void loteParcialRetornaCadaMotivoSemRevelarEmpresaAlheia() throws Exception {
         var inativo=produto(empresa); inativo.setAtivo(false); produtos.saveAndFlush(inativo);
-        var fracao=produto(empresa); fracao.setModalidadeVenda(ModalidadeVenda.FRACIONADA); produtos.saveAndFlush(fracao);
-        var legado=produto(empresa); legado.setModalidadeVenda(null); produtos.saveAndFlush(legado);
+        var fracao=produto(empresa); fracao.setUnidadeMedida("KG"); produtos.saveAndFlush(fracao);
+        var legado=produto(empresa); legado.setUnidadeMedida("UN-CUSTOM"); produtos.saveAndFlush(legado);
         var kit=produto(empresa); kit.setComposto(true); produtos.saveAndFlush(kit);
         var preco=produto(empresa); preco.setPrecoVenda(BigDecimal.ZERO); produtos.saveAndFlush(preco);
         var externo=produto(outra);
@@ -119,13 +120,13 @@ class PublicacaoProdutoLojaHttpTest {
                 .content(json.writeValueAsBytes(Map.of("produtoIds",ids,"publicado",true))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].sucesso").value(true))
                 .andExpect(jsonPath("$[1].motivo").value("PRODUTO_INATIVO"))
-                .andExpect(jsonPath("$[2].motivo").value("MODALIDADE_VENDA_FRACIONADA"))
-                .andExpect(jsonPath("$[3].motivo").value("MODALIDADE_VENDA_DESCONHECIDA"))
+                .andExpect(jsonPath("$[2].sucesso").value(true))
+                .andExpect(jsonPath("$[3].sucesso").value(true))
                 .andExpect(jsonPath("$[4].motivo").value("PRODUTO_COMPOSTO"))
                 .andExpect(jsonPath("$[5].motivo").value("PRECO_INVALIDO"))
                 .andExpect(jsonPath("$[6].motivo").value("PRODUTO_NAO_ENCONTRADO"))
                 .andExpect(jsonPath("$[7].motivo").value("PRODUTO_NAO_ENCONTRADO"));
-        assertThat(publicacoes.findAllByEmpresa_IdAndLoja_IdOrderByProduto_IdAsc(empresa.getId(),loja.getId())).hasSize(1);
+        assertThat(publicacoes.findAllByEmpresa_IdAndLoja_IdOrderByProduto_IdAsc(empresa.getId(),loja.getId())).hasSize(3);
         mvc.perform(put(base(loja)+"/publicacoes").header("Authorization",token).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsBytes(Map.of("produtoIds",List.of(produto.getId()),"publicado",false))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].publicado").value(false));
@@ -189,7 +190,7 @@ class PublicacaoProdutoLojaHttpTest {
         var disponivel = produto(empresa);
         alterar(loja, disponivel, true);
         var inelegivel = produto(empresa);
-        inelegivel.setModalidadeVenda(null);
+        inelegivel.setComposto(true);
         produtos.saveAndFlush(inelegivel);
         vincularPublicado(loja, inelegivel);
 
@@ -201,6 +202,7 @@ class PublicacaoProdutoLojaHttpTest {
                 .andExpect(jsonPath("$.produtos[0].productRef").value(vinculo(loja).getProductRef()))
                 .andExpect(jsonPath("$.produtos[0].produtoId").doesNotExist())
                 .andExpect(jsonPath("$.produtos[0].nome").value("Produto"))
+                .andExpect(jsonPath("$.produtos[0].unidadeMedida").value("UN"))
                 .andExpect(jsonPath("$.produtos[0].preco").value(10))
                 .andExpect(jsonPath("$.produtos[0].disponibilidade").value("SOLD_OUT"))
                 .andExpect(jsonPath("$.produtos[0].quantidadeMaxima").value(0))
@@ -269,5 +271,5 @@ class PublicacaoProdutoLojaHttpTest {
     }
     private EmpresaEntity empresa() {var e=new EmpresaEntity();e.setRazaoSocial("Empresa");e.setAtivo(true);e.getCadastro().setRegimeTributario(RegimeTributario.SIMPLES_NACIONAL);return empresas.saveAndFlush(e);}
     private LojaVirtualEntity loja(EmpresaEntity e) {var l=new LojaVirtualEntity();l.setEmpresa(e);l.setNome("Loja");return lojas.saveAndFlush(l);}
-    private ProdutoEntity produto(EmpresaEntity e) {var p=new ProdutoEntity();p.setEmpresa(e);p.setNome("Produto");p.setUnidadeMedida("UN");p.setModalidadeVenda(ModalidadeVenda.INTEIRA);p.setPrecoVenda(BigDecimal.TEN);p.setEstoqueAtual(new BigDecimal("2.500"));return produtos.saveAndFlush(p);}
+    private ProdutoEntity produto(EmpresaEntity e) {var p=new ProdutoEntity();p.setEmpresa(e);p.setNome("Produto");p.setUnidadeMedida("UN");p.setPrecoVenda(BigDecimal.TEN);p.setEstoqueAtual(new BigDecimal("2.500"));return produtos.saveAndFlush(p);}
 }

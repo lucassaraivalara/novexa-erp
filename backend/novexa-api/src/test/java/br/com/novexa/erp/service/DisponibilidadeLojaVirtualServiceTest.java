@@ -1,7 +1,6 @@
 package br.com.novexa.erp.service;
 
 import br.com.novexa.erp.entity.EmpresaEntity;
-import br.com.novexa.erp.entity.ModalidadeVenda;
 import br.com.novexa.erp.entity.ProdutoEntity;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -24,7 +23,6 @@ class DisponibilidadeLojaVirtualServiceTest {
         produto.setEmpresa(empresa);
         produto.setAtivo(true);
         produto.setPrecoVenda(BigDecimal.TEN);
-        produto.setModalidadeVenda(ModalidadeVenda.INTEIRA);
         produto.setUnidadeMedida("UN");
         produto.setControlaEstoque(produtoControla);
         produto.setEstoqueAtual(new BigDecimal(saldo));
@@ -101,11 +99,6 @@ class DisponibilidadeLojaVirtualServiceTest {
     }
 
     @Test void reutilizaBloqueiosDeElegibilidadeSemExporDisponibilidadeParaInelegiveis() {
-        for (var modalidade : new ModalidadeVenda[]{null, ModalidadeVenda.FRACIONADA}) {
-            var produto = produto(false, false, "50");
-            produto.setModalidadeVenda(modalidade);
-            verificarInelegivel(produto);
-        }
         var composto = produto(true, true, "50"); composto.setComposto(true);
         verificarInelegivel(composto);
         var inativo = produto(true, true, "50"); inativo.setAtivo(false);

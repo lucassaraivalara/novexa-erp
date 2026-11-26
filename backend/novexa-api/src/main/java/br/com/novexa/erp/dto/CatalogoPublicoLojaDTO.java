@@ -11,6 +11,7 @@ public record CatalogoPublicoLojaDTO(List<Produto> produtos) {
     public record Produto(
             String productRef,
             String nome,
+            String unidadeMedida,
             String categoria,
             String marca,
             BigDecimal preco,

@@ -60,6 +60,8 @@ class CatalogoPublicoLojaServiceTest {
         assertThat(new String(hit.corpo(), java.nio.charset.StandardCharsets.UTF_8)).contains("\"disponibilidade\":\"UNCONTROLLED\"");
         assertThat(new String(hit.corpo(), java.nio.charset.StandardCharsets.UTF_8))
                 .contains("\"productRef\":\"" + publicacao.getProductRef() + "\"")
+                .contains("\"unidadeMedida\":\"UN\"")
+                .doesNotContain("modalidadeVenda")
                 .doesNotContain("produtoId");
         verify(lojas, times(1)).findByPublicIdAndAtivoTrue(idPublico);
         verify(publicacoes, times(1)).listarCatalogoPublicado(empresa.getId(), loja.getId());

@@ -1,3 +1,7 @@
+## Unidade comercial em vez de modalidade de venda (desenvolvimento isolado)
+
+Refatoracao em andamento na branch `feat/unidade-medida-sem-modalidade`, baseada no codigo integrado da 0.2.0. A regra de quantidade passa a ser derivada da unidade; V79 remove a coluna obsoleta apos migracao segura em duas etapas. Ainda nao integrada, aplicada ou publicada.
+
 ## Fechamento 23C/23D/23D.1 — 05/11/2026
 
 Implementação integrada, backend V63 e frontend publicados; fechamento produtivo limitado pelo smoke autenticado pendente. [Estado efetivo](../audits/publicacao-sprint23cd-contas-pagar.md). Não iniciada a Sprint 23E.

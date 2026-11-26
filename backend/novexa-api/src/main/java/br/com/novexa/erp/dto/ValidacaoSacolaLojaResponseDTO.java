@@ -14,9 +14,7 @@ public record ValidacaoSacolaLojaResponseDTO(boolean podeProsseguir, List<Item> 
         QUANTIDADE_INDISPONIVEL,
         PRODUTO_INATIVO,
         PRECO_INVALIDO,
-        PRODUTO_COMPOSTO,
-        MODALIDADE_VENDA_FRACIONADA,
-        MODALIDADE_VENDA_DESCONHECIDA
+        PRODUTO_COMPOSTO
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)

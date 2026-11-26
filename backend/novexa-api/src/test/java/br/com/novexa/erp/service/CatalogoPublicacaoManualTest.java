@@ -2,7 +2,6 @@ package br.com.novexa.erp.service;
 
 import br.com.novexa.erp.entity.EmpresaEntity;
 import br.com.novexa.erp.entity.LojaVirtualEntity;
-import br.com.novexa.erp.entity.ModalidadeVenda;
 import br.com.novexa.erp.entity.ProdutoEntity;
 import br.com.novexa.erp.entity.PublicacaoProdutoLojaEntity;
 import br.com.novexa.erp.repository.LojaVirtualRepository;
@@ -49,7 +48,6 @@ class CatalogoPublicacaoManualTest {
         produto.setNome("Produto ERP de teste");
         produto.setPrecoVenda(BigDecimal.TEN);
         produto.setAtivo(true);
-        produto.setModalidadeVenda(ModalidadeVenda.INTEIRA);
         var publicacao = new PublicacaoProdutoLojaEntity();
         publicacao.setEmpresa(empresa);
         publicacao.setLoja(loja);

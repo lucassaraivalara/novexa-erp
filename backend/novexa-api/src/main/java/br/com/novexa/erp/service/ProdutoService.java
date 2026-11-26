@@ -77,8 +77,6 @@ public class ProdutoService {
 
     @Transactional
     public ProdutoEntity salvar(ProdutoEntity produto, Long empresaId, Long fornecedorId, br.com.novexa.erp.dto.ProdutoRequestDTO classificacao) {
-        if (produto.getModalidadeVenda() == null)
-            throw new ProdutoInvalidoException("Informe a modalidade de venda do produto.");
         produto.setEmpresa(buscarEmpresa(empresaId));
         aplicarClassificacao(produto, empresaId, classificacao);
         produto.setFornecedorPrincipal(buscarFornecedor(fornecedorId, empresaId));
@@ -226,11 +224,6 @@ public class ProdutoService {
                                   Long usuarioAuditoriaId) {
         // Ownership antes de qualquer validacao de composicao: produto de outra empresa deve 404.
         ProdutoEntity produtoExistente = buscarPorId(id, empresaId);
-        var modalidadeAntes = produtoExistente.getModalidadeVenda();
-        boolean modalidadeInformada = classificacao != null
-                ? classificacao.isModalidadeVendaInformada() : dadosNovos.getModalidadeVenda() != null;
-        if (modalidadeInformada && dadosNovos.getModalidadeVenda() == null && modalidadeAntes != null)
-            throw new ProdutoInvalidoException("Selecione uma modalidade de venda. A classifica??o n?o pode ser removida.");
         if (classificacao != null && classificacao.getComponentes() != null) composicoes.bloquearEdicao(id, empresaId, classificacao.getComponentes());
         else if (composicoes != null) composicoes.bloquearEdicao(id,empresaId,java.util.List.of());
         var controlaEstoqueAntes = produtoExistente.getControlaEstoque();
@@ -253,9 +246,6 @@ public class ProdutoService {
         produtoExistente.setNome(dadosNovos.getNome());
         produtoExistente.setDescricao(dadosNovos.getDescricao());
         produtoExistente.setUnidadeMedida(dadosNovos.getUnidadeMedida());
-        if (modalidadeInformada) produtoExistente.setModalidadeVenda(dadosNovos.getModalidadeVenda());
-        if (usuarioAuditoriaId != null)
-            registrarAuditoria(produtoExistente, "modalidadeVenda", modalidadeAntes, produtoExistente.getModalidadeVenda(), usuarioAuditoriaId);
         produtoExistente.setPrecoCusto(dadosNovos.getPrecoCusto());
         produtoExistente.setPrecoVenda(dadosNovos.getPrecoVenda());
         produtoExistente.setEstoqueMinimo(dadosNovos.getEstoqueMinimo());

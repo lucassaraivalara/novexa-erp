@@ -6,7 +6,7 @@ Consulte [proposal.md](./proposal.md) para motivação e [spec.md](./specs/publi
 
 O backend do Novexa fica em `backend/novexa-api` e usa Spring Boot, PostgreSQL e Flyway; o frontend administrativo fica em `frontend`. O cadastro mestre de produtos continua no ERP. `ProdutoEntity` já fornece preço, imagem, situação, controle individual de estoque e `saldoDisponivel`; `EmpresaEntity` possui o controle de estoque da empresa. Para produtos compostos, `saldoDisponivel` é calculado a partir da composição e não deve ser substituído por leitura direta de `estoqueAtual`. O DTO administrativo de produto inclui campos como custo e fornecedor e não é apropriado para exposição pública.
 
-As operações atuais de produto recebem `UsuarioAutenticado` e derivam `empresaId` do JWT. A configuração de segurança exige autenticação por padrão; qualquer rota pública futura precisa ser permitida explicitamente. A mudança independente `modalidade-venda-produtos` disponibiliza `ProdutoEntity.getModalidadeVenda()` / `ModalidadeVenda` como fonte confiável; `unidadeMedida` não determina modalidade. O Strapi permanece responsável por conteúdo editorial, não pelo cadastro comercial do ERP.
+As operações atuais de produto recebem `UsuarioAutenticado` e derivam `empresaId` do JWT. A segurança exige autenticação por padrão; rotas públicas precisam ser permitidas explicitamente. A elegibilidade da Loja Virtual depende de produto ativo, preço positivo e produto simples. A unidade comercial é informada no catálogo e determina a política de quantidade no PDV. O Strapi permanece responsável pelo conteúdo editorial, não pelo cadastro comercial do ERP.
 
 Referências de domínio: [SYSTEM_CONTEXT.md](../../../docs/architecture/SYSTEM_CONTEXT.md), [produtos.md](../../../docs/architecture/produtos.md) e [estoque.md](../../../docs/architecture/estoque.md).
 
@@ -23,7 +23,7 @@ Referências de domínio: [SYSTEM_CONTEXT.md](../../../docs/architecture/SYSTEM_
 - Criar cópias de produtos, preço por loja, pedidos, pagamentos, reserva ou baixa de estoque pela sacola.
 - Criar filas, sincronização bidirecional, webhooks ou infraestrutura de integração distribuída.
 - Implementar conectores além do Site-Loja no MVP.
-- Inferir modalidade de venda, adicionar campo ao cadastro de Produto sem aprovação ou decidir o conjunto de produtos liberados.
+- Adicionar configuração individual de quantidade ao cadastro de Produto sem aprovação ou decidir o conjunto de produtos liberados.
 
 ## Decisions
 
@@ -57,9 +57,9 @@ Uma única política de elegibilidade é reutilizada por publicação individual
 
 Produtos inativos ou com preço inválido deixam de ser publicados em todas as lojas e exigem publicação explícita após a correção. A atualização do produto e a invalidação dos vínculos publicados devem ocorrer de forma síncrona na mesma transação; isso evita uma fila e impede que a reativação ou correção de preço publique o item automaticamente.
 
-Decisões 0.2 e 0.3 aprovadas: somente produtos simples são elegíveis; kits/compostos, produtos fracionários e produtos com modalidade desconhecida ficam bloqueados. Não inferir modalidade pela precisão do saldo nem adicionar campo ao Produto sem aprovação.
+Decisao vigente: somente produtos simples, ativos e com preco positivo sao elegiveis; a elegibilidade independe da unidade comercial. A unidade comercial orienta quantidades no PDV. A sacola permanece em quantidade inteira.
 
-A inspeção confirmou que `ProdutoEntity.composto` identifica kits/compostos. `ElegibilidadePublicacaoService.avaliar(ProdutoEntity)` consulta a modalidade mestre: somente `ModalidadeVenda.INTEIRA` pode ser elegível, respeitando atividade, preço positivo e produto simples. `FRACIONADA` retorna `MODALIDADE_VENDA_FRACIONADA`; null retorna `MODALIDADE_VENDA_DESCONHECIDA`. O resultado elegível mantém motivo null. A política não altera estoque nem consulta unidade, saldo ou controle de estoque para classificar modalidade. Publicação individual/em lote, catálogo e validação da sacola devem injetar e reutilizar este serviço quando implementados; disponibilidade permanece responsabilidade da tarefa 1.4.
+A elegibilidade de publicação aplica produto ativo, preço positivo e produto simples; política de quantidade por unidade é responsabilidade do PDV.
 
 ### APIs administrativas
 
@@ -98,7 +98,7 @@ A ação **Gerenciar produtos** na página Minha Loja Virtual abre `ProdutosLoja
 
 Pesquisa por nome possui debounce de 300 ms e cancela consultas obsoletas. Paginação usa o servidor com tamanhos 10/25/50. Seleção é explícita e limitada à página atual, limpa ao pesquisar/paginar/trocar loja; após reconsulta, mantém somente IDs ainda presentes na página. Após operação, mantém loja, busca, página e tamanho, atualizando o estado pelo backend. Envios em andamento bloqueiam ações concorrentes e retorno à lista de lojas; não há polling ou retries automáticos de escrita.
 
-Operações individuais e em lote mostram resultados do servidor, incluindo sucessos sem alteração e motivos de rejeição traduzidos em orientações. Lote parcial distingue aprovados e rejeitados e mantém selecionados apenas os rejeitados ainda presentes. Falha HTTP não indica sucesso e preserva a seleção para nova tentativa. Todos os produtos retornados podem ser selecionados; regras de kits, modalidade, atividade e preço não são reproduzidas no cliente. Saldo esgotado não impede o botão de publicação.
+Operações individuais e em lote mostram resultados do servidor, incluindo sucessos sem alteração e motivos de rejeição traduzidos em orientações. Lote parcial distingue aprovados e rejeitados e mantém selecionados apenas os rejeitados ainda presentes. Falha HTTP não indica sucesso e preserva a seleção para nova tentativa. Todos os produtos retornados podem ser selecionados; regras de kits, atividade e preço não são reproduzidas no cliente. Saldo esgotado não impede o botão de publicação.
 
 Desktop reutiliza AppTable, PageFilters e os componentes MUI/Novexa. Mobile apresenta os mesmos produtos e ações em linhas empilhadas, com checkboxes acessíveis por teclado e sem rolagem horizontal global. O resultado do lote tem resumo e lista por produto; não há edição de Produto, catálogo público, sincronização ou integração Site-Loja nesta tarefa.
 
@@ -106,7 +106,7 @@ Verificação direcionada: testes de navegador da página com HTTP simulado cobr
 
 ### Imagens e avisos da gestão de produtos, tarefa 2.4
 
-O DTO administrativo `PublicacaoProdutoLojaResponseDTO` inclui `imagemUrl`, obtida de `Produto.imagemPath` por `ArquivoStorageService.obterUrlPublica`. Caminho ausente resulta em null, omitido pelo Jackson; URL configurada permanece string. A listagem usa miniatura MUI no desktop e mobile, com ícone neutro quando não há imagem ou quando a imagem não carrega. A imagem é apenas informativa e não participa da elegibilidade/publicação. Os avisos de modalidade, inatividade, preço, esgotamento e estoque baixo seguem a resposta administrativa existente, sem inferência na interface.
+O DTO administrativo `PublicacaoProdutoLojaResponseDTO` inclui `imagemUrl`, obtida de `Produto.imagemPath` por `ArquivoStorageService.obterUrlPublica`. Caminho ausente resulta em null, omitido pelo Jackson; URL configurada permanece string. A listagem usa miniatura MUI no desktop e mobile, com ícone neutro quando não há imagem ou quando a imagem não carrega. A imagem é apenas informativa e não participa da elegibilidade/publicação. Os avisos de inatividade, preço, esgotamento e estoque baixo seguem a resposta administrativa existente, sem inferência na interface.
 
 Validação direcionada: 10 testes `PublicacaoProdutoLojaHttpTest`, 18 testes de UI e build/TypeScript aprovados. Sem persistência nova ou migration.
 
@@ -140,7 +140,7 @@ O request é `{ "itens": [{ "productRef": "...", "quantidade": 2, "precoCatalogo
 
 O controle efetivo permanece `Empresa.controlaEstoque && Produto.controlaEstoque`, usando os campos e a semântica atuais. Quando não houver controle efetivo, a resposta omite saldo e alertas de estoque, não impõe limite de quantidade e a interface informa que a disponibilidade física precisa de confirmação comercial.
 
-Com controle efetivo, o produto publicado continua visível quando esgotado, mas não pode ser adicionado à sacola. Para produtos aprovados para venda por unidade, a quantidade máxima é o maior inteiro que não exceda o saldo utilizável; zero unidades vendáveis implica esgotamento. O indicador de estoque baixo usa de uma a três unidades inteiras vendáveis, sem inventar conversões. Leituras não escrevem saldo, custo ou movimentos.
+Com controle efetivo, o produto publicado continua visível quando esgotado, mas não pode ser adicionado à sacola. Como a sacola atual aceita somente quantidades inteiras, a quantidade máxima é o maior inteiro que não exceda o saldo utilizável; zero unidades inteiras vendáveis implica esgotamento. O indicador de estoque baixo usa de uma a três unidades inteiras vendáveis, sem alterar conversões do estoque. Leituras não escrevem saldo, custo ou movimentos.
 
 Implementação local da tarefa 1.4: `DisponibilidadeLojaVirtualService.avaliar(ProdutoEntity)` reutiliza `ElegibilidadePublicacaoService` e `ProdutoEntity.getSaldoDisponivel()`, sem reposicionar ou recalcular saldo físico. Deriva o controle da empresa do próprio produto, usando `Boolean.TRUE.equals` para ambos os controles. O resultado separa `elegibilidade` de `disponibilidade` e não contém produto/empresa ou entidades para serialização. Para inelegíveis, preserva o motivo compartilhado e não informa disponibilidade, máximo ou alerta. Para elegíveis:
 
@@ -167,7 +167,7 @@ As futuras migrations serão aditivas, sem alterar migrations aplicadas, registr
 - **DTO administrativo expõe dados internos** → Criar projeção pública allowlist e testar a ausência de custos, fornecedores, tenant e configuração.
 - **Preço ou publicação muda durante a navegação** → Revalidar cada linha no backend imediatamente antes do WhatsApp e bloquear falhas.
 - **Inativação ou preço inválido volta a publicar automaticamente** → Despublicar os vínculos afetados na mesma transação; reativação/correção exige ação explícita.
-- **Legados sem modalidade ou correspondência ainda não resolvida** → Consumir a modalidade mestre e manter itens desconhecidos fora do catálogo; reconciliação depende do identificador aprovado, sem inferir nem corrigir dados históricos.
+- **Unidades ou cadastros legados** ? publicar se cumprirem as regras comerciais vigentes; preservar valores historicos sem saneamento retroativo.
 - **Cache pode mostrar disponibilidade antiga por até 60 segundos** → Não usá-lo para autorizar a sacola; ela será revalidada diretamente no ERP, sem cache.
 - **Reconciliação incorreta expõe produto indevido** → Não usar correspondência apenas por nome; manter sem correspondência segura fora da publicação.
 - **Falha na API interrompe o checkout** → Exibir erro recuperável e não encaminhar uma sacola não validada como confirmada.
@@ -189,9 +189,9 @@ Testes H2/HTTP da tarefa 1.8 passaram para acesso anônimo/admin, isolamento ent
 
 ## Validação administrativa isolada na retomada
 
-`LojaVirtualRedeTest` executa HTTP real em porta aleatória contra Spring Boot, JWT e JPA com H2 em memória e Flyway desativado. Exercita cadastro, listagem, edição com UUID preservado, ativação/desativação, consulta de produtos, publicação/despublicação individual e em lote, rejeição de FRACIONADA, validação de payload, acesso anônimo negado e isolamento entre empresas em consulta/escrita. Confere preservação de saldo. Os 13 testes administrativos existentes com MockMvc também passaram. O teste novo passou após ajuste do cliente de teste para aceitar respostas de erro textuais.
+A elegibilidade de publicação considera produto ativo, preço positivo e produto simples. A unidade comercial orienta a quantidade no PDV e não altera as regras comerciais de publicação.
 
-Essa evidência cobre HTTP/backend real, sem navegador conectado à API real e sem qualificação Flyway/PostgreSQL. Os testes de UI anteriores continuam com HTTP simulado. A homologação 4.3 e a tarefa 1.8 permanecem pendentes, inclusive pela dependência da sacola.
+Na refatoração local `feat/unidade-medida-sem-modalidade`, 70 testes direcionados de backend passaram; 30 testes frontend passaram e 2 skips existentes permaneceram. O build frontend passou e o lint não teve erros, com dois avisos em arquivos financeiros fora do escopo. Em PostgreSQL 17.6.1.178 descartável, V1–V63 e V71–V78 foram aplicadas com target 78, sem executar V64–V70; o backend `prod` passou Hibernate validate e readiness UP. Target 79 aplicou uma migration; Hibernate validate e readiness UP passaram após reinicialização. Fixtures INTEIRA, FRACIONADA e NULL preservaram unidade, preço e estoque, e o item de venda sintético de quantidade 0,500 UN permaneceu intacto. Nenhuma produção foi acessada.
 
 Registro de retomada: a cadeia compartilhada V64–V69 foi validada em clone PostgreSQL com Hibernate `ddl-auto=validate`; a reserva V67 foi encerrada formalmente. A tarefa 1.9 registrou V70 para `productRef` em 2026-11-13, no worktree principal `main`. A reconciliação Mustache e a validação da sacola continuam fora desta tarefa.
 

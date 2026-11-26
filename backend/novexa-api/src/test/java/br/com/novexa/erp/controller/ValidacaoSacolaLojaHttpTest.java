@@ -2,7 +2,6 @@ package br.com.novexa.erp.controller;
 
 import br.com.novexa.erp.entity.EmpresaEntity;
 import br.com.novexa.erp.entity.LojaVirtualEntity;
-import br.com.novexa.erp.entity.ModalidadeVenda;
 import br.com.novexa.erp.entity.ProdutoEntity;
 import br.com.novexa.erp.entity.PublicacaoProdutoLojaEntity;
 import br.com.novexa.erp.entity.RegimeTributario;
@@ -73,7 +72,6 @@ class ValidacaoSacolaLojaHttpTest {
         produto.setNome("Produto");
         produto.setAtivo(true);
         produto.setUnidadeMedida("UN");
-        produto.setModalidadeVenda(ModalidadeVenda.INTEIRA);
         produto.setControlaEstoque(true);
         produto.setPrecoVenda(new BigDecimal("10.00"));
         produto.setEstoqueAtual(new BigDecimal("2.500"));
@@ -176,7 +174,6 @@ class ValidacaoSacolaLojaHttpTest {
         outroProduto.setNome("Produto externo");
         outroProduto.setAtivo(true);
         outroProduto.setUnidadeMedida("UN");
-        outroProduto.setModalidadeVenda(ModalidadeVenda.INTEIRA);
         outroProduto.setPrecoVenda(BigDecimal.TEN);
         outroProduto.setEstoqueAtual(BigDecimal.TEN);
         outroProduto = produtos.saveAndFlush(outroProduto);
@@ -213,15 +210,13 @@ class ValidacaoSacolaLojaHttpTest {
     }
 
     @Test
-    void reutilizaElegibilidadeParaModalidadeEAtividade() throws Exception {
-        produto.setModalidadeVenda(ModalidadeVenda.FRACIONADA);
+    void elegibilidadeDaSacolaPermaneceIndependenteDaUnidadeERevalidaAtividade() throws Exception {
+        produto.setUnidadeMedida("KG");
         produtos.saveAndFlush(produto);
         mvc.perform(post(caminho(loja)).contentType(MediaType.APPLICATION_JSON)
                         .content(pedido(publicacao.getProductRef(), 1, "10.00")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.podeProsseguir").value(false))
-                .andExpect(jsonPath("$.itens[0].divergencias[0]").value("MODALIDADE_VENDA_FRACIONADA"));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.podeProsseguir").value(true));
 
-        produto.setModalidadeVenda(ModalidadeVenda.INTEIRA);
         produto.setAtivo(false);
         produtos.saveAndFlush(produto);
         mvc.perform(post(caminho(loja)).contentType(MediaType.APPLICATION_JSON)

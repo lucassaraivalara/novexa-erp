@@ -112,8 +112,8 @@ class VendaServiceTest {
     }
 
     @Test
-    void modalidadeInteiraAceitaUnidadesERejeitaFracaoNaAdicaoEEdicao() {
-        produto.setModalidadeVenda(ModalidadeVenda.INTEIRA);
+    void unidadeUnAceitaInteirosERejeitaFracaoNaAdicaoEEdicao() {
+        produto.setUnidadeMedida("UN");
         produtos.saveAndFlush(produto);
         var venda = service.criarVendaAberta(autenticado);
         service.adicionarItem(venda.id(), produto.getId(), new BigDecimal("2.000"), autenticado);
@@ -128,34 +128,29 @@ class VendaServiceTest {
     }
 
     @Test
-    void modalidadeFracionadaEProdutoLegadoAceitamQuantidadeFracionaria() {
-        produto.setModalidadeVenda(ModalidadeVenda.FRACIONADA);
+    void unidadeKgAceitaQuantidadeFracionaria() {
+        produto.setUnidadeMedida("KG");
         produtos.saveAndFlush(produto);
         var vendaFracionada = service.criarVendaAberta(autenticado);
         service.adicionarItem(vendaFracionada.id(), produto.getId(), new BigDecimal("0.250"), autenticado);
         assertThat(itensVenda.findByVendaId(vendaFracionada.id()).getFirst().getQuantidade()).isEqualByComparingTo("0.250");
 
-        produto.setModalidadeVenda(null);
-        produtos.saveAndFlush(produto);
-        var vendaLegada = service.criarVendaAberta(autenticado);
-        service.adicionarItem(vendaLegada.id(), produto.getId(), new BigDecimal("0.125"), autenticado);
-        assertThat(itensVenda.findByVendaId(vendaLegada.id()).getFirst().getQuantidade()).isEqualByComparingTo("0.125");
     }
 
     @Test
-    void faturamentoRevalidaModalidadeDoProduto() {
-        produto.setModalidadeVenda(ModalidadeVenda.FRACIONADA);
+    void faturamentoRevalidaPoliticaDaUnidadeAtualDoProduto() {
+        produto.setUnidadeMedida("KG");
         produtos.saveAndFlush(produto);
         var venda = service.criarVendaAberta(autenticado);
         service.adicionarItem(venda.id(), produto.getId(), new BigDecimal("0.500"), autenticado);
-        produto.setModalidadeVenda(ModalidadeVenda.INTEIRA);
+        produto.setUnidadeMedida("UN");
         produtos.saveAndFlush(produto);
 
         var pedido = new br.com.novexa.erp.dto.FaturamentoVendaDTO(java.util.UUID.randomUUID(),
                 new BigDecimal("5.00"), FormaPagamento.DINHEIRO, new BigDecimal("5.00"));
         assertThatThrownBy(() -> service.faturar(venda.id(), pedido, autenticado))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
-                        e -> assertThat(e.getStatusCode().value()).isEqualTo(400));
+                        e -> assertThat(e.getStatusCode().value()).isEqualTo(409));
         assertThat(vendas.findById(venda.id()).orElseThrow().getStatus()).isEqualTo(StatusVenda.ABERTA);
     }
 
@@ -327,6 +322,8 @@ class VendaServiceTest {
 
     @Test
     void valoresBigDecimalMantemPrecisao() {
+        produto.setUnidadeMedida("KG");
+        produtos.saveAndFlush(produto);
         var venda = service.criarVendaAberta(autenticado);
         service.adicionarItem(venda.id(), produto.getId(), new BigDecimal("1.234"), autenticado);
         var item = itensVenda.findByVendaId(venda.id()).getFirst();
