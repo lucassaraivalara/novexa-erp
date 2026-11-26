@@ -1,5 +1,11 @@
 # Produtos
 
+## Padronização da unidade UN
+
+Em criação e edição, a API grava `UN.` como `UN`, após remover espaços laterais e converter para maiúsculas. Isso cobre cadastro completo, rápido e atualização pelo serviço comum; outras unidades mantêm a normalização atual para maiúsculas. Produtos históricos não são alterados automaticamente por essa regra.
+
+A regularização dos registros existentes está preparada separadamente da V79 em [normalizar_unidade_un.sql](../../scripts/operacoes/normalizar_unidade_un.sql). O script opera sem filtro de empresa, confere previamente `UN.`=598, `UN`=11 e `CX`=4, altera somente `produtos.unidade_medida` e exige `UN.`=0, `UN`=609 e `CX`=4 antes do commit. Divergência cancela a transação. O script não foi executado; requer autorização específica e backup confirmado.
+
 ## Unidade comercial e politica de quantidade (branch isolada de integracao)
 
 `produtos.unidade_medida` e a unidade comercial usada na venda. A conversao de compra por fornecedor continua separada e nao define a quantidade vendida. PDV valida quantidades com ate tres casas decimais para unidades metricas reconhecidas de massa (KG, G, GR, GRAMA, GRAMAS), volume (L, LT, LITRO, LITROS, ML) e comprimento/superficie/volume linear (M, CM, M2, M3). Unidades de contagem/embalagem e codigos desconhecidos aceitam somente inteiros positivos; desconhecidos seguem esse padrao seguro ate uma regra de unidade ser adicionada centralmente no backend e espelhada no frontend. A sacola publica permanece limitada a inteiros positivos.

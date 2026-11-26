@@ -10,6 +10,8 @@ import br.com.novexa.erp.storage.ArquivoStorageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -47,6 +49,7 @@ class ProdutoServiceTest {
     void deveSalvarProdutoComEmpresaEValoresBigDecimal() {
         EmpresaEntity empresa = criarEmpresa(2L);
         ProdutoEntity produto = criarProduto();
+        produto.setUnidadeMedida(" un. ");
 
         when(empresaService.buscarPorId(2L)).thenReturn(empresa);
         when(produtoRepository.existsByEmpresaIdAndCodigoInterno(2L, "SKU-001"))
@@ -59,8 +62,17 @@ class ProdutoServiceTest {
         ProdutoEntity produtoSalvo = produtoService.salvar(produto, 2L);
 
         assertThat(produtoSalvo.getEmpresa()).isSameAs(empresa);
+        assertThat(produtoSalvo.getUnidadeMedida()).isEqualTo("UN");
         assertThat(produtoSalvo.getPrecoVenda()).isEqualByComparingTo("19.90");
         assertThat(produtoSalvo.getEstoqueAtual()).isEqualByComparingTo("0.000");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"UN, UN", "CX, CX"})
+    void devePreservarUnidadesCanonicasAoSalvar(String entrada, String esperada) {
+        ProdutoEntity produtoSalvo = salvarProdutoComUnidade(entrada);
+
+        assertThat(produtoSalvo.getUnidadeMedida()).isEqualTo(esperada);
     }
 
     @Test
@@ -158,5 +170,18 @@ class ProdutoServiceTest {
         produto.setControlaEstoque(true);
         produto.setAtivo(true);
         return produto;
+    }
+
+    private ProdutoEntity salvarProdutoComUnidade(String unidadeMedida) {
+        EmpresaEntity empresa = criarEmpresa(2L);
+        ProdutoEntity produto = criarProduto();
+        produto.setUnidadeMedida(unidadeMedida);
+
+        when(empresaService.buscarPorId(2L)).thenReturn(empresa);
+        when(produtoRepository.existsByEmpresaIdAndCodigoInterno(2L, "SKU-001")).thenReturn(false);
+        when(produtoRepository.existsByEmpresaIdAndCodigoBarras(2L, "7891234567890")).thenReturn(false);
+        when(produtoRepository.save(any(ProdutoEntity.class))).thenAnswer(invocacao -> invocacao.getArgument(0));
+
+        return produtoService.salvar(produto, 2L);
     }
 }

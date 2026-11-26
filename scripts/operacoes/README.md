@@ -49,3 +49,18 @@ base) de forma declarada no script.
 Pendência conhecida: os 14 produtos excluídos por EAN duvidoso e os 20 sem
 custo na planilha permanecem como estavam; resolver manualmente no cadastro.
 
+## Padronização da unidade UN (preparada, não executada)
+
+A API agora normaliza `UN.` para `UN` em novos cadastros e edições. Para registros existentes, `normalizar_unidade_un.sql` é uma operação de dados independente da V79: não altera o histórico Flyway nem a coluna `modalidade_venda`.
+
+O script abrange todas as empresas, exige no início `UN.`=598, `UN`=11 e `CX`=4, altera somente `produtos.unidade_medida` e valida no fim 598 linhas alteradas, `UN.`=0, `UN`=609 e `CX`=4. Usa uma transação, lock de escrita com espera máxima de 5 segundos e timeout total de 30 segundos. O lock bloqueia brevemente gravações em produtos, inclusive atualizações de estoque associadas a vendas; executar em janela de baixo movimento. Qualquer divergência ou timeout aborta a operação. Se as contagens mudarem, fazer nova conferência e obter aprovação antes de ajustar as guardas. Preços, saldos, controles de estoque, auditoria de produto, vendas e snapshots históricos não são alterados.
+
+Execução futura somente após autorização específica e backup confirmado: usar a sessão PostgreSQL produtiva previamente autorizada, `psql -v ON_ERROR_STOP=1 -f scripts/operacoes/normalizar_unidade_un.sql`, fornecer credenciais por mecanismo seguro e guardar a saída dos notices fora do repositório. Não colocar credenciais na linha de comando. Após o commit, executar consulta somente leitura independente para confirmar as três contagens esperadas. O arquivo não foi executado em produção.
+
+```sql
+SELECT
+    count(*) FILTER (WHERE unidade_medida = 'UN.') AS un_com_ponto,
+    count(*) FILTER (WHERE unidade_medida = 'UN') AS un,
+    count(*) FILTER (WHERE unidade_medida = 'CX') AS cx
+FROM public.produtos;
+```

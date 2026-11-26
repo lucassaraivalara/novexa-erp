@@ -387,10 +387,11 @@ public class ProdutoService {
         produto.setCodigoInterno(normalizarCodigoInterno(produto.getCodigoInterno()));
         produto.setCodigoBarras(normalizarCodigoBarras(produto.getCodigoBarras()));
         produto.setNome(validarTextoObrigatorio(produto.getNome(), "O nome do produto é obrigatório."));
-        produto.setUnidadeMedida(validarTextoObrigatorio(
+        String unidadeMedida = validarTextoObrigatorio(
                 produto.getUnidadeMedida(),
                 "A unidade de medida é obrigatória."
-        ).toUpperCase(Locale.ROOT));
+        ).toUpperCase(Locale.ROOT);
+        produto.setUnidadeMedida("UN.".equals(unidadeMedida) ? "UN" : unidadeMedida);
 
         produto.setPrecoCusto(valorOuAnterior(
                 produto.getPrecoCusto(),
