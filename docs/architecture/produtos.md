@@ -1,6 +1,6 @@
 # Produtos
 
-## Unidade comercial e politica de quantidade (implementacao local em revisao)
+## Unidade comercial e politica de quantidade (branch isolada de integracao)
 
 `produtos.unidade_medida` e a unidade comercial usada na venda. A conversao de compra por fornecedor continua separada e nao define a quantidade vendida. PDV valida quantidades com ate tres casas decimais para unidades metricas reconhecidas de massa (KG, G, GR, GRAMA, GRAMAS), volume (L, LT, LITRO, LITROS, ML) e comprimento/superficie/volume linear (M, CM, M2, M3). Unidades de contagem/embalagem e codigos desconhecidos aceitam somente inteiros positivos; desconhecidos seguem esse padrao seguro ate uma regra de unidade ser adicionada centralmente no backend e espelhada no frontend. A sacola publica permanece limitada a inteiros positivos.
 

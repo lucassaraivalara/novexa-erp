@@ -1,6 +1,6 @@
-## Unidade comercial em vez de modalidade de venda (desenvolvimento isolado)
+## Unidade comercial em vez de modalidade de venda (integrada em branch local)
 
-Refatoracao em andamento na branch `feat/unidade-medida-sem-modalidade`, baseada no codigo integrado da 0.2.0. A regra de quantidade passa a ser derivada da unidade; V79 remove a coluna obsoleta apos migracao segura em duas etapas. Ainda nao integrada, aplicada ou publicada.
+Integrada por fast-forward na branch isolada `integration/modalidade-venda-unitaria`, a partir de `0a745ac`, commit `bc49c8a`. V79 foi validada em PostgreSQL 17.6 descartavel, com Hibernate validate/readiness UP. Testes direcionados passaram; aguarda homologacao consolidada e aprovacao para integracao compartilhada. Nao publicada.
 
 ## Fechamento 23C/23D/23D.1 — 05/11/2026
 
@@ -202,8 +202,8 @@ O Novexa ERP será desenvolvido utilizando uma arquitetura preparada para ambien
 A primeira implantação será realizada em ambiente local, permitindo validação do produto com clientes reais sem dependência de internet.
 
 A arquitetura deverá permitir futura migração para infraestrutura em nuvem mantendo a organização dos módulos e da aplicação.
-## Próxima composição após a release 0.1.0 (25/11/2026)
+## Release 0.2.0 publicada (25/11/2026)
 
-A branch isolada `integration/pos-release-0.2.0`, baseada em `f761bae`, reúne Minha Loja/Loja Virtual, catálogo/publicação/validação de sacola, modalidade de venda, devoluções e recuperação de senha. Nenhum desses itens foi declarado publicado. Instalação nova até V78 e upgrade V71→V78 foram executados em PostgreSQL 18.6 descartável, com Hibernate `validate` e readiness aprovados; V64–V70 não foram executadas. Os testes direcionados combinados passaram: 134 backend e 86 frontend; três cenários frontend opcionais ficaram pulados. Build frontend passou e lint não encontrou erros, com dois avisos existentes em `ContaBancariaForm.tsx`.
+A versao 0.2.0 foi publicada a partir do commit funcional `d26a5c819c6ff61534f445bd9fcdbfdaf5b471b7`, com Flyway V78. Minha Loja e modalidade de venda estao disponiveis. Recuperacao de senha segue desativada ate qualificacao do provedor de email; devolucoes permanecem bloqueadas por flags comerciais/fiscais. A refatoracao da modalidade esta em branch local isolada para homologacao, sem publicar V79.
 
-A candidata ainda não está pronta para publicação. Próximos gates: validar migrations na versão PostgreSQL produtiva 17.6; definir entrega de e-mail segura para ativar recuperação fora do profile `local`; validar e autorizar as flags fiscal/comercial das devoluções; fornecer fixture ou decisão documentada para os cenários frontend pulados. A publicação continua pendente de autorização e checklist da versão.
+V79 permanece somente na branch local de homologacao. A integracao compartilhada, a publicacao da migration e o rollout em producao dependem de aprovacao posterior.

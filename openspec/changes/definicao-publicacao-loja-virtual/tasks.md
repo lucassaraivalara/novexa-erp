@@ -63,4 +63,4 @@
 
 
 - [x] Atualizacao desta branch: elegibilidade independente da unidade e campo `unidadeMedida` no catalogo; validacao local fica registrada no relatorio da tarefa.
-- [x] Refatoracao local: remover configuracao individual de quantidade, validar quantidades do PDV pela unidade comercial, manter a sacola em inteiros e introduzir V79 para remover a coluna. Validado em PostgreSQL 17.6.1.178 descartável nos targets 78 e 79, sem V64–V70; Hibernate validate/readiness aprovados em ambos; fixtures de produto e snapshot historico preservados. Backend direcionado: 70 aprovados; frontend direcionado: 30 aprovados e 2 skips existentes; build aprovado; lint sem erros e 2 avisos fora do escopo. V77 imutável; implementação ainda local e não integrada/publicada.
+- [x] Refatoracao integrada localmente em `integration/modalidade-venda-unitaria` (`bc49c8a`): remover configuracao individual de quantidade, validar o PDV pela unidade comercial, manter a sacola em inteiros e introduzir V79 para remover a coluna. PostgreSQL 17.6 target V78/V79, Hibernate validate e readiness passaram; fixtures sintéticas preservadas. Ainda sem integracao compartilhada ou publicacao.

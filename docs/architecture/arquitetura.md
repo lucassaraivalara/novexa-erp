@@ -1,6 +1,6 @@
 ## Unidade comercial no contrato da Loja Virtual (desenvolvimento isolado)
 
-O catalogo publico de produtos ERP inclui `unidadeMedida` como dado comercial de origem. A elegibilidade de publicacao nao depende de uma classificacao de quantidade. PDV determina quantidade permitida a partir da unidade; a validacao publica da sacola continua aceitando quantidades inteiras. A mudanca local esta em `feat/unidade-medida-sem-modalidade` e ainda nao esta publicada.
+O catalogo publico de produtos ERP inclui `unidadeMedida` como dado comercial de origem. A elegibilidade de publicacao nao depende de uma classificacao de quantidade. PDV determina quantidade permitida a partir da unidade; a validacao publica da sacola continua aceitando quantidades inteiras. A mudanca foi integrada localmente em `integration/modalidade-venda-unitaria` (`bc49c8a`) e aguarda homologacao; V79 ainda nao foi aplicada em producao.
 
 ## Baixas parciais — V63
 

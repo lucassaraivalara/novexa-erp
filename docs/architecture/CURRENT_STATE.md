@@ -1,6 +1,8 @@
-## Unidade comercial no cadastro, PDV e Loja Virtual (desenvolvimento isolado)
+## Baseline atual e refatoracao da unidade comercial (25/11/2026)
 
-Na branch `feat/unidade-medida-sem-modalidade`, a modalidade individual foi removida do modelo, DTOs e formularios. A unidade comercial determina a validacao do PDV; unidades metricas listadas em `produtos.md` aceitam ate tres casas, demais/unidades desconhecidas exigem inteiros positivos. A elegibilidade de publicacao independe dessa regra e o catalogo retorna `unidadeMedida`. V79 remove somente `produtos.modalidade_venda`; V77 permanece historica. Validacao em container PostgreSQL 17.6.1.178 fixado por digest: Flyway target V78 aplicou V1–V63 e V71–V78, sem V64–V70; o backend em `prod` passou Hibernate validate/readiness UP com target 78. Target 79 aplicou uma migration; Hibernate validate/readiness UP passaram após reinicio. Fixtures sinteticas de modalidade INTEIRA, FRACIONADA e NULL preservaram unidade, preco e estoque; snapshot de venda historica (0,500 UN) permaneceu intacto. Compile e 70 testes direcionados backend aprovados; 30 testes frontend direcionados passaram, 2 skips existentes; build aprovado; lint sem erros, com dois avisos em arquivos financeiros nao alterados. Implementacao local, nao integrada nem publicada.
+A release 0.2.0 esta publicada com o commit funcional `d26a5c819c6ff61534f445bd9fcdbfdaf5b471b7` e Flyway V78; V64-V70 nao foram aplicadas em producao. A remocao da modalidade esta integrada somente na branch local isolada `integration/modalidade-venda-unitaria`, HEAD `bc49c8a`, baseada no commit compartilhado `0a745ac`; nao esta integrada em branch compartilhada nem publicada.
+
+O modelo, DTOs e formularios nao usam mais modalidade individual. A unidade comercial determina a validacao do PDV: unidades fracionaveis listadas em `produtos.md` admitem ate tres casas decimais; as demais e unidades desconhecidas exigem inteiros positivos. A elegibilidade da Loja Virtual permanece independente dessa politica e o catalogo informa `unidadeMedida`. V79 remove somente a coluna e a constraint de `produtos.modalidade_venda`; V77 permanece historica. A validacao PostgreSQL 17.6 descartavel aplicou V79 apos o schema V78; Hibernate `validate` e readiness passaram nos dois estados e fixtures sinteticas preservaram produtos, estoque e snapshot de venda historica. Apos a integracao local: 71 testes backend direcionados aprovados; 31 frontend aprovados e 2 skips existentes; build aprovado; lint sem erros e dois avisos em arquivos financeiros nao alterados. Detalhes da regra e do rollout em [produtos.md](produtos.md).
 
 ## Estoque → Saldo — evolução operacional e visual (09/11/2026, somente local)
 
@@ -1099,7 +1101,7 @@ Candidata isolada de Taxa de Entrega preparada e qualificada; NO-GO produtivo. R
 ## Gates release 0.1.0-rc.1 (17/11/2026)
 
 Oito verificacoes PostgreSQL adicionais aprovadas (concorrencia, tenant e rollback), smoke HTTP real e homologacao sintetica em 5180/18083 preparados. NO-GO: SSH produtivo recusado por publickey, backup/restauracao compativel e aprovacao operacional pendentes. Detalhes em docs/deploy/RELATORIO_EXECUCAO_RELEASE_0.1.0.md. Sem deploy.
-## Candidata de integração 0.2.0 sobre a release publicada (25/11/2026)
+## Historico da candidata pre-publicacao 0.2.0 (25/11/2026)
 
 Branch isolada `integration/pos-release-0.2.0`, baseada no commit publicado `f761bae`. A composição local reúne Minha Loja/gestão da Loja Virtual, catálogo/publicação/validação de sacola, modalidade de venda, devoluções com estorno/compensações/crédito de cliente e recuperação de senha. O cadastro permite escolher modalidade; o PDV valida unidades inteiras ou fracionadas; backend e faturamento revalidam a regra. Produtos legados sem modalidade continuam aceitando frações. Os endpoints HTTP de recuperação foram conectados ao serviço e à resposta genérica já definida. Taxa de entrega, estoque e fluxos financeiros publicados foram preservados.
 
