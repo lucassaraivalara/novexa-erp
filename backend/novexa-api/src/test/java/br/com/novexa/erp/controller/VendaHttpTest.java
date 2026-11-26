@@ -615,6 +615,7 @@ class VendaHttpTest {
 
     @Test
     void produtoSemControleNaoMovimentaEstoqueEQuantidadeFracionadaArredondaPorItem() throws Exception {
+        produto.setUnidadeMedida("KG");
         produto.setControlaEstoque(false); produto.setEstoqueAtual(BigDecimal.ZERO); produto.setPrecoVenda(new BigDecimal("0.01"));
         produtos.saveAndFlush(produto);
         var pedido = pedido(); pedido.put("itens", List.of(Map.of("produtoId", produto.getId(), "quantidade", 0.5, "precoUnitarioEsperado", 0.01)));
