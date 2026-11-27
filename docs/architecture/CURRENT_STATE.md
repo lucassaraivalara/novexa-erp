@@ -2,6 +2,8 @@
 
 O Product Owner informa que V79 já está publicada e funcional em produção. A candidata local `fix/oci-imagens-v79-integration` parte do código V79 em `22fb557`, preserva a remoção de `modalidade_venda` e transplanta o delta de imagens de `bdebee5` (que contém `d2fe00f`). A migration V80 adiciona a fila durável para limpeza de objetos. Nenhuma migration, dado, saldo, bucket ou política produtiva foi alterada nesta etapa. O teste OCI segue opt-in e exige bucket exclusivo `novexa-image-test-*`, namespace, região e Instance Principal na VM; validação real ainda pendente.
 
+Em 27/11/2026, o Console OCI confirmou o bucket isolado `novexa-image-test-v80-20261127` privado, Standard, com chave Oracle, versionamento desativado e ainda vazio; namespace `gr5dyfbsky1p`. A policy `novexa-image-test-access` está ativa na raiz e restringe `OBJECT_CREATE`, `OBJECT_READ` e `OBJECT_DELETE` ao bucket e ao prefixo `empresas/*`. As policies preexistentes seguem limitadas aos buckets de backup. O OCID na regra de `Default/novexa-backup-vm` coincide exatamente com o OCID exibido para `novexa-server`. O teste SDK com Instance Principal continua pendente: esta sessão não possui shell remoto para executar a candidata na VM.
+
 ## Baseline atual e refatoracao da unidade comercial (25/11/2026)
 
 A release 0.2.0 esta publicada com o commit funcional `d26a5c819c6ff61534f445bd9fcdbfdaf5b471b7` e Flyway V78; V64-V70 nao foram aplicadas em producao. A remocao da modalidade esta integrada somente na branch local isolada `integration/modalidade-venda-unitaria`, baseada no commit compartilhado `0a745ac` e contendo a implementacao originada em `bc49c8a`; nao foi integrada em branch compartilhada nem publicada.
