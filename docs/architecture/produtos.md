@@ -12,6 +12,12 @@ A regularização dos registros existentes está preparada separadamente da V79 
 
 Cadastro completo, rapido e edicao nao possuem campo de modalidade. A elegibilidade da Loja Virtual depende de produto ativo, preco positivo e produto simples, sem consultar a precisao comercial permitida. O catalogo publico inclui `unidadeMedida`, sem IDs internos nem propriedade de modalidade. V79 remove a coluna sem atualizar produtos, estoque ou historicos. A migration foi validada em PostgreSQL 17.6.1.178 descartavel: target 78 aplicou o historico ate V78 (sem V64–V70) e deixou V79 pendente; target 79 removeu constraint e coluna. Backend `prod` passou Hibernate validate e readiness em ambos os estados. Antes do deploy real, executar consulta somente leitura para identificar classificacoes V77 divergentes da unidade. Rollout: implantar o artefato sem mapeamento da coluna mantendo `SPRING_FLYWAY_TARGET=78`; apos estabilidade e drenagem de versoes antigas, habilitar target 79 no mesmo artefato. Depois do drop, rollback so pode usar artefato sem esse mapeamento; o binario antigo 0.2.0 e incompativel, exigindo fix-forward ou recuperacao isolada aprovada, nunca restauracao sobre a base ativa. Validacao executada apenas em ambiente local descartavel, sem producao.
 
+## Imagens de produto OCI — candidata V79→V80 (27/11/2026)
+
+Novos uploads WebP usam Instance Principal e gravam objetos no bucket privado com chaves `empresas/{empresaId}/produtos/{produtoId}/{uuid}.webp`; o PostgreSQL guarda somente essa chave em `imagem_path`. A empresa vem do JWT, e leituras/remoções validam empresa e produto. `imagemUrl` continua compatível com o ERP e com o catálogo público; referências legadas do Supabase permanecem somente para leitura e não são migradas nem excluídas.
+
+V80 cria a fila persistente para exclusões que falham. A release parte do código compatível com a V79 já publicada e tem `SPRING_FLYWAY_TARGET=80`; não reintroduz `modalidade_venda`. O teste OCI real é opt-in (`OCI_OBJECT_STORAGE_IT=true`) e bloqueia explicitamente o bucket de produção. Requer bucket privado exclusivo `novexa-image-test-*`, namespace e região; usa Instance Principal dentro da VM/container. A política deve limitar o grupo existente `Default/novexa-backup-vm` ao bucket de teste e ao prefixo `empresas/*`; permissões atuais dos buckets de backup permanecem separadas.
+
 
 ## Controle efetivo e inativação — 17A/17B (local, 26/10/2026)
 

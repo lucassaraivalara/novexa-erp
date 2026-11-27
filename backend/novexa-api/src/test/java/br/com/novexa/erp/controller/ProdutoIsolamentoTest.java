@@ -21,6 +21,11 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import br.com.novexa.erp.storage.ArquivoStorageService;
+import org.springframework.mock.web.MockMultipartFile;
+import br.com.novexa.erp.storage.ProdutoImagemLinkSigner;
+import br.com.novexa.erp.support.ImagemWebpTeste;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
@@ -52,6 +57,8 @@ class ProdutoIsolamentoTest {
     @Autowired private ProdutoRepository produtos;
     @Autowired private JwtService jwtService;
     @Autowired private EntityManager entityManager;
+    @MockitoBean private ArquivoStorageService arquivoStorageService;
+    @Autowired private ProdutoImagemLinkSigner imagemLinkSigner;
 
     private EmpresaEntity empresa1;
     private EmpresaEntity empresa2;
@@ -158,6 +165,163 @@ class ProdutoIsolamentoTest {
         assertThat(salvo.getAtivo()).isFalse();
         assertThat(salvo.getNome()).isEqualTo("Produto alterado");
         assertThat(salvo.getEmpresa().getId()).isEqualTo(empresa1.getId());
+    }
+
+    @Test
+    void uploadImagemPersisteReferenciaERecuperaImagemAoReabrir() throws Exception {
+        String caminho = "empresas/" + empresa1.getId() + "/produtos/" + produto1.getId()
+                + "/00000000-0000-0000-0000-000000000042.webp";
+        org.mockito.Mockito.when(arquivoStorageService.salvarImagemProduto(
+                org.mockito.ArgumentMatchers.eq(empresa1.getId()), org.mockito.ArgumentMatchers.eq(produto1.getId()),
+                org.mockito.ArgumentMatchers.any())).thenReturn(caminho);
+        org.mockito.Mockito.when(arquivoStorageService.obterUrlPublica(caminho, empresa1.getId(), produto1.getId()))
+                .thenAnswer(inv -> imagemLinkSigner.url(caminho, empresa1.getId(), produto1.getId()));
+        org.mockito.Mockito.when(arquivoStorageService.lerImagem(caminho)).thenReturn(ImagemWebpTeste.bytes());
+        MockMultipartFile imagem = new MockMultipartFile("arquivo", "foto.webp", "image/webp", ImagemWebpTeste.bytes());
+
+        mvc.perform(multipart("/produtos/{id}/imagem", produto1.getId()).file(imagem)
+                        .header(HttpHeaders.AUTHORIZATION, authorization))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imagemPath").value(caminho));
+
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(produtos.findById(produto1.getId()).orElseThrow().getImagemPath()).isEqualTo(caminho);
+        var consulta = mvc.perform(get("/produtos/{id}", produto1.getId()).header(HttpHeaders.AUTHORIZATION, authorization))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imagemPath").value(caminho))
+                .andExpect(jsonPath("$.imagemUrl").value(org.hamcrest.Matchers.startsWith("https://api.test/imagens/produtos/")))
+                .andReturn();
+        String imagemUrl = json.readTree(consulta.getResponse().getContentAsString()).get("imagemUrl").asText();
+        var uri = java.net.URI.create(imagemUrl);
+        var parametros = java.net.URLDecoder.decode(uri.getRawQuery(), java.nio.charset.StandardCharsets.UTF_8)
+                .split("&");
+        String expires = parametros[0].substring("expires=".length());
+        String signature = parametros[1].substring("signature=".length());
+        mvc.perform(get(uri.getRawPath()).param("expires", expires).param("signature", signature))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/webp"))
+                .andExpect(content().bytes(ImagemWebpTeste.bytes()));
+    }
+
+    @Test
+    void linkDeImagemExpiradoForjadoOuDeOutraEmpresaNaoLêObjeto() throws Exception {
+        String caminho = "empresas/" + empresa1.getId() + "/produtos/" + produto1.getId()
+                + "/00000000-0000-0000-0000-000000000043.webp";
+        String outroTenant = imagemLinkSigner.url(caminho, empresa2.getId(), produto1.getId());
+        var uriOutroTenant = java.net.URI.create(outroTenant);
+        String linkExpirado = imagemLinkSigner.url(caminho, empresa1.getId(), produto1.getId());
+        var uriExpirado = java.net.URI.create(linkExpirado);
+        var partes = uriExpirado.getRawQuery().split("&");
+        long expirado = Long.parseLong(partes[0].substring("expires=".length())) - 3600;
+        String assinaturaValida = partes[1].substring("signature=".length());
+
+        mvc.perform(get(uriOutroTenant.getRawPath()).param("expires", partes[0].substring("expires=".length()))
+                        .param("signature", uriOutroTenant.getRawQuery().split("&")[1].substring("signature=".length())))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(uriExpirado.getRawPath()).param("expires", Long.toString(expirado)).param("signature", assinaturaValida))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(uriExpirado.getRawPath()).param("expires", partes[0].substring("expires=".length()))
+                        .param("signature", "forjada"))
+                .andExpect(status().isNotFound());
+        org.mockito.Mockito.verify(arquivoStorageService, org.mockito.Mockito.never()).lerImagem(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void uploadImagemRecusaSemAutenticacaoEProdutoDeOutraEmpresa() throws Exception {
+        MockMultipartFile imagem = new MockMultipartFile("arquivo", "foto.webp", "image/webp", ImagemWebpTeste.bytes());
+        mvc.perform(multipart("/produtos/{id}/imagem", produto1.getId()).file(imagem))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(multipart("/produtos/{id}/imagem", produto1.getId()).file(imagem)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-invalido"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(multipart("/produtos/{id}/imagem", produto2.getId()).file(imagem)
+                        .header(HttpHeaders.AUTHORIZATION, authorization))
+                .andExpect(status().isNotFound());
+        org.mockito.Mockito.verify(arquivoStorageService, org.mockito.Mockito.never())
+                .salvarImagemProduto(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void uploadImagemInvalidaRetornaErroHttpAdequado() throws Exception {
+        MockMultipartFile arquivo = new MockMultipartFile("arquivo", "foto.txt", "text/plain", new byte[]{1, 2, 3});
+        mvc.perform(multipart("/produtos/{id}/imagem", produto1.getId()).file(arquivo)
+                        .header(HttpHeaders.AUTHORIZATION, authorization))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string("Envie uma imagem WebP válida."));
+        org.mockito.Mockito.verify(arquivoStorageService, org.mockito.Mockito.never())
+                .salvarImagemProduto(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void uploadRejeitaConteudoQueNaoEWebpMesmoComMimeForjado() throws Exception {
+        MockMultipartFile arquivo = new MockMultipartFile("arquivo", "foto.webp", "image/webp", new byte[]{1, 2, 3, 4});
+        mvc.perform(multipart("/produtos/{id}/imagem", produto1.getId()).file(arquivo)
+                        .header(HttpHeaders.AUTHORIZATION, authorization))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string("O conteúdo do arquivo não corresponde a uma imagem WebP."));
+    }
+
+    @Test
+    void uploadImagemAcimaDoLimiteRetorna413() throws Exception {
+        MockMultipartFile arquivo = new MockMultipartFile("arquivo", "foto.webp", "image/webp",
+                new byte[(2 * 1024 * 1024) + 1]);
+        mvc.perform(multipart("/produtos/{id}/imagem", produto1.getId()).file(arquivo)
+                        .header(HttpHeaders.AUTHORIZATION, authorization))
+                .andExpect(status().isPayloadTooLarge())
+                .andExpect(content().string("A imagem deve ter no máximo 2 MB."));
+    }
+
+    @Test
+    void falhaDoArmazenamentoRetorna502SemAlterarReferenciaAtual() throws Exception {
+        String anterior = "empresas/" + empresa1.getId() + "/produtos/" + produto1.getId()
+                + "/00000000-0000-0000-0000-000000000044.webp";
+        produto1.setImagemPath(anterior);
+        produtos.saveAndFlush(produto1);
+        org.mockito.Mockito.when(arquivoStorageService.salvarImagemProduto(
+                org.mockito.ArgumentMatchers.eq(empresa1.getId()), org.mockito.ArgumentMatchers.eq(produto1.getId()),
+                org.mockito.ArgumentMatchers.any())).thenThrow(new br.com.novexa.erp.exception.FalhaArmazenamentoException(
+                "O armazenamento recusou a imagem (HTTP 403).", new RuntimeException("resposta privada")));
+        MockMultipartFile arquivo = new MockMultipartFile("arquivo", "foto.webp", "image/webp", ImagemWebpTeste.bytes());
+
+        mvc.perform(multipart("/produtos/{id}/imagem", produto1.getId()).file(arquivo)
+                        .header(HttpHeaders.AUTHORIZATION, authorization))
+                .andExpect(status().isBadGateway())
+                .andExpect(content().string("O armazenamento recusou a imagem (HTTP 403)."));
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(produtos.findById(produto1.getId()).orElseThrow().getImagemPath()).isEqualTo(anterior);
+    }
+
+    @Test
+    void edicaoComImagemPreservaSaldoNegativoHistorico() throws Exception {
+        produto1.setEstoqueAtual(new BigDecimal("-4.000"));
+        produtos.saveAndFlush(produto1);
+        Map<String, Object> dados = dados();
+        dados.put("nome", "Produto editado com saldo legado");
+
+        mvc.perform(put("/produtos/{id}", produto1.getId()).header(HttpHeaders.AUTHORIZATION, authorization)
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(dados)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estoqueAtual").value(-4.0));
+        String caminho = "empresas/" + empresa1.getId() + "/produtos/" + produto1.getId()
+                + "/00000000-0000-0000-0000-000000000046.webp";
+        org.mockito.Mockito.when(arquivoStorageService.salvarImagemProduto(
+                org.mockito.ArgumentMatchers.eq(empresa1.getId()), org.mockito.ArgumentMatchers.eq(produto1.getId()),
+                org.mockito.ArgumentMatchers.any())).thenReturn(caminho);
+        org.mockito.Mockito.when(arquivoStorageService.obterUrlPublica(caminho, empresa1.getId(), produto1.getId()))
+                .thenAnswer(inv -> imagemLinkSigner.url(caminho, empresa1.getId(), produto1.getId()));
+        MockMultipartFile imagem = new MockMultipartFile("arquivo", "foto.webp", "image/webp", ImagemWebpTeste.bytes());
+        mvc.perform(multipart("/produtos/{id}/imagem", produto1.getId()).file(imagem)
+                        .header(HttpHeaders.AUTHORIZATION, authorization))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imagemPath").value(caminho))
+                .andExpect(jsonPath("$.estoqueAtual").value(-4.0));
+        entityManager.flush();
+        entityManager.clear();
+        ProdutoEntity salvo = produtos.findById(produto1.getId()).orElseThrow();
+        assertThat(salvo.getEstoqueAtual()).isEqualByComparingTo("-4.000");
+        assertThat(salvo.getImagemPath()).isEqualTo(caminho);
     }
 
     @ParameterizedTest

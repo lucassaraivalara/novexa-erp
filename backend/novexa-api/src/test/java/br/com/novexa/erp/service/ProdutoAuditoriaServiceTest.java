@@ -31,6 +31,7 @@ class ProdutoAuditoriaServiceTest {
     @org.springframework.test.context.bean.override.mockito.MockitoBean EmpresaService empresaService;
     @org.springframework.test.context.bean.override.mockito.MockitoBean ArquivoStorageService arquivoStorageService;
     @org.springframework.test.context.bean.override.mockito.MockitoBean ComposicaoProdutoService composicaoProdutoService;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean ProdutoImagemLimpezaService limpezaImagens;
     @Autowired ProdutoService produtoService;
     @Autowired ProdutoAuditoriaRepository auditoria;
     @Autowired JdbcTemplate jdbc;

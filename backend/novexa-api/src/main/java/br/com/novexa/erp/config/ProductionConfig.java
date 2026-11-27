@@ -30,9 +30,14 @@ public class ProductionConfig {
         required("spring.datasource.username");
         required("spring.datasource.password");
         if (required("novexa.jwt.secret").getBytes(StandardCharsets.UTF_8).length < 32) invalid("novexa.jwt.secret");
-        required("supabase.secret-key");
-        required("supabase.bucket");
-        httpsOrigin(required("supabase.url"), "supabase.url");
+        required("oci.region");
+        required("oci.namespace");
+        required("oci.bucket");
+        httpsOrigin(required("novexa.api.public-base-url"), "novexa.api.public-base-url");
+        String legacySupabaseUrl = environment.getProperty("supabase.url", "");
+        String legacySupabaseBucket = environment.getProperty("supabase.bucket", "");
+        if (legacySupabaseUrl.isBlank() != legacySupabaseBucket.isBlank()) invalid("supabase.url/supabase.bucket");
+        if (!legacySupabaseUrl.isBlank()) httpsOrigin(legacySupabaseUrl, "supabase.url");
         for (String origin : required("novexa.cors.allowed-origins").split(",", -1))
             httpsOrigin(origin.trim(), "novexa.cors.allowed-origins");
         expect("spring.jpa.hibernate.ddl-auto", "validate");

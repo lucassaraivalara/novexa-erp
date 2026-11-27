@@ -6,7 +6,9 @@ public interface ArquivoStorageService {
 
     String salvarImagemProduto(Long empresaId, Long produtoId, MultipartFile arquivo);
 
-    void removerImagem(String caminho);
+    void removerImagem(String caminho, Long empresaId, Long produtoId);
 
-    String obterUrlPublica(String caminho);
+    byte[] lerImagem(String caminho);
+
+    String obterUrlPublica(String caminho, Long empresaId, Long produtoId);
 }

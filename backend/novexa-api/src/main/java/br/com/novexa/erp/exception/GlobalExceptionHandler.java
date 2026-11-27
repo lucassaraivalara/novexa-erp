@@ -128,6 +128,21 @@ public class GlobalExceptionHandler {
                 .body(exception.getMessage());
     }
 
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<String> tratarArquivoAcimaDoLimite(
+            org.springframework.web.multipart.MaxUploadSizeExceededException exception) {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+                .body("A imagem deve ter no máximo 2 MB.");
+    }
+
+    @ExceptionHandler(FalhaArmazenamentoException.class)
+    public ResponseEntity<String> tratarFalhaArmazenamento(FalhaArmazenamentoException exception) {
+        Throwable causa = exception.getCause();
+        log.error("Falha ao persistir imagem de produto motivo={} causaTipo={}",
+                exception.getMessage(), causa == null ? "desconhecida" : causa.getClass().getName());
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(exception.getMessage());
+    }
+
     @ExceptionHandler(CaixaDuplicadoException.class)
     public ResponseEntity<String> tratarCaixaDuplicado(
             CaixaDuplicadoException exception) {

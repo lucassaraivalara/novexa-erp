@@ -37,11 +37,13 @@ class CatalogoPublicoLojaServiceTest {
         var service = new CatalogoPublicoLojaService(lojas, publicacoes, disponibilidade, imagens,
                 new ObjectMapper(), clock);
         var empresa = new EmpresaEntity();
+        empresa.setId(21L);
         var loja = new LojaVirtualEntity();
         loja.setEmpresa(empresa); loja.setNome("Loja");
         var produto = new ProdutoEntity();
         produto.setId(42L); produto.setEmpresa(empresa); produto.setNome("Produto");
         produto.setPrecoVenda(BigDecimal.TEN); produto.setUnidadeMedida("UN");
+        produto.setImagemPath("empresas/21/produtos/42/01234567-89ab-cdef-0123-456789abcdef.webp");
         var publicacao = new PublicacaoProdutoLojaEntity();
         publicacao.setEmpresa(empresa); publicacao.setLoja(loja); publicacao.setProduto(produto); publicacao.setPublicado(true);
         publicacao.atribuirProductRefLegadoConfirmado(UUID.randomUUID().toString(), true);
@@ -51,7 +53,8 @@ class CatalogoPublicoLojaServiceTest {
         when(disponibilidade.avaliar(produto)).thenReturn(new DisponibilidadeLojaVirtualService.Resultado(
                 new ElegibilidadePublicacaoService.Resultado(null), DisponibilidadeLojaVirtualService.Estado.UNCONTROLLED,
                 null, null));
-        when(imagens.obterUrlPublica(null)).thenReturn(null);
+        String urlImagem = "https://api.test/imagens/produtos/21/42?expires=123&signature=abc";
+        when(imagens.obterUrlPublica(produto.getImagemPath(), 21L, 42L)).thenReturn(urlImagem);
 
         var inicial = service.consultar(idPublico);
         assertThat(publicacao.getProductRefExpostoEm()).isNotNull();
@@ -62,7 +65,9 @@ class CatalogoPublicoLojaServiceTest {
                 .contains("\"productRef\":\"" + publicacao.getProductRef() + "\"")
                 .contains("\"unidadeMedida\":\"UN\"")
                 .doesNotContain("modalidadeVenda")
+                .contains(urlImagem)
                 .doesNotContain("produtoId");
+        verify(imagens).obterUrlPublica(produto.getImagemPath(), 21L, 42L);
         verify(lojas, times(1)).findByPublicIdAndAtivoTrue(idPublico);
         verify(publicacoes, times(1)).listarCatalogoPublicado(empresa.getId(), loja.getId());
 
@@ -73,6 +78,36 @@ class CatalogoPublicoLojaServiceTest {
         assertThat(new String(atualizado.corpo(), java.nio.charset.StandardCharsets.UTF_8)).contains("12.00");
         verify(lojas, times(2)).findByPublicIdAndAtivoTrue(idPublico);
         verify(publicacoes, times(2)).listarCatalogoPublicado(empresa.getId(), loja.getId());
+    }
+
+    @Test void catalogoIgnoraVinculoQueCruzaEmpresasSemSolicitarImagemDoOutroTenant() {
+        var empresaLoja = new EmpresaEntity();
+        empresaLoja.setId(21L);
+        var empresaProduto = new EmpresaEntity();
+        empresaProduto.setId(22L);
+        var loja = new LojaVirtualEntity();
+        loja.setEmpresa(empresaLoja);
+        var produto = new ProdutoEntity();
+        produto.setId(42L);
+        produto.setEmpresa(empresaProduto);
+        produto.setNome("Produto de outra empresa");
+        produto.setPrecoVenda(BigDecimal.TEN);
+        var vinculo = new PublicacaoProdutoLojaEntity();
+        vinculo.setEmpresa(empresaLoja);
+        vinculo.setLoja(loja);
+        vinculo.setProduto(produto);
+        vinculo.setPublicado(true);
+        var publicId = UUID.randomUUID();
+        when(lojas.findByPublicIdAndAtivoTrue(publicId)).thenReturn(Optional.of(loja));
+        when(publicacoes.listarCatalogoPublicado(21L, null)).thenReturn(List.of(vinculo));
+        var service = new CatalogoPublicoLojaService(lojas, publicacoes, disponibilidade, imagens,
+                new ObjectMapper(), Clock.systemUTC());
+
+        var resposta = service.consultar(publicId);
+
+        assertThat(new String(resposta.corpo(), java.nio.charset.StandardCharsets.UTF_8))
+                .isEqualTo("{\"produtos\":[]}");
+        verifyNoInteractions(disponibilidade, imagens);
     }
 
     private static final class Relogio extends Clock {

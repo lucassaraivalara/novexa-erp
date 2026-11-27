@@ -49,6 +49,7 @@ class EstoqueConcorrenciaTest {
 
     @Autowired MovimentacaoEstoqueService estoque;
     @MockitoBean ArquivoStorageService arquivoStorageService;
+    @MockitoBean ProdutoImagemLimpezaService limpezaImagens;
     @MockitoSpyBean ProdutoService cadastro;
     @Autowired PlatformTransactionManager transactionManager;
     @Autowired ProdutoRepository produtos;

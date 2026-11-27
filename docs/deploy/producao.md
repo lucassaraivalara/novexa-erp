@@ -29,9 +29,12 @@ Ativar `SPRING_PROFILES_ACTIVE=prod`. Sem perfil explicito, `application-default
 | `JWT_EXPIRATION_MS` | Expiração positiva, padrão 3600000 (uma hora). Atividade no frontend solicita renovação autenticada; polling não renova. |
 | `JWT_MAX_SESSION_MS` | Limite absoluto desde o login, padrão 28800000 (oito horas). Renovação não altera o início assinado nem ignora revogação. |
 | `CORS_ALLOWED_ORIGINS` | Origem HTTPS real do frontend Vercel; multiplas origens separadas por virgula, sem caminho, barra final, wildcard ou credenciais. |
-| `SUPABASE_URL` | Origem HTTPS do storage, sem barra final. |
-| `SUPABASE_SECRET_KEY` | Secret de storage; somente backend. Nunca chave secreta em `VITE_*`. |
-| `SUPABASE_BUCKET` | Bucket ja provisionado com politica de acesso revisada. |
+| `OCI_REGION` | Região OCI da VM e do bucket Object Storage. |
+| `OCI_NAMESPACE` | Namespace Object Storage existente, obtido pelo administrador; não é credencial. |
+| `OCI_BUCKET` | Bucket privado existente; padrão de aplicação `novexa-produto-imagens`. A aplicação não cria buckets. |
+| `API_PUBLIC_URL` | Origem HTTPS pública da API, sem caminho ou barra final; usada nos links temporários de imagem. |
+| `IMAGE_URL_TTL_SECONDS` | Validade dos links temporários, entre 60 e 86400 segundos; padrão 900. |
+| `SUPABASE_URL` / `SUPABASE_BUCKET` | Opcionais e apenas para ler referências legadas; informar ambos ou nenhum. Não há chave Supabase de escrita. |
 | `PORT` | Configuravel; Compose usa 8080 por padrao, mantendo publicacao somente em loopback. |
 | `JAVA_TOOL_OPTIONS` | Opcional: substitui integralmente os defaults de memoria/GC da imagem. |
 | `DB_POOL_MAX` / `DB_POOL_MIN` | Padroes 5 / 0 por instancia. Ajustar ao limite global do banco. |
@@ -130,14 +133,47 @@ DB_USERNAME=
 DB_PASSWORD=
 JWT_SECRET=
 CORS_ALLOWED_ORIGINS=
+OCI_REGION=
+OCI_NAMESPACE=
+OCI_BUCKET=novexa-produto-imagens
+API_PUBLIC_URL=
+IMAGE_URL_TTL_SECONDS=900
 SUPABASE_URL=
-SUPABASE_SECRET_KEY=
 SUPABASE_BUCKET=
 ```
 
 Usar valores reais do Supabase existente, sem alterar banco/schema. `DB_URL` deve ser JDBC (`jdbc:postgresql://HOST:PORT/DATABASE`), nao URI `postgres://`; usuario/senha separados. Para VM IPv4-only, usar o endpoint **session pooler** fornecido pelo painel quando a conexao direta exigir IPv6; nao adivinhar host/usuario e nao trocar para transaction pooler. Preservar contrato Flyway e TLS com verificacao do servidor. Se precisar de CA, armazenar fora do Git e montar somente o certificado publico read-only via override Compose, com `sslrootcert` apontando para caminho interno; nunca desativar validacao do banco para contornar rede.
 
-`CORS_ALLOWED_ORIGINS` recebe a origem HTTPS definitiva do Vercel; `SUPABASE_URL` recebe a origem HTTPS real, sem barra final. `JWT_EXPIRATION_MS`, `GEOCODING_URL`, `GEOCODING_USER_AGENT` e parametros Hikari existentes continuam opcionais.
+`CORS_ALLOWED_ORIGINS` recebe a origem HTTPS definitiva do Vercel; `API_PUBLIC_URL` recebe a origem HTTPS pública da API. OCI usa Instance Principal: não definir API keys, config files ou chaves privadas no env_file. Para imagem containerizada, validar que o container alcança o IMDS da VM em `169.254.169.254` e o endpoint regional de Object Storage por TLS/443. O Compose atual mantém bridge e bind de API em loopback; não ativar `network_mode: host` para contornar IMDS. Se o bridge não alcançar o endpoint, ajustar a rota/regras de egress de forma restrita e qualificar no ambiente isolado antes de produção. Supabase permanece somente como leitura de referências antigas; informar `SUPABASE_URL` e `SUPABASE_BUCKET` juntos quando ainda houver imagens legadas.
+
+## Bucket OCI de teste isolado
+
+Para qualificar a candidata sem tocar no bucket produtivo, criar manualmente um bucket separado chamado `novexa-image-test-v80-20261127` (se já existir, escolha outro nome e atualize a policy e as variáveis de teste). Usar a região `sa-saopaulo-1`, o compartimento raiz `lucasslsistemas`, acesso privado (`NoPublicAccess`), tier Standard, chave gerenciada pela Oracle e versionamento desativado. Não criar regra de retenção ou lifecycle para o teste. O bucket de produção e os buckets de backup ficam fora desta validação.
+
+Reutilizar a Dynamic Group existente `novexa-backup-vm` no domínio `Default`; não criar nem alterar grupo e não editar políticas de backup. Esta declaração não revoga permissões concedidas por políticas existentes. Criar uma policy na raiz da tenancy, usando esta única declaração para o bucket de teste:
+
+```text
+Allow dynamic-group novexa-backup-vm to manage objects in tenancy where all {target.bucket.name='novexa-image-test-v80-20261127', target.object.name='empresas/*', any {request.permission='OBJECT_CREATE', request.permission='OBJECT_READ', request.permission='OBJECT_DELETE'}}
+```
+
+A condição limita operações ao bucket e às chaves de imagens sob `empresas/*`; não concede criação/listagem/alteração de buckets, `OBJECT_OVERWRITE`, PAR nem acesso adicional aos buckets de backup. O upload usa chaves UUID novas ao substituir uma imagem, então não exige overwrite. Para o domínio `Default`, a referência da policy usa o nome do dynamic group sem prefixo de domínio. A sintaxe de condições por bucket/objeto e permissões está documentada pela [Oracle para políticas do Object Storage](https://docs.oracle.com/en-us/iaas/Content/Identity/policyreference/objectstoragepolicyreference.htm) e há exemplos de restrição por bucket e prefixo nos [common policies da Oracle](https://docs.oracle.com/en-us/iaas/Content/Identity/Concepts/commonpolicies.htm).
+
+No backend de teste, configurar somente estas variáveis (namespace é o identificador do Object Storage, não segredo):
+
+```dotenv
+OCI_OBJECT_STORAGE_IT=true
+OCI_IMAGE_TEST_BUCKET=novexa-image-test-v80-20261127
+OCI_IMAGE_TEST_NAMESPACE=<namespace exibido no console OCI>
+OCI_IMAGE_TEST_REGION=sa-saopaulo-1
+```
+
+Executar `mvn -Dtest=OracleObjectStorageIntegrationTest test` na VM `novexa-server` em checkout isolado da candidata, sem iniciar a aplicação nem conectar ao PostgreSQL. O teste gera chaves aleatórias no prefixo, faz upload/leitura/substituição/exclusão e tenta remover os objetos em `finally`. Para qualificar o caminho Docker separadamente, confirmar que o container do backend alcança o IMDS `169.254.169.254` e a API regional OCI por HTTPS/443 antes de ativar a configuração no runtime. Não testar com `novexa-produto-imagens`.
+
+## Limpeza e cliente OCI de imagens
+
+A migration V80 cria `produto_imagem_limpeza_pendente`, uma fila durável para exclusões OCI que falharam. Aplicá-la somente na release composta após confirmar a versão Flyway real e gerar/validar o backup previsto no procedimento. O scheduler tenta tarefas vencidas a cada 60 segundos (ajustável por `produto.imagens.limpeza.intervalo-ms`), com backoff de 1 a 60 minutos. Ele valida a chave e os IDs da empresa/produto e consulta `produtos.imagem_path` antes da exclusão; tarefas não apagam referências ainda usadas. A fila não inclui links legados Supabase.
+
+O runtime Java também precisa da dependência oficial `oci-java-sdk-common-httpclient-jersey` na mesma versão do SDK OCI. Sem provider HTTP, o cliente OCI não consegue consultar IMDS nem assinar chamadas. O cliente é lazy; a primeira operação de storage exige Instance Principal funcional no container, bucket/namespace/região configurados e egress HTTPS para Object Storage.
 
 ## Memoria e Compose
 

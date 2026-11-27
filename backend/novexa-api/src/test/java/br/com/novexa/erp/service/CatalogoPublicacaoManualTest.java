@@ -58,7 +58,7 @@ class CatalogoPublicacaoManualTest {
         when(disponibilidade.avaliar(produto)).thenReturn(new DisponibilidadeLojaVirtualService.Resultado(
                 new ElegibilidadePublicacaoService.Resultado(null), DisponibilidadeLojaVirtualService.Estado.UNCONTROLLED,
                 null, null));
-        when(imagens.obterUrlPublica(null)).thenReturn(null);
+        when(imagens.obterUrlPublica(null, empresa.getId(), produto.getId())).thenReturn(null);
 
         agora.avancar(Duration.ofSeconds(61));
         var publicado = corpo(service.consultar(publicId).corpo());

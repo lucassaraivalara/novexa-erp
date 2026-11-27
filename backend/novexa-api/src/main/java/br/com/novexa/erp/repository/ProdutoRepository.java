@@ -13,6 +13,8 @@ import jakarta.persistence.LockModeType;
 
 public interface ProdutoRepository extends JpaRepository<ProdutoEntity, Long> {
 
+    boolean existsByImagemPath(String imagemPath);
+
     boolean existsByMarcaIdAndEmpresaId(Long marcaId, Long empresaId);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"fornecedorPrincipal", "categoria", "subcategoria.categoria", "marca"})

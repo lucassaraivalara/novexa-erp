@@ -47,7 +47,8 @@ public class ProdutoMapper {
         response.setEstoqueMinimo(produto.getEstoqueMinimo());
         response.setControlaEstoque(produto.getControlaEstoque());
         response.setImagemPath(produto.getImagemPath());
-        response.setImagemUrl(arquivoStorageService.obterUrlPublica(produto.getImagemPath()));
+        response.setImagemUrl(arquivoStorageService.obterUrlPublica(
+                produto.getImagemPath(), produto.getEmpresa().getId(), produto.getId()));
         response.setAtivo(produto.getAtivo());
         response.setDataCadastro(produto.getDataCadastro());
 

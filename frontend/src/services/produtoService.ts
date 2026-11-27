@@ -48,9 +48,38 @@ export async function atualizarProduto(
 
 export async function enviarImagemProduto(id: number, arquivo: File): Promise<Produto> {
     const formulario = new FormData();
-    formulario.append("arquivo", arquivo);
+    const imagemWebp = arquivo.type === "image/webp" ? arquivo : await converterParaWebp(arquivo);
+    const nomeWebp = `${arquivo.name.replace(/\.[^.]+$/, "") || "produto"}.webp`;
+    formulario.append("arquivo", imagemWebp, nomeWebp);
     const resposta = await api.post<Produto>(`/produtos/${id}/imagem`, formulario);
     return resposta.data;
+}
+
+async function converterParaWebp(arquivo: File): Promise<Blob> {
+    let imagem: ImageBitmap;
+    try {
+        imagem = await createImageBitmap(arquivo);
+    } catch {
+        throw new Error("Não foi possível abrir a imagem selecionada para conversão WebP.");
+    }
+    try {
+        const canvas = document.createElement("canvas");
+        canvas.width = imagem.width;
+        canvas.height = imagem.height;
+        const contexto = canvas.getContext("2d");
+        if (!contexto) throw new Error("Seu navegador não consegue converter esta imagem para WebP.");
+        contexto.drawImage(imagem, 0, 0);
+        const resultado = await new Promise<Blob>((resolve, reject) => canvas.toBlob(
+            blob => blob ? resolve(blob) : reject(new Error("Seu navegador não conseguiu converter esta imagem para WebP.")),
+            "image/webp", 0.84,
+        ));
+        if (resultado.type !== "image/webp") {
+            throw new Error("Seu navegador não oferece conversão para WebP. Atualize o navegador e tente novamente.");
+        }
+        return resultado;
+    } finally {
+        imagem.close();
+    }
 }
 
 export async function removerImagemProduto(id: number): Promise<Produto> {
@@ -103,9 +132,13 @@ export function obterMensagemDaApi(
         }
     }
 
-    if (!erro.response) {
-        return "Não foi possível comunicar com o backend. Verifique se a API está em execução.";
+    if (erro.code === "ECONNABORTED" || erro.code === "ETIMEDOUT") {
+        return "A comunicação com o backend expirou. Tente novamente.";
     }
 
-    return mensagemPadrao;
+    if (!erro.response) {
+        return "O navegador não recebeu resposta do backend. Verifique a conexão, o CORS e o proxy da API.";
+    }
+
+    return `O backend respondeu com HTTP ${erro.response.status}. ${mensagemPadrao}`;
 }

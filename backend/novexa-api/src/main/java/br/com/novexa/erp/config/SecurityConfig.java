@@ -50,6 +50,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/auth/recuperacao/disponibilidade").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/recuperacao/solicitar", "/auth/recuperacao/confirmar").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/imagens/produtos/*/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/liveness",
                                 "/actuator/health/readiness").permitAll()
                         .requestMatchers(HttpMethod.POST, "/financeiro/formas-pagamento", "/financeiro/formas-pagamento/**").denyAll()

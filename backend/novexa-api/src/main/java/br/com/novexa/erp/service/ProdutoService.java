@@ -42,18 +42,20 @@ public class ProdutoService {
     private final br.com.novexa.erp.repository.ProdutoFornecedorRepository vinculosFornecedores;
     private final br.com.novexa.erp.repository.UsuarioRepository usuarios;
     private final br.com.novexa.erp.repository.ProdutoAuditoriaRepository auditoria;
+    private final ProdutoImagemLimpezaService limpezaImagens;
 
     public ProdutoService(
             ProdutoRepository produtoRepository,
             EmpresaService empresaService,
-            ArquivoStorageService arquivoStorageService,
+            @org.springframework.context.annotation.Lazy ArquivoStorageService arquivoStorageService,
             br.com.novexa.erp.repository.FornecedorRepository fornecedorRepository,
             br.com.novexa.erp.repository.CategoriaProdutoRepository categorias,
             br.com.novexa.erp.repository.SubcategoriaProdutoRepository subcategorias,
             br.com.novexa.erp.repository.MarcaRepository marcas,
             br.com.novexa.erp.repository.ProdutoFornecedorRepository vinculosFornecedores,
             br.com.novexa.erp.repository.UsuarioRepository usuarios,
-            br.com.novexa.erp.repository.ProdutoAuditoriaRepository auditoria
+            br.com.novexa.erp.repository.ProdutoAuditoriaRepository auditoria,
+            ProdutoImagemLimpezaService limpezaImagens
     ) {
         this.produtoRepository = produtoRepository;
         this.empresaService = empresaService;
@@ -63,6 +65,7 @@ public class ProdutoService {
         this.vinculosFornecedores = vinculosFornecedores;
         this.usuarios = usuarios;
         this.auditoria = auditoria;
+        this.limpezaImagens = limpezaImagens;
     }
 
     @Transactional
@@ -148,6 +151,7 @@ public class ProdutoService {
         return produtoRepository.buscarPorTermo(empresaId, termo.trim(),
                 org.springframework.data.domain.PageRequest.of(0, 10));
     }
+    @Transactional
     public ProdutoEntity salvarImagem(
             Long produtoId,
             MultipartFile arquivo,
@@ -163,20 +167,17 @@ public class ProdutoService {
         String caminhoAntigo = produto.getImagemPath();
 
         String novoCaminho = arquivoStorageService.salvarImagemProduto(
-                usuarioAutenticado.empresaId(),
-                produto.getId(),
-                arquivo
-        );
-
-        produto.setImagemPath(novoCaminho);
-
-        ProdutoEntity produtoSalvo = produtoRepository.save(produto);
-
-        if (caminhoAntigo != null && !caminhoAntigo.isBlank()) {
-            arquivoStorageService.removerImagem(caminhoAntigo);
+                usuarioAutenticado.empresaId(), produto.getId(), arquivo);
+        try {
+            produto.setImagemPath(novoCaminho);
+            ProdutoEntity produtoSalvo = produtoRepository.saveAndFlush(produto);
+            limparImagensAposTransacao(novoCaminho, caminhoAntigo,
+                    usuarioAutenticado.empresaId(), produto.getId());
+            return produtoSalvo;
+        } catch (RuntimeException erroPersistencia) {
+            agendarLimpeza(novoCaminho, usuarioAutenticado.empresaId(), produto.getId());
+            throw erroPersistencia;
         }
-
-        return produtoSalvo;
     }
 
     @Transactional
@@ -189,9 +190,7 @@ public class ProdutoService {
         produto.setImagemPath(null);
         ProdutoEntity produtoSalvo = produtoRepository.save(produto);
 
-        if (caminhoAntigo != null && !caminhoAntigo.isBlank()) {
-            arquivoStorageService.removerImagem(caminhoAntigo);
-        }
+        removerImagemAnteriorAposCommit(caminhoAntigo, usuarioAutenticado.empresaId(), produto.getId());
 
         return produtoSalvo;
     }
@@ -420,7 +419,9 @@ public class ProdutoService {
 
         validarValorNaoNegativo(produto.getPrecoCusto(), "O preço de custo não pode ser negativo.");
         validarValorNaoNegativo(produto.getPrecoVenda(), "O preço de venda não pode ser negativo.");
-        validarValorNaoNegativo(produto.getEstoqueAtual(), "O estoque atual não pode ser negativo.");
+        if (produtoExistente == null) {
+            validarValorNaoNegativo(produto.getEstoqueAtual(), "O estoque atual não pode ser negativo.");
+        }
         validarValorNaoNegativo(produto.getEstoqueMinimo(), "O estoque mínimo não pode ser negativo.");
     }
 
@@ -524,10 +525,71 @@ public class ProdutoService {
             throw new ProdutoInvalidoException("Selecione uma imagem.");
         }
         if (arquivo.getSize() > TAMANHO_MAXIMO_IMAGEM) {
-            throw new ProdutoInvalidoException("A imagem deve ter no máximo 2 MB.");
+            throw new org.springframework.web.multipart.MaxUploadSizeExceededException(TAMANHO_MAXIMO_IMAGEM);
         }
-        if (arquivo.getContentType() == null || !arquivo.getContentType().startsWith("image/")) {
-            throw new ProdutoInvalidoException("O arquivo deve ser uma imagem.");
+        if (arquivo.getContentType() == null || !"image/webp".equalsIgnoreCase(arquivo.getContentType())) {
+            throw new ProdutoInvalidoException("Envie uma imagem WebP válida.");
+        }
+        try {
+            byte[] bytes = arquivo.getBytes();
+            if (bytes.length < 12) {
+                throw new ProdutoInvalidoException("O conteúdo do arquivo não corresponde a uma imagem WebP.");
+            }
+            long tamanhoRiff = (bytes[4] & 0xffL) | ((bytes[5] & 0xffL) << 8)
+                    | ((bytes[6] & 0xffL) << 16) | ((bytes[7] & 0xffL) << 24);
+            if (bytes[0] != 'R' || bytes[1] != 'I' || bytes[2] != 'F' || bytes[3] != 'F'
+                    || bytes[8] != 'W' || bytes[9] != 'E' || bytes[10] != 'B' || bytes[11] != 'P'
+                    || tamanhoRiff + 8 != bytes.length) {
+                throw new ProdutoInvalidoException("O conteúdo do arquivo não corresponde a uma imagem WebP.");
+            }
+        } catch (java.io.IOException erro) {
+            throw new ProdutoInvalidoException("Não foi possível ler o arquivo da imagem.");
+        }
+    }
+
+    private void removerImagemAnteriorAposCommit(String caminhoAntigo, Long empresaId, Long produtoId) {
+        if (caminhoAntigo == null || caminhoAntigo.isBlank()) return;
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            agendarLimpeza(caminhoAntigo, empresaId, produtoId);
+                        }
+                    });
+        } else {
+            agendarLimpeza(caminhoAntigo, empresaId, produtoId);
+        }
+    }
+
+    private void limparImagensAposTransacao(String caminhoNovo, String caminhoAntigo,
+                                            Long empresaId, Long produtoId) {
+        if (!org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            agendarLimpeza(caminhoAntigo, empresaId, produtoId);
+            return;
+        }
+        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                new org.springframework.transaction.support.TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        agendarLimpeza(caminhoAntigo, empresaId, produtoId);
+                    }
+
+                    @Override
+                    public void afterCompletion(int status) {
+                        if (status != STATUS_COMMITTED)
+                            agendarLimpeza(caminhoNovo, empresaId, produtoId);
+                    }
+                });
+    }
+
+    private void agendarLimpeza(String caminho, Long empresaId, Long produtoId) {
+        try {
+            limpezaImagens.agendar(caminho, empresaId, produtoId);
+        } catch (RuntimeException erro) {
+            org.slf4j.LoggerFactory.getLogger(ProdutoService.class)
+                    .error("Falha ao registrar limpeza de imagem de produto (empresa={}, produto={})",
+                            empresaId, produtoId);
         }
     }
 }

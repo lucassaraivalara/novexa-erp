@@ -20,6 +20,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -73,8 +74,9 @@ public class CatalogoPublicoLojaService {
         var loja = lojas.findByPublicIdAndAtivoTrue(publicId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Loja virtual não encontrada."));
         List<CatalogoPublicoLojaDTO.Produto> produtos = new java.util.ArrayList<>();
-        for (var vinculo : publicacoes.listarCatalogoPublicado(loja.getEmpresa().getId(), loja.getId())) {
-            var produto = projetar(vinculo);
+        Long empresaId = loja.getEmpresa().getId();
+        for (var vinculo : publicacoes.listarCatalogoPublicado(empresaId, loja.getId())) {
+            var produto = projetar(vinculo, empresaId);
             if (produto != null) {
                 vinculo.registrarExposicaoProductRef();
                 produtos.add(produto);
@@ -88,15 +90,20 @@ public class CatalogoPublicoLojaService {
         }
     }
 
-    private CatalogoPublicoLojaDTO.Produto projetar(br.com.novexa.erp.entity.PublicacaoProdutoLojaEntity vinculo) {
+    private CatalogoPublicoLojaDTO.Produto projetar(
+            br.com.novexa.erp.entity.PublicacaoProdutoLojaEntity vinculo, Long empresaId) {
         ProdutoEntity produto = vinculo.getProduto();
+        if (produto.getEmpresa() == null || vinculo.getEmpresa() == null
+                || !Objects.equals(produto.getEmpresa().getId(), empresaId)
+                || !Objects.equals(vinculo.getEmpresa().getId(), empresaId)) return null;
         var estado = disponibilidade.avaliar(produto);
         if (!estado.elegibilidade().elegivel()) return null;
         return new CatalogoPublicoLojaDTO.Produto(
                 vinculo.getProductRef(), produto.getNome(), produto.getUnidadeMedida(),
                 produto.getCategoria() == null ? null : produto.getCategoria().getNome(),
                 produto.getMarca() == null ? null : produto.getMarca().getNome(),
-                produto.getPrecoVenda(), imagens.obterUrlPublica(produto.getImagemPath()),
+                produto.getPrecoVenda(), imagens.obterUrlPublica(
+                        produto.getImagemPath(), empresaId, produto.getId()),
                 estado.disponibilidade(), estado.quantidadeMaxima(), estado.estoqueBaixo());
     }
 

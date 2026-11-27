@@ -15,8 +15,11 @@ class ProductionConfigTest {
                 .withProperty("spring.datasource.username", "novexa")
                 .withProperty("spring.datasource.password", "password-not-to-log")
                 .withProperty("novexa.jwt.secret", "01234567890123456789012345678901")
+                .withProperty("oci.region", "us-ashburn-1")
+                .withProperty("oci.namespace", "novexa-test")
+                .withProperty("oci.bucket", "novexa-image-test-config")
+                .withProperty("novexa.api.public-base-url", "https://api.test")
                 .withProperty("supabase.url", "https://storage.test")
-                .withProperty("supabase.secret-key", "storage-secret-not-to-log")
                 .withProperty("supabase.bucket", "produtos")
                 .withProperty("novexa.cors.allowed-origins", "https://app.test,https://admin.test")
                 .withProperty("spring.jpa.hibernate.ddl-auto", "validate")
@@ -29,6 +32,17 @@ class ProductionConfigTest {
 
     @Test void aceitaConfiguracaoExplicita() {
         assertThatCode(() -> new ProductionConfig(valid()).validate()).doesNotThrowAnyException();
+    }
+
+    @Test void aceitaSupabaseAusenteQuandoNaoHaReferenciasLegadas() {
+        var env = valid().withProperty("supabase.url", "").withProperty("supabase.bucket", "");
+        assertThatCode(() -> new ProductionConfig(env).validate()).doesNotThrowAnyException();
+    }
+
+    @Test void rejeitaConfiguracaoParcialDeLeituraLegada() {
+        var env = valid().withProperty("supabase.url", "").withProperty("supabase.bucket", "produtos");
+        assertThatThrownBy(() -> new ProductionConfig(env).validate())
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("supabase.url/supabase.bucket");
     }
 
     @Test void rejeitaOverrideInseguroAntesDeInicializarBeans() {
@@ -46,17 +60,19 @@ class ProductionConfigTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"spring.datasource.url", "spring.datasource.username", "spring.datasource.password",
-            "novexa.jwt.secret", "supabase.url", "supabase.secret-key", "supabase.bucket", "novexa.cors.allowed-origins"})
+            "novexa.jwt.secret", "oci.region", "oci.namespace", "oci.bucket", "novexa.api.public-base-url",
+            "novexa.cors.allowed-origins"})
     void rejeitaValoresObrigatoriosVaziosSemExporSegredos(String key) {
         var env = valid().withProperty(key, "");
         assertThatThrownBy(() -> new ProductionConfig(env).validate())
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining(key)
-                .hasMessageNotContaining("password-not-to-log").hasMessageNotContaining("storage-secret-not-to-log");
+                .hasMessageNotContaining("password-not-to-log");
     }
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "spring.datasource.url|jdbc:h2:mem:nao-producao", "novexa.jwt.secret|curto",
+            "novexa.api.public-base-url|http://api.test", "novexa.api.public-base-url|https://api.test/",
             "novexa.cors.allowed-origins|*", "novexa.cors.allowed-origins|http://localhost:5173",
             "novexa.cors.allowed-origins|https://app.test/caminho", "novexa.cors.allowed-origins|https://*.app.test",
             "novexa.cors.allowed-origins|https://app.test,", "novexa.cors.allowed-origins|https://login:segredo@app.test",

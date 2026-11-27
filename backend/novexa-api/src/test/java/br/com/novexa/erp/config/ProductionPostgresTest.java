@@ -20,7 +20,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "novexa.jwt.secret=01234567890123456789012345678901",
-        "supabase.url=https://storage.test", "supabase.secret-key=synthetic-production-test-key",
+        "oci.region=us-ashburn-1", "oci.namespace=novexa-test", "oci.bucket=novexa-image-test-prodconfig",
+        "novexa.api.public-base-url=https://api.test",
+        "supabase.url=https://storage.test",
         "supabase.bucket=produtos", "novexa.cors.allowed-origins=https://app.test"
 })
 @ActiveProfiles("prod")
