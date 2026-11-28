@@ -4,6 +4,7 @@ import br.com.novexa.erp.support.ImagemWebpTeste;
 import br.com.novexa.erp.exception.FalhaArmazenamentoException;
 import com.oracle.bmc.Region;
 import com.oracle.bmc.auth.InstancePrincipalsAuthenticationDetailsProvider;
+import com.oracle.bmc.model.BmcException;
 import com.oracle.bmc.objectstorage.ObjectStorageClient;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
@@ -56,14 +57,24 @@ class OracleObjectStorageIntegrationTest {
             assertThat(storage.lerImagem(caminhoAtual)).containsExactly(ImagemWebpTeste.bytes());
 
             storage.removerImagem(caminhoAnterior, empresaId, produtoId);
-            assertThatThrownBy(() -> storage.lerImagem(caminhoAnterior))
-                    .isInstanceOf(FalhaArmazenamentoException.class);
+            assertImagemAusente(storage, caminhoAnterior);
         } finally {
             try {
-                caminhos.forEach(caminho -> storage.removerImagem(caminho, empresaId, produtoId));
+                for (String caminho : caminhos) {
+                    storage.removerImagem(caminho, empresaId, produtoId);
+                    assertImagemAusente(storage, caminho);
+                }
             } finally {
                 client.close();
             }
         }
+    }
+
+    private void assertImagemAusente(OracleObjectStorageService storage, String caminho) {
+        assertThatThrownBy(() -> storage.lerImagem(caminho))
+                .isInstanceOfSatisfying(FalhaArmazenamentoException.class, erro -> {
+                    assertThat(erro.getCause()).isInstanceOf(BmcException.class);
+                    assertThat(((BmcException) erro.getCause()).getStatusCode()).isEqualTo(404);
+                });
     }
 }
