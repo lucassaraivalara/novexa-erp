@@ -1,0 +1,28 @@
+{
+    "functional_commit":  "3c98af9df1daae72fc3f0ebead8945176aa82175",
+    "postgres":  "17.6",
+    "architecture":  "arm64-native",
+    "profile":  "prod",
+    "flyway_versions":  [
+                            79,
+                            80
+                        ],
+    "schema_fingerprint":  "ae11ba3f9d77a8d2715069f7960fa70e",
+    "readiness":  "UP",
+    "liveness":  "UP",
+    "jar_sha256":  "01d2c664ea6b2db5b5cd3e0452ab7dc2080bdbba07b4ae4a581908edbd43e089",
+    "image_id":  "sha256:ae499c45791277760ebf3ad319e47ed4f542a587f4223f05ca1c3b5c4b568781",
+    "registry_digest":  null,
+    "archive_sha256":  "3cec896e033e28947a5655786a3bbeb28cb3b69021475dcc42a7138013d7dcf8",
+    "oci_object_operations":  {
+                                  "sha256":  "c90cff659645a312a28804965f3dbc34061338f7234ff5d6ddb2c57e9eadec15",
+                                  "put":  200,
+                                  "get":  200,
+                                  "get_after_delete":  404,
+                                  "service_code":  "ObjectNotFound",
+                                  "delete":  204
+                              },
+    "production_restarts":  0,
+    "production_health":  "healthy",
+    "deployed":  false
+}

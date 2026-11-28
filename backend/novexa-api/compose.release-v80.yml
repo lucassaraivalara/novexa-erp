@@ -1,0 +1,13 @@
+# Prepared only. Apply with the existing production Compose files after authorization.
+# Verify the local image ID against the release manifest before use.
+services:
+  novexa-api:
+    image: novexa-api:v80-candidate-3c98af9
+    pull_policy: never
+    environment:
+      SPRING_FLYWAY_TARGET: "80"
+      OCI_REGION: sa-saopaulo-1
+      OCI_NAMESPACE: gr5dyfbsky1p
+      OCI_BUCKET: novexa-produto-imagens
+      API_PUBLIC_URL: https://163-176-231-214.sslip.io
+      IMAGE_URL_TTL_SECONDS: "900"
