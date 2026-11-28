@@ -22,6 +22,8 @@ import static org.assertj.core.api.Assertions.*;
 
 /** Fixture integralmente sintética da regressão existente de Caixa; mede JDBC, não a cota do provedor. */
 @Import(EgressSupabasePostgresTest.Medicao.class)
+@org.junit.jupiter.api.condition.EnabledIfSystemProperty(named = "novexa.test.caixas.jdbc-url",
+        matches = "jdbc:postgresql://(?:127\\.0\\.0\\.1|localhost):[0-9]+/novexa_caixas_performance_test")
 class EgressSupabasePostgresTest extends CaixaPainelPostgresTest {
     @Autowired EntityManager em;
     @Autowired PlatformTransactionManager tm;

@@ -1,12 +1,17 @@
 package br.com.novexa.erp.service;
 
+import br.com.novexa.erp.controller.CatalogoPublicoLojaController;
+import br.com.novexa.erp.controller.ProdutoImagemController;
 import br.com.novexa.erp.entity.EmpresaEntity;
 import br.com.novexa.erp.entity.LojaVirtualEntity;
 import br.com.novexa.erp.entity.ProdutoEntity;
 import br.com.novexa.erp.entity.PublicacaoProdutoLojaEntity;
 import br.com.novexa.erp.repository.LojaVirtualRepository;
+import br.com.novexa.erp.repository.ProdutoRepository;
 import br.com.novexa.erp.repository.PublicacaoProdutoLojaRepository;
 import br.com.novexa.erp.storage.ArquivoStorageService;
+import br.com.novexa.erp.storage.ProdutoImagemLinkSigner;
+import br.com.novexa.erp.support.ImagemWebpTeste;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,6 +19,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -23,6 +29,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -108,6 +115,110 @@ class CatalogoPublicoLojaServiceTest {
         assertThat(new String(resposta.corpo(), java.nio.charset.StandardCharsets.UTF_8))
                 .isEqualTo("{\"produtos\":[]}");
         verifyNoInteractions(disponibilidade, imagens);
+    }
+
+    @Test void contratoPublicoUsaUrlHmacEInvalidaEtagAoTrocarOuRemoverImagem() throws Exception {
+        EmpresaEntity empresa = new EmpresaEntity();
+        empresa.setId(21L);
+        LojaVirtualEntity loja = new LojaVirtualEntity();
+        org.springframework.test.util.ReflectionTestUtils.setField(loja, "id", 13L);
+        loja.setEmpresa(empresa);
+        loja.setNome("Loja pública sintética");
+        ProdutoEntity produto = new ProdutoEntity();
+        produto.setId(42L);
+        produto.setEmpresa(empresa);
+        produto.setNome("Produto sintético");
+        produto.setUnidadeMedida("UN");
+        produto.setPrecoVenda(BigDecimal.TEN);
+        String chaveInicial = "empresas/21/produtos/42/01234567-89ab-cdef-0123-456789abcdef.webp";
+        String chaveNova = "empresas/21/produtos/42/11234567-89ab-cdef-0123-456789abcdef.webp";
+        produto.setImagemPath(chaveInicial);
+        PublicacaoProdutoLojaEntity publicacao = new PublicacaoProdutoLojaEntity();
+        publicacao.setEmpresa(empresa);
+        publicacao.setLoja(loja);
+        publicacao.setProduto(produto);
+        publicacao.setPublicado(true);
+        publicacao.atribuirProductRefLegadoConfirmado("ref-sintetica", true);
+        var publicId = loja.getPublicId();
+        when(lojas.findByPublicIdAndAtivoTrue(publicId)).thenReturn(Optional.of(loja));
+        when(publicacoes.listarCatalogoPublicado(21L, 13L)).thenReturn(List.of(publicacao));
+        when(disponibilidade.avaliar(produto)).thenReturn(new DisponibilidadeLojaVirtualService.Resultado(
+                new ElegibilidadePublicacaoService.Resultado(null),
+                DisponibilidadeLojaVirtualService.Estado.UNCONTROLLED, null, null));
+
+        ProdutoImagemLinkSigner signer = new ProdutoImagemLinkSigner(
+                "01234567890123456789012345678901", "https://api.test", 900);
+        when(imagens.obterUrlPublica(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.eq(21L), org.mockito.ArgumentMatchers.eq(42L)))
+                .thenAnswer(chamada -> signer.url(chamada.getArgument(0), 21L, 42L));
+        byte[] webp = ImagemWebpTeste.bytes();
+        when(imagens.lerImagem(chaveInicial)).thenReturn(webp);
+        when(imagens.lerImagem(chaveNova)).thenReturn(webp);
+
+        CatalogoPublicoLojaService service = new CatalogoPublicoLojaService(
+                lojas, publicacoes, disponibilidade, imagens, new ObjectMapper(), Clock.systemUTC());
+        CatalogoPublicoLojaController catalogoController = new CatalogoPublicoLojaController(service);
+        ProdutoRepository produtos = mock(ProdutoRepository.class);
+        when(produtos.findByIdAndEmpresaId(42L, 21L)).thenReturn(Optional.of(produto));
+        ProdutoImagemController imagemController = new ProdutoImagemController(produtos, imagens, signer);
+
+        var primeiraResposta = catalogoController.consultar(publicId, null);
+        assertThat(primeiraResposta.getStatusCode().value()).isEqualTo(200);
+        assertThat(primeiraResposta.getHeaders().getCacheControl()).contains("public", "max-age=60");
+        String etagInicial = primeiraResposta.getHeaders().getETag();
+        var primeiroProduto = new ObjectMapper().readTree(primeiraResposta.getBody())
+                .path("produtos").get(0);
+        String urlInicial = primeiroProduto.path("imagemUrl").asText();
+        URI uriImagem = URI.create(urlInicial);
+        assertThat(uriImagem.getScheme()).isEqualTo("https");
+        assertThat(uriImagem.getHost()).isEqualTo("api.test");
+        assertThat(uriImagem.getRawPath()).isEqualTo("/imagens/produtos/21/42");
+        long expiraEm = expiraEm(uriImagem);
+        String assinatura = assinatura(uriImagem);
+        assertThat(expiraEm - java.time.Instant.now().getEpochSecond()).isBetween(850L, 900L);
+
+        var imagem = imagemController.obterImagem(21L, 42L, expiraEm, assinatura);
+        assertThat(imagem.getStatusCode().value()).isEqualTo(200);
+        assertThat(imagem.getHeaders().getContentType().toString()).isEqualTo("image/webp");
+        assertThat(imagem.getHeaders().getCacheControl()).contains("private", "max-age=300");
+        assertThat(imagem.getBody()).containsExactly(webp);
+        assertThat(catalogoController.consultar(publicId, etagInicial).getStatusCode().value()).isEqualTo(304);
+
+        produto.setImagemPath(chaveNova);
+        service.invalidarEmpresa(21L);
+        var respostaSubstituida = catalogoController.consultar(publicId, etagInicial);
+        assertThat(respostaSubstituida.getStatusCode().value()).isEqualTo(200);
+        assertThat(respostaSubstituida.getHeaders().getETag()).isNotEqualTo(etagInicial);
+        String urlNova = new ObjectMapper().readTree(respostaSubstituida.getBody())
+                .path("produtos").get(0).path("imagemUrl").asText();
+        assertThat(urlNova).isNotEqualTo(urlInicial);
+        URI uriImagemNova = URI.create(urlNova);
+        var imagemSubstituida = imagemController.obterImagem(21L, 42L,
+                expiraEm(uriImagemNova), assinatura(uriImagemNova));
+        assertThat(imagemSubstituida.getStatusCode().value()).isEqualTo(200);
+        assertThat(imagemSubstituida.getBody()).containsExactly(webp);
+        assertThatThrownBy(() -> imagemController.obterImagem(21L, 42L, expiraEm, assinatura))
+                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+
+        produto.setImagemPath(null);
+        service.invalidarEmpresa(21L);
+        var respostaRemovida = catalogoController.consultar(publicId, respostaSubstituida.getHeaders().getETag());
+        assertThat(respostaRemovida.getStatusCode().value()).isEqualTo(200);
+        assertThat(respostaRemovida.getHeaders().getETag()).isNotEqualTo(respostaSubstituida.getHeaders().getETag());
+        assertThat(new ObjectMapper().readTree(respostaRemovida.getBody())
+                .path("produtos").get(0).has("imagemUrl")).isFalse();
+    }
+
+    private long expiraEm(URI url) {
+        return Long.parseLong(java.util.Arrays.stream(url.getRawQuery().split("&"))
+                .filter(parametro -> parametro.startsWith("expires="))
+                .findFirst().orElseThrow().substring("expires=".length()));
+    }
+
+    private String assinatura(URI url) {
+        return java.util.Arrays.stream(url.getRawQuery().split("&"))
+                .filter(parametro -> parametro.startsWith("signature="))
+                .findFirst().orElseThrow().substring("signature=".length());
     }
 
     private static final class Relogio extends Clock {

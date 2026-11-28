@@ -30,7 +30,7 @@ public class CatalogoPublicoLojaService {
     private static final int MAX_CATALOGOS_EM_CACHE = 256;
 
     public record CatalogoCache(byte[] corpo, String etag) { }
-    private record Entrada(byte[] corpo, String etag, Instant expiraEm) { }
+    private record Entrada(byte[] corpo, String etag, Instant expiraEm, Long empresaId) { }
 
     private final LojaVirtualRepository lojas;
     private final PublicacaoProdutoLojaRepository publicacoes;
@@ -70,6 +70,11 @@ public class CatalogoPublicoLojaService {
         return new CatalogoCache(entrada.corpo(), entrada.etag());
     }
 
+    public void invalidarEmpresa(Long empresaId) {
+        if (empresaId == null) return;
+        cache.entrySet().removeIf(item -> Objects.equals(item.getValue().empresaId(), empresaId));
+    }
+
     private Entrada carregar(UUID publicId, Instant agora) {
         var loja = lojas.findByPublicIdAndAtivoTrue(publicId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Loja virtual não encontrada."));
@@ -84,7 +89,7 @@ public class CatalogoPublicoLojaService {
         }
         try {
             byte[] corpo = json.writeValueAsBytes(new CatalogoPublicoLojaDTO(produtos));
-            return new Entrada(corpo, etag(corpo), agora.plus(TTL));
+            return new Entrada(corpo, etag(corpo), agora.plus(TTL), empresaId);
         } catch (JsonProcessingException erro) {
             throw new IllegalStateException("Não foi possível gerar o catálogo público.", erro);
         }

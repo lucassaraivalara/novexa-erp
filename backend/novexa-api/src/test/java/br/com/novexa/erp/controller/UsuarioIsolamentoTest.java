@@ -103,7 +103,7 @@ class UsuarioIsolamentoTest {
         entityManager.clear();
         UsuarioEntity salvo = usuarios.findById(id).orElseThrow();
         assertThat(salvo.getEmpresa().getId()).isEqualTo(empresaA.getId());
-        assertThat(passwordEncoder.matches("novaSenha123", salvo.getSenha())).isTrue();
+        assertThat(passwordEncoder.matches("novaSenha123Segura", salvo.getSenha())).isTrue();
         assertThat(usuarios.findAllByEmpresaId(empresaB.getId())).hasSize(1);
     }
 
@@ -157,7 +157,7 @@ class UsuarioIsolamentoTest {
         entityManager.clear();
         UsuarioEntity salvo = usuarios.findById(alvo.getId()).orElseThrow();
         assertThat(salvo.getEmpresa().getId()).isEqualTo(empresaA.getId());
-        assertThat(passwordEncoder.matches("novaSenha123", salvo.getSenha())).isTrue();
+        assertThat(passwordEncoder.matches("novaSenha123Segura", salvo.getSenha())).isTrue();
 
         mvc.perform(delete(url).header(HttpHeaders.AUTHORIZATION, authorization))
                 .andExpect(status().isOk());
@@ -198,7 +198,7 @@ class UsuarioIsolamentoTest {
         String senhaAnterior = alvo.getSenha();
 
         mvc.perform(patch("/usuarios/" + alvo.getId() + "/senha").header(HttpHeaders.AUTHORIZATION, authorization)
-                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(Map.of("senha", "novaSenha456"))))
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(Map.of("senha", "novaSenha456Segura"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(alvo.getId()))
                 .andExpect(jsonPath("$.senha").doesNotExist());
@@ -207,7 +207,7 @@ class UsuarioIsolamentoTest {
         entityManager.clear();
         UsuarioEntity salvo = usuarios.findById(alvo.getId()).orElseThrow();
         assertThat(salvo.getSenha()).isNotEqualTo(senhaAnterior);
-        assertThat(passwordEncoder.matches("novaSenha456", salvo.getSenha())).isTrue();
+        assertThat(passwordEncoder.matches("novaSenha456Segura", salvo.getSenha())).isTrue();
         assertThat(salvo.getNomeUsuario()).isEqualTo(alvo.getNomeUsuario());
         assertThat(salvo.getPerfil()).isEqualTo(alvo.getPerfil());
     }
@@ -246,7 +246,7 @@ class UsuarioIsolamentoTest {
     void naoPermiteAlterarSituacaoOuSenhaDeUsuarioDaOutraEmpresa() throws Exception {
         String senhaAnterior = usuarioB.getSenha();
         for (String sufixo : new String[]{"/situacao", "/senha"}) {
-            Map<String, Object> dados = sufixo.equals("/situacao") ? Map.of("ativo", false) : Map.of("senha", "novaSenha456");
+            Map<String, Object> dados = sufixo.equals("/situacao") ? Map.of("ativo", false) : Map.of("senha", "novaSenha456Segura");
             mvc.perform(patch("/usuarios/" + usuarioB.getId() + sufixo).header(HttpHeaders.AUTHORIZATION, authorization)
                             .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(dados)))
                     .andExpect(status().isNotFound());
@@ -272,7 +272,7 @@ class UsuarioIsolamentoTest {
         UsuarioEntity dados = new UsuarioEntity();
         dados.setNomeUsuario("Usuário alterado");
         dados.setCpf(usuarioB.getCpf());
-        dados.setSenha("novaSenha123");
+        dados.setSenha("novaSenha123Segura");
 
         if (atualizar) {
             assertThatThrownBy(() -> usuarioService.atualizar(usuarioA.getId(), dados, empresaA.getId()))
@@ -289,7 +289,7 @@ class UsuarioIsolamentoTest {
 
     private Map<String, Object> dados() {
         return new HashMap<>(Map.of("nomeUsuario", "Usuário alterado", "cpf", "11144477735",
-                "email", "novo@novexa.com", "senha", "novaSenha123", "perfil", "USUARIO"));
+                "email", "novo@novexa.com", "senha", "novaSenha123Segura", "perfil", "USUARIO"));
     }
     @ParameterizedTest @ValueSource(strings = {"usuario", "empresa", "perfil", "vinculo", "excluido"})
     void jwtAnteriorNaoOperaAposMudancaDeAcesso(String caso) throws Exception {

@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.*;
 
 /** HTTP real, Flyway/Hibernate validate e banco exclusivamente loopback descartável. */
 @TestPropertySource(properties="spring.jpa.properties.hibernate.session_factory.statement_inspector=br.com.novexa.erp.controller.ContaPagarMultiorigemPostgresTest$Sql")
+@org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="novexa.test.encargos.jdbc-url", matches="jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/postgres")
 class ContaPagarParcialPostgresTest extends ContaPagarEncargosPostgresTest {
     long segunda;
     @BeforeEach void segundaOrigem() {
@@ -175,7 +176,7 @@ class ContaPagarParcialPostgresTest extends ContaPagarEncargosPostgresTest {
         }
         jdbc.execute("update "+schema+".contas_pagar c set movimentacao_financeira_id=s.movimentacao_financeira_id,pagamento_atual_id=s.pagamento_atual_id from "+SCHEMA+".contas_pagar s where s.id=c.id");
         for(var t:colunas.entrySet())antes.put(t.getKey(),jdbc.queryForObject("select md5(coalesce(string_agg(row_to_json(t)::text,',' order by id),'')) from (select "+t.getValue()+" from "+schema+"."+t.getKey()+") t",String.class));
-        var flyway=org.flywaydb.core.Flyway.configure().dataSource(URL+"?currentSchema="+schema,"postgres","").schemas(schema).defaultSchema(schema).cleanDisabled(true).load();
+        var flyway=org.flywaydb.core.Flyway.configure().dataSource(URL+"?currentSchema="+schema,"postgres","").schemas(schema).defaultSchema(schema).cleanDisabled(true).target("63").load();
         assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1);flyway.validate();
         assertThat(flyway.info().current().getVersion().toString()).isEqualTo("63");
         for(var t:colunas.entrySet())assertThat(jdbc.queryForObject("select md5(coalesce(string_agg(row_to_json(t)::text,',' order by id),'')) from (select "+t.getValue()+" from "+schema+"."+t.getKey()+") t",String.class)).isEqualTo(antes.get(t.getKey()));

@@ -27,6 +27,8 @@ public class ProdutoService {
     @org.springframework.beans.factory.annotation.Autowired private ComposicaoProdutoService composicoes;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private PublicacaoProdutoLojaService publicacoesLoja;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private CatalogoPublicoLojaService catalogoPublicoLojaService;
 
     private static final BigDecimal ZERO = BigDecimal.ZERO;
     private static final long TAMANHO_MAXIMO_IMAGEM = 2L * 1024 * 1024;
@@ -554,10 +556,12 @@ public class ProdutoService {
                     new org.springframework.transaction.support.TransactionSynchronization() {
                         @Override
                         public void afterCommit() {
+                            invalidarCatalogoPublico(empresaId);
                             agendarLimpeza(caminhoAntigo, empresaId, produtoId);
                         }
                     });
         } else {
+            invalidarCatalogoPublico(empresaId);
             agendarLimpeza(caminhoAntigo, empresaId, produtoId);
         }
     }
@@ -565,6 +569,7 @@ public class ProdutoService {
     private void limparImagensAposTransacao(String caminhoNovo, String caminhoAntigo,
                                             Long empresaId, Long produtoId) {
         if (!org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            invalidarCatalogoPublico(empresaId);
             agendarLimpeza(caminhoAntigo, empresaId, produtoId);
             return;
         }
@@ -572,6 +577,7 @@ public class ProdutoService {
                 new org.springframework.transaction.support.TransactionSynchronization() {
                     @Override
                     public void afterCommit() {
+                        invalidarCatalogoPublico(empresaId);
                         agendarLimpeza(caminhoAntigo, empresaId, produtoId);
                     }
 
@@ -591,5 +597,9 @@ public class ProdutoService {
                     .error("Falha ao registrar limpeza de imagem de produto (empresa={}, produto={})",
                             empresaId, produtoId);
         }
+    }
+
+    private void invalidarCatalogoPublico(Long empresaId) {
+        if (catalogoPublicoLojaService != null) catalogoPublicoLojaService.invalidarEmpresa(empresaId);
     }
 }

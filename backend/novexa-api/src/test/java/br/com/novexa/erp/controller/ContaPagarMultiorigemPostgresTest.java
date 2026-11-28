@@ -12,6 +12,7 @@ import static org.assertj.core.api.Assertions.*;
 /** Mesma proteção loopback/fixture descartável e regressões V61 herdadas. */
 @TestPropertySource(properties="spring.jpa.properties.hibernate.session_factory.statement_inspector=br.com.novexa.erp.controller.ContaPagarMultiorigemPostgresTest$Sql")
 @org.springframework.context.annotation.Import(ContaPagarMultiorigemPostgresTest.FalhaRespostaConfig.class)
+@org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="novexa.test.encargos.jdbc-url", matches="jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/postgres")
 class ContaPagarMultiorigemPostgresTest extends ContaPagarEncargosPostgresTest {
     @org.springframework.boot.test.context.TestConfiguration
     static class FalhaRespostaConfig {

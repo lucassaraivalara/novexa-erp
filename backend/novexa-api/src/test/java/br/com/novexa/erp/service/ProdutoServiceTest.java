@@ -42,11 +42,14 @@ class ProdutoServiceTest {
 
     @Mock private br.com.novexa.erp.repository.UsuarioRepository usuarios;
     @Mock private ProdutoImagemLimpezaService limpezaImagens;
+    @Mock private CatalogoPublicoLojaService catalogoPublicoLojaService;
     private ProdutoService produtoService;
 
     @BeforeEach
     void configurar() {
                 produtoService = new ProdutoService(produtoRepository, empresaService, arquivoStorageService, fornecedorRepository, org.mockito.Mockito.mock(br.com.novexa.erp.repository.CategoriaProdutoRepository.class), org.mockito.Mockito.mock(br.com.novexa.erp.repository.SubcategoriaProdutoRepository.class), org.mockito.Mockito.mock(br.com.novexa.erp.repository.MarcaRepository.class), org.mockito.Mockito.mock(br.com.novexa.erp.repository.ProdutoFornecedorRepository.class), usuarios, org.mockito.Mockito.mock(br.com.novexa.erp.repository.ProdutoAuditoriaRepository.class), limpezaImagens);
+        org.springframework.test.util.ReflectionTestUtils.setField(produtoService,
+                "catalogoPublicoLojaService", catalogoPublicoLojaService);
     }
 
     @Test
@@ -171,6 +174,7 @@ class ProdutoServiceTest {
         assertThat(salvo.getImagemPath()).isEqualTo(caminho);
         assertThat(produtoService.buscarPorId(1L, 2L).getImagemPath()).isEqualTo(salvo.getImagemPath());
         verify(arquivoStorageService).salvarImagemProduto(2L, 1L, arquivo);
+        verify(catalogoPublicoLojaService).invalidarEmpresa(2L);
     }
 
     @Test
@@ -218,18 +222,39 @@ class ProdutoServiceTest {
             produtoService.salvarImagem(1L, arquivo, usuario);
             var callbacks = org.springframework.transaction.support.TransactionSynchronizationManager
                     .getSynchronizations();
+            verify(catalogoPublicoLojaService, never()).invalidarEmpresa(2L);
             callbacks.forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
             callbacks.forEach(callback -> callback.afterCompletion(
                     org.springframework.transaction.support.TransactionSynchronization.STATUS_COMMITTED));
 
             verify(limpezaImagens).agendar(anterior, 2L, 1L);
             verify(limpezaImagens, never()).agendar(nova, 2L, 1L);
+            verify(catalogoPublicoLojaService).invalidarEmpresa(2L);
             assertThat(org.springframework.transaction.support.TransactionSynchronizationManager
                     .getSynchronizations()).hasSize(callbacks.size());
         } finally {
             if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive())
                 org.springframework.transaction.support.TransactionSynchronizationManager.clearSynchronization();
         }
+    }
+
+    @Test
+    void removerImagemInvalidaCatalogoEAgendaExclusaoDaReferenciaAntiga() {
+        ProdutoEntity produto = criarProduto();
+        produto.setId(1L);
+        produto.setEmpresa(criarEmpresa(2L));
+        String anterior = "empresas/2/produtos/1/00000000-0000-0000-0000-000000000008.webp";
+        produto.setImagemPath(anterior);
+        var usuario = new br.com.novexa.erp.security.UsuarioAutenticado(3L, "teste", 2L,
+                br.com.novexa.erp.entity.PerfilUsuario.ADMIN);
+        when(produtoRepository.findByIdAndEmpresaId(1L, 2L)).thenReturn(Optional.of(produto));
+        when(produtoRepository.save(produto)).thenReturn(produto);
+
+        ProdutoEntity removido = produtoService.removerImagem(1L, usuario);
+
+        assertThat(removido.getImagemPath()).isNull();
+        verify(catalogoPublicoLojaService).invalidarEmpresa(2L);
+        verify(limpezaImagens).agendar(anterior, 2L, 1L);
     }
 
     @Test

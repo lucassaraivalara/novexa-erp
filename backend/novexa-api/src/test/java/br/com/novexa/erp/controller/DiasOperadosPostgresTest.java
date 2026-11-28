@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /** Reutiliza fixture/segurança e as 18 regressões comerciais existentes, no PostgreSQL opt-in. */
+@org.junit.jupiter.api.condition.EnabledIfSystemProperty(named = "novexa.test.analise.jdbc-url", matches = "jdbc:postgresql://(?:localhost|127\\.0\\.0\\.1):.*")
 class DiasOperadosPostgresTest extends AnaliseVendasPostgresTest {
     void sessao(String abertura, String fechamento, EmpresaEntity e, UsuarioEntity u) {
         var caixa = new CaixaEntity(); caixa.setEmpresa(e); caixa.setDescricao("Sintético " + UUID.randomUUID());
