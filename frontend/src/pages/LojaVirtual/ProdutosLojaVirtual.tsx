@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link as RouterLink } from "react-router-dom";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import ImageNotSupportedOutlinedIcon from "@mui/icons-material/ImageNotSupportedOutlined";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
@@ -184,7 +185,7 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
         { campo: "precoVenda", cabecalho: "Preço", render: (_, produto) => <Typography variant="body2" sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>{produto.precoVenda == null ? "Não informado" : produto.precoVenda.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</Typography> },
         { campo: "disponibilidade", cabecalho: "Disponibilidade", render: (_, produto) => estoque(produto) },
         { campo: "publicado", cabecalho: "Publicação", render: (_, produto) => estado(produto) },
-        { campo: "acao", cabecalho: "Ação", alinhar: "right", render: (_, produto) => <Stack sx={{ alignItems: "flex-end" }}>{acao(produto)}{produto.motivo && <Button size="small" href="/produtos">Abrir cadastro de produtos</Button>}</Stack> },
+        { campo: "acao", cabecalho: "Ação", alinhar: "right", render: (_, produto) => <Stack sx={{ alignItems: "flex-end" }}>{acao(produto)}{produto.motivo && <Button component={RouterLink} to="/produtos" size="small">Abrir cadastro de produtos</Button>}</Stack> },
     ];
     const aprovados = retorno?.itens.filter(item => item.sucesso).length ?? 0;
     const rejeitados = (retorno?.itens.length ?? 0) - aprovados;
@@ -268,7 +269,7 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
                         <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start", justifyContent: "space-between", mt: 1 }}>
                             {estado(produto)}{acao(produto)}
                         </Stack>
-                        {produto.motivo && <Button size="small" href="/produtos">Abrir cadastro de produtos</Button>}
+                        {produto.motivo && <Button component={RouterLink} to="/produtos" size="small">Abrir cadastro de produtos</Button>}
                     </Paper>)}</Stack>}
                 <TablePagination component="div" count={dados?.totalItems ?? 0} page={filtros.page} rowsPerPage={filtros.size}
                     rowsPerPageOptions={[10, 25, 50]} labelRowsPerPage="Por página" sx={{ "& .MuiTablePagination-toolbar": { flexWrap: "wrap", px: 0 } }}

@@ -309,6 +309,8 @@ async function gestaoProdutos(t, { itens = [produtoLoja(10, "Produto inteiro", n
         const request = route.request(), url = new URL(request.url());
         if (url.pathname === "/lojas-virtuais") return route.fulfill({ json: {
             items: [loja(1, "Loja Central"), loja(2, "Loja Praia")], page: 0, size: 25, totalItems: 2, totalPages: 1 } });
+        if (url.pathname === "/produtos") return route.fulfill({ json: {
+            items: [], page: 0, size: 25, totalItems: 0, totalPages: 0 } });
         const lojaMatch = url.pathname.match(/^\/lojas-virtuais\/(\d+)\/produtos/);
         if (!lojaMatch) return route.fulfill({ json: {} });
         const lojaId = Number(lojaMatch[1]);
@@ -340,6 +342,41 @@ async function gestaoProdutos(t, { itens = [produtoLoja(10, "Produto inteiro", n
     await expect(page.getByRole("heading", { name: "Produtos da Loja Central" })).toBeVisible();
     return { page, chamadas };
 }
+
+test("atalho do cadastro usa navegação React e mantém a sessão", async t => {
+    const { page } = await gestaoProdutos(t, { itens: [produtoLoja(10, "Produto pendente", "PRECO_INVALIDO")] });
+    let navegacoesDeDocumento = 0;
+    const errosPagina = [];
+    page.on("pageerror", erro => errosPagina.push(erro.message));
+    page.on("request", request => {
+        if (request.isNavigationRequest()) navegacoesDeDocumento++;
+    });
+
+    const atalho = page.getByRole("link", { name: "Abrir cadastro de produtos" });
+    await expect(atalho).toHaveAttribute("href", "/produtos");
+    await atalho.click();
+
+    await page.waitForURL(`${base}/produtos`);
+    await expect(page.getByRole("main").getByRole("heading", { name: "Produtos" })).toBeVisible();
+    assert.equal(navegacoesDeDocumento, 0);
+    assert.ok(await page.evaluate(() => localStorage.getItem("novexa-auth")));
+    assert.deepEqual(errosPagina, []);
+});
+
+test("cadastro de produtos abre por acesso direto e atualização com autenticação", async t => {
+    const page = await pageFor(t);
+    await page.route("http://localhost:8080/**", route => route.fulfill({
+        status: 503, json: { message: "API sintética indisponível" },
+    }));
+
+    for (let tentativa = 0; tentativa < 2; tentativa++) {
+        await page.goto(`${base}/produtos`);
+        await expect(page.getByRole("main").getByRole("heading", { name: "Produtos" })).toBeVisible();
+        assert.equal(new URL(page.url()).pathname, "/produtos");
+        assert.ok(await page.evaluate(() => localStorage.getItem("novexa-auth")));
+        if (tentativa === 0) await page.reload();
+    }
+});
 
 test("publicação: operações individuais usam a loja selecionada e permitem produto esgotado", async t => {
     const item = { ...produtoLoja(10, "Produto inteiro", null, true), categoriaId: 4, categoriaNome: "Bebidas" };
