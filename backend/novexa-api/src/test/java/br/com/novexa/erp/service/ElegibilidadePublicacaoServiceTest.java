@@ -1,6 +1,8 @@
 package br.com.novexa.erp.service;
 
 import br.com.novexa.erp.entity.ProdutoEntity;
+import br.com.novexa.erp.entity.CategoriaProdutoEntity;
+import br.com.novexa.erp.entity.EmpresaEntity;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -74,6 +76,27 @@ class ElegibilidadePublicacaoServiceTest {
                 }
             }
         }
+    }
+
+    @Test
+    void bloqueiaProdutosRestritosEPermiteAcessoriosMesmoEmCategoriaFumigena() {
+        var empresa = new EmpresaEntity();
+        var categoriaFumigenos = new CategoriaProdutoEntity(empresa, "Fumígenos", true);
+
+        var tabaco = produto("UN");
+        tabaco.setNome("Tabaco Hakkah 20g");
+        tabaco.setCategoria(categoriaFumigenos);
+        assertThat(elegibilidade.avaliar(tabaco).motivo())
+                .isEqualTo(ElegibilidadePublicacaoService.Motivo.PRODUTO_RESTRITO);
+
+        var acessorio = produto("UN");
+        acessorio.setNome("Piteira de metal");
+        acessorio.setCategoria(categoriaFumigenos);
+        assertThat(elegibilidade.avaliar(acessorio).elegivel()).isTrue();
+
+        var portaTabaco = produto("UN");
+        portaTabaco.setNome("Porta tabaco");
+        assertThat(elegibilidade.avaliar(portaTabaco).elegivel()).isTrue();
     }
 
     @Test

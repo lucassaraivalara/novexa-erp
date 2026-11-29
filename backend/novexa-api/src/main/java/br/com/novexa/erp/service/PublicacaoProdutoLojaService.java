@@ -26,16 +26,18 @@ public class PublicacaoProdutoLojaService {
     private final ProdutoAuditoriaRepository auditoria;
     private final ElegibilidadePublicacaoService elegibilidade;
     private final DisponibilidadeLojaVirtualService disponibilidade;
+    private final CatalogoPublicoLojaService catalogoPublico;
     private final EntityManager em;
     private final ArquivoStorageService arquivoStorage;
 
     public PublicacaoProdutoLojaService(LojaVirtualRepository lojas, ProdutoRepository produtos,
             PublicacaoProdutoLojaRepository publicacoes, ProdutoAuditoriaRepository auditoria,
             ElegibilidadePublicacaoService elegibilidade,
-            DisponibilidadeLojaVirtualService disponibilidade, EntityManager em,
+            DisponibilidadeLojaVirtualService disponibilidade, CatalogoPublicoLojaService catalogoPublico,
+            EntityManager em,
             ArquivoStorageService arquivoStorage) {
         this.lojas=lojas; this.produtos=produtos; this.publicacoes=publicacoes; this.auditoria=auditoria;
-        this.elegibilidade=elegibilidade; this.disponibilidade=disponibilidade; this.em=em;
+        this.elegibilidade=elegibilidade; this.disponibilidade=disponibilidade; this.catalogoPublico=catalogoPublico; this.em=em;
         this.arquivoStorage=arquivoStorage;
     }
 
@@ -104,6 +106,7 @@ public class PublicacaoProdutoLojaService {
         if (alterado) {
             vinculo.setPublicado(publicar);
             registrar(vinculo, existente == null ? "SEM_VINCULO" : String.valueOf(anterior), publicar, usuarioId);
+            catalogoPublico.invalidarEmpresaAposCommit(loja.getEmpresa().getId());
         }
         return new PublicacaoProdutoLojaResultadoDTO(produto.getId(), true, publicar, alterado, null);
     }
@@ -116,6 +119,7 @@ public class PublicacaoProdutoLojaService {
             if (vinculo.isPublicado()) {
                 vinculo.setPublicado(false);
                 registrar(vinculo, "true", false, usuarioId);
+                catalogoPublico.invalidarEmpresaAposCommit(produto.getEmpresa().getId());
             }
         }
     }

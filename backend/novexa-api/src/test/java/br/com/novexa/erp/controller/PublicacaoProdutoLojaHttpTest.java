@@ -232,6 +232,22 @@ class PublicacaoProdutoLojaHttpTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test void bloqueiaProdutoRestritoMasMantemPublicacaoDeAcessorioPermitido() throws Exception {
+        produto.setCategoria(categorias.saveAndFlush(new CategoriaProdutoEntity(empresa, "Fumígenos", true)));
+        produto.setNome("Tabaco Hakkah 20g");
+        produtos.saveAndFlush(produto);
+
+        alterar(loja, produto, true).andExpect(jsonPath("$.sucesso").value(false))
+                .andExpect(jsonPath("$.motivo").value("PRODUTO_RESTRITO"));
+        assertThat(publicacoes.findByEmpresa_IdAndLoja_IdAndProduto_Id(empresa.getId(), loja.getId(), produto.getId()))
+                .isEmpty();
+
+        produto.setNome("Piteira de metal");
+        produtos.saveAndFlush(produto);
+        alterar(loja, produto, true).andExpect(jsonPath("$.sucesso").value(true))
+                .andExpect(jsonPath("$.publicado").value(true));
+    }
+
     private void vincularPublicado(LojaVirtualEntity lojaDestino, ProdutoEntity produtoDestino) {
         var vinculo = new PublicacaoProdutoLojaEntity();
         vinculo.setEmpresa(empresa); vinculo.setLoja(lojaDestino); vinculo.setProduto(produtoDestino); vinculo.setPublicado(true);

@@ -3,6 +3,7 @@ package br.com.novexa.erp.service;
 import br.com.novexa.erp.controller.CatalogoPublicoLojaController;
 import br.com.novexa.erp.controller.ProdutoImagemController;
 import br.com.novexa.erp.entity.EmpresaEntity;
+import br.com.novexa.erp.entity.CategoriaProdutoEntity;
 import br.com.novexa.erp.entity.LojaVirtualEntity;
 import br.com.novexa.erp.entity.ProdutoEntity;
 import br.com.novexa.erp.entity.PublicacaoProdutoLojaEntity;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.net.URI;
@@ -115,6 +117,85 @@ class CatalogoPublicoLojaServiceTest {
         assertThat(new String(resposta.corpo(), java.nio.charset.StandardCharsets.UTF_8))
                 .isEqualTo("{\"produtos\":[]}");
         verifyNoInteractions(disponibilidade, imagens);
+    }
+
+    @Test void catalogoNaoExpoeProdutoRestritoMesmoComPublicacaoAtiva() {
+        var empresa = new EmpresaEntity();
+        empresa.setId(21L);
+        var loja = new LojaVirtualEntity();
+        loja.setEmpresa(empresa);
+        var produto = new ProdutoEntity();
+        produto.setId(42L);
+        produto.setEmpresa(empresa);
+        produto.setNome("Tabaco Hakkah 20g");
+        produto.setCategoria(new CategoriaProdutoEntity(empresa, "Fumígenos", true));
+        produto.setAtivo(true);
+        produto.setPrecoVenda(BigDecimal.TEN);
+        var vinculo = new PublicacaoProdutoLojaEntity();
+        vinculo.setEmpresa(empresa);
+        vinculo.setLoja(loja);
+        vinculo.setProduto(produto);
+        vinculo.setPublicado(true);
+        var publicId = UUID.randomUUID();
+        when(lojas.findByPublicIdAndAtivoTrue(publicId)).thenReturn(Optional.of(loja));
+        when(publicacoes.listarCatalogoPublicado(21L, null)).thenReturn(List.of(vinculo));
+        var service = new CatalogoPublicoLojaService(lojas, publicacoes,
+                new DisponibilidadeLojaVirtualService(new ElegibilidadePublicacaoService()), imagens,
+                new ObjectMapper(), Clock.systemUTC());
+
+        var resposta = service.consultar(publicId);
+
+        assertThat(new String(resposta.corpo(), java.nio.charset.StandardCharsets.UTF_8))
+                .isEqualTo("{\"produtos\":[]}");
+        assertThat(vinculo.getProductRefExpostoEm()).isNull();
+        verifyNoInteractions(imagens);
+    }
+
+    @Test void invalidaCatalogosDaEmpresaSomenteAposCommitDaPublicacao() {
+        var clock = new Relogio(Instant.parse("2026-01-01T00:00:00Z"));
+        var empresa = new EmpresaEntity();
+        empresa.setId(21L);
+        var loja = new LojaVirtualEntity();
+        loja.setEmpresa(empresa);
+        var produto = new ProdutoEntity();
+        produto.setId(42L);
+        produto.setEmpresa(empresa);
+        produto.setNome("Produto permitido");
+        produto.setAtivo(true);
+        produto.setPrecoVenda(BigDecimal.TEN);
+        var publicacao = new PublicacaoProdutoLojaEntity();
+        publicacao.setEmpresa(empresa);
+        publicacao.setLoja(loja);
+        publicacao.setProduto(produto);
+        publicacao.setPublicado(true);
+        var publicId = UUID.randomUUID();
+        when(lojas.findByPublicIdAndAtivoTrue(publicId)).thenReturn(Optional.of(loja));
+        when(publicacoes.listarCatalogoPublicado(21L, null)).thenReturn(List.of());
+        when(disponibilidade.avaliar(produto)).thenReturn(new DisponibilidadeLojaVirtualService.Resultado(
+                new ElegibilidadePublicacaoService.Resultado(null), DisponibilidadeLojaVirtualService.Estado.UNCONTROLLED,
+                null, null));
+        var service = new CatalogoPublicoLojaService(lojas, publicacoes, disponibilidade, imagens,
+                new ObjectMapper(), clock);
+
+        var anterior = service.consultar(publicId);
+        when(publicacoes.listarCatalogoPublicado(21L, null)).thenReturn(List.of(publicacao));
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            service.invalidarEmpresaAposCommit(empresa.getId());
+            assertThat(service.consultar(publicId).etag()).isEqualTo(anterior.etag());
+            TransactionSynchronizationManager.getSynchronizations()
+                    .forEach(sincronizacao -> sincronizacao.afterCommit());
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+
+        var atualizado = service.consultar(publicId);
+
+        assertThat(new String(anterior.corpo(), java.nio.charset.StandardCharsets.UTF_8))
+                .isEqualTo("{\"produtos\":[]}");
+        assertThat(new String(atualizado.corpo(), java.nio.charset.StandardCharsets.UTF_8))
+                .contains("Produto permitido");
+        assertThat(atualizado.etag()).isNotEqualTo(anterior.etag());
     }
 
     @Test void contratoPublicoUsaUrlHmacEInvalidaEtagAoTrocarOuRemoverImagem() throws Exception {

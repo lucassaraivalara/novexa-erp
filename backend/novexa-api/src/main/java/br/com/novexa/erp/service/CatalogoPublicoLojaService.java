@@ -11,6 +11,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.security.MessageDigest;
@@ -73,6 +75,20 @@ public class CatalogoPublicoLojaService {
     public void invalidarEmpresa(Long empresaId) {
         if (empresaId == null) return;
         cache.entrySet().removeIf(item -> Objects.equals(item.getValue().empresaId(), empresaId));
+    }
+
+    public void invalidarEmpresaAposCommit(Long empresaId) {
+        if (empresaId == null) return;
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            invalidarEmpresa(empresaId);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                invalidarEmpresa(empresaId);
+            }
+        });
     }
 
     private Entrada carregar(UUID publicId, Instant agora) {

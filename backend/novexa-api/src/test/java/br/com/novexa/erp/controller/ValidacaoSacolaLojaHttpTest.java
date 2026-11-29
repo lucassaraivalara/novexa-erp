@@ -1,11 +1,13 @@
 package br.com.novexa.erp.controller;
 
 import br.com.novexa.erp.entity.EmpresaEntity;
+import br.com.novexa.erp.entity.CategoriaProdutoEntity;
 import br.com.novexa.erp.entity.LojaVirtualEntity;
 import br.com.novexa.erp.entity.ProdutoEntity;
 import br.com.novexa.erp.entity.PublicacaoProdutoLojaEntity;
 import br.com.novexa.erp.entity.RegimeTributario;
 import br.com.novexa.erp.repository.EmpresaRepository;
+import br.com.novexa.erp.repository.CategoriaProdutoRepository;
 import br.com.novexa.erp.repository.LojaVirtualRepository;
 import br.com.novexa.erp.repository.ProdutoRepository;
 import br.com.novexa.erp.repository.PublicacaoProdutoLojaRepository;
@@ -44,6 +46,7 @@ class ValidacaoSacolaLojaHttpTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired EmpresaRepository empresas;
+    @Autowired CategoriaProdutoRepository categorias;
     @Autowired LojaVirtualRepository lojas;
     @Autowired ProdutoRepository produtos;
     @Autowired PublicacaoProdutoLojaRepository publicacoes;
@@ -223,6 +226,27 @@ class ValidacaoSacolaLojaHttpTest {
                         .content(pedido(publicacao.getProductRef(), 1, "10.00")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.podeProsseguir").value(false))
                 .andExpect(jsonPath("$.itens[0].divergencias[0]").value("PRODUTO_INATIVO"));
+    }
+
+    @Test
+    void bloqueiaProdutoRestritoNaSacolaMasAceitaAcessorioPermitido() throws Exception {
+        produto.setCategoria(categorias.saveAndFlush(new CategoriaProdutoEntity(empresa, "Fumígenos", true)));
+        produto.setNome("Tabaco Hakkah 20g");
+        produtos.saveAndFlush(produto);
+
+        mvc.perform(post(caminho(loja)).contentType(MediaType.APPLICATION_JSON)
+                        .content(pedido(publicacao.getProductRef(), 1, "10.00")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.podeProsseguir").value(false))
+                .andExpect(jsonPath("$.itens[0].valido").value(false))
+                .andExpect(jsonPath("$.itens[0].divergencias[0]").value("PRODUTO_RESTRITO"));
+
+        produto.setNome("Piteira de metal");
+        produtos.saveAndFlush(produto);
+        mvc.perform(post(caminho(loja)).contentType(MediaType.APPLICATION_JSON)
+                        .content(pedido(publicacao.getProductRef(), 1, "10.00")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.podeProsseguir").value(true));
     }
 
     @Test
