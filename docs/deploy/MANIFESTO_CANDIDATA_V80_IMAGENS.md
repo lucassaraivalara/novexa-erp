@@ -1,6 +1,6 @@
 # Manifesto da candidata V80 — imagens de produtos
 
-Qualificação de 28/11/2026: **GO para solicitar autorização de deploy.** Publicação ainda não executada. Backup atualizado será feito imediatamente antes de V80 na janela autorizada.
+Qualificação de 28/11/2026: candidata pronta, mas **NO-GO produtivo nesta tentativa** porque o backup não passou todos os gates do procedimento. V79 foi restaurada e está operacional. V80 não foi migrada e nenhum artefato novo foi publicado.
 
 ## Composição e artefatos
 
@@ -71,3 +71,14 @@ SPRING_FLYWAY_TARGET=80
 Roteiro único: [PROCEDIMENTO_PUBLICACAO_V80.md](PROCEDIMENTO_PUBLICACAO_V80.md). Inclui preflight V79, backup recuperável na janela, backend antes do frontend, V80 via Flyway, smoke sintético e publicação coordenada Site-Loja. Após novas referências OCI, não voltar automaticamente ao backend V79; recuperação mantém código compatível com V80. Preservar objetos e referências Supabase.
 
 **Pendências:** autorização explícita para deploy; backup/preflight e smoke durante a publicação; publicação coordenada Site-Loja 110355f. Nenhuma pendência conhecida de desenvolvimento ou IAM. Sem push, merge, deploy ou migration produtiva.
+
+## Resultado da janela autorizada (29/11/2026)
+
+- Manutenção ativada e comprovada: Nginx respondeu HTTP 503 na URL pública e em loopback; API V79 foi parada para suspender schedulers enquanto o dump era criado.
+- Backup produzido pelo `/usr/local/sbin/novexa-postgres-backup`: `novexa-postgres-20261129T004121Z-84462d6e.dump`, 1.714.568 bytes, SHA-256 `170e4f677990a851872cd556bbf763ccc857664ebff923be6e1df8c8cc5ed892`. O comando registrou OK e `pg_restore --list` passou.
+- O restore integral em PostgreSQL 17.6 genérico descartável não concluiu porque esse runtime não possui a extensão Supabase `supabase_vault`. Isso demonstra incompatibilidade do ambiente de restauração usado, não corrupção do archive; ainda falta validar a restauração em imagem compatível Supabase antes de classificar o backup como recuperável.
+- A saída sanitizada do procedimento registrou `removidos=1`, indicando que a rotina fez retenção/pruning de um item. O procedimento V80 proíbe remoção de backups anteriores e a identidade do item removido não foi capturada no preflight. Não houve exclusão manual por esta tarefa. O efeito de retenção deve ser reconciliado antes de nova janela; não se deve repetir a rotina de backup sem uma execução comprovadamente sem pruning.
+- Como o gate de backup não foi satisfeito, V80, publicação backend/frontend e smoke de produto foram interrompidos. Nenhum dado de produto foi escrito.
+- Recuperação concluída: container V79 original reiniciado com o mesmo image ID, health healthy, zero reinícios; configuração Nginx original restaurada, endpoint HTTPS `UP`; containers e banco descartáveis de validação removidos. Operação normal restabelecida.
+
+**Resultado produtivo desta tentativa: NO-GO.** A candidata técnica e IAM estão aprovados. Bloqueios para nova autorização operacional: comprovar restore do backup em ambiente Supabase PostgreSQL 17.6 compatível e resolver a política de retenção que reportou `removidos=1`, preservando os backups anteriores requeridos. Nenhuma migration produtiva ou publicação ocorreu.
