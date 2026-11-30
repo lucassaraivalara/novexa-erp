@@ -15,6 +15,15 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -36,6 +45,56 @@ class ProdutoImagemProcessadorTest {
         byte[] resultado = processador.prepararWebpParaArmazenamento(arquivo);
 
         assertThat(resultado).isEqualTo(webpOriginal);
+    }
+
+    @Test
+    void rejeitaWebpFastPathComChunkInvalidoCorrompidoOuDimensoesExcessivas() {
+        // 1. RIFF...WEBP com chunk fourCC inválido ("FAKE")
+        ByteBuffer chunkInvalido = ByteBuffer.allocate(32).order(ByteOrder.LITTLE_ENDIAN);
+        chunkInvalido.put("RIFF".getBytes(StandardCharsets.US_ASCII));
+        chunkInvalido.putInt(24);
+        chunkInvalido.put("WEBP".getBytes(StandardCharsets.US_ASCII));
+        chunkInvalido.put("FAKE".getBytes(StandardCharsets.US_ASCII));
+        chunkInvalido.putInt(12);
+        chunkInvalido.put(new byte[12]);
+        var arquivoChunkInvalido = new MockMultipartFile("arquivo", "fake.webp", "image/webp", chunkInvalido.array());
+        assertThatThrownBy(() -> processador.prepararWebpParaArmazenamento(arquivoChunkInvalido))
+                .isInstanceOf(ProdutoInvalidoException.class)
+                .hasMessage("O conteúdo do arquivo não corresponde a uma imagem WebP.");
+
+        // 2. RIFF...WEBP com VP8X declarando 10000 x 10000 pixels (> 8192 px e > 25 MP)
+        ByteBuffer webpGigante = ByteBuffer.allocate(30).order(ByteOrder.LITTLE_ENDIAN);
+        webpGigante.put("RIFF".getBytes(StandardCharsets.US_ASCII));
+        webpGigante.putInt(22);
+        webpGigante.put("WEBP".getBytes(StandardCharsets.US_ASCII));
+        webpGigante.put("VP8X".getBytes(StandardCharsets.US_ASCII));
+        webpGigante.putInt(10);
+        webpGigante.putInt(0); // flags + reserved
+        int wMinus1 = 10000 - 1;
+        int hMinus1 = 10000 - 1;
+        webpGigante.put((byte) (wMinus1 & 0xFF))
+                .put((byte) ((wMinus1 >> 8) & 0xFF))
+                .put((byte) ((wMinus1 >> 16) & 0xFF));
+        webpGigante.put((byte) (hMinus1 & 0xFF))
+                .put((byte) ((hMinus1 >> 8) & 0xFF))
+                .put((byte) ((hMinus1 >> 16) & 0xFF));
+        var arquivoGigante = new MockMultipartFile("arquivo", "gigante.webp", "image/webp", webpGigante.array());
+        assertThatThrownBy(() -> processador.prepararWebpParaArmazenamento(arquivoGigante))
+                .isInstanceOf(ProdutoInvalidoException.class)
+                .hasMessageContaining("dimensões");
+
+        // 3. RIFF...WEBP com VP8 sem assinatura de keyframe 0x9D 0x01 0x2A
+        ByteBuffer vp8Corrompido = ByteBuffer.allocate(32).order(ByteOrder.LITTLE_ENDIAN);
+        vp8Corrompido.put("RIFF".getBytes(StandardCharsets.US_ASCII));
+        vp8Corrompido.putInt(24);
+        vp8Corrompido.put("WEBP".getBytes(StandardCharsets.US_ASCII));
+        vp8Corrompido.put("VP8 ".getBytes(StandardCharsets.US_ASCII));
+        vp8Corrompido.putInt(12);
+        vp8Corrompido.put(new byte[12]); // zeros (sem 9D 01 2A)
+        var arquivoVp8Corrompido = new MockMultipartFile("arquivo", "corrompido.webp", "image/webp", vp8Corrompido.array());
+        assertThatThrownBy(() -> processador.prepararWebpParaArmazenamento(arquivoVp8Corrompido))
+                .isInstanceOf(ProdutoInvalidoException.class)
+                .hasMessage("O conteúdo do arquivo não corresponde a uma imagem WebP.");
     }
 
     @Test
@@ -113,9 +172,7 @@ class ProdutoImagemProcessadorTest {
     }
 
     @Test
-    void aceitaJpegOuPngAcimaDe2MbDesdeQueWebpFinalFiqueAbaixoDe2Mb() throws Exception {
-        // Cria um PNG sintético com ruído determinístico que passa de 2 MB no formato original,
-        // mas que após redimensionamento/compressão WebP fica bem abaixo de 2 MB.
+    void aceitaJpegOuPngAcimaDe2MbEAte10MbDesdeQueWebpFinalFiqueAbaixoDe2Mb() throws Exception {
         BufferedImage img = new BufferedImage(1400, 1400, BufferedImage.TYPE_INT_RGB);
         int seed = 1337;
         for (int y = 0; y < 1400; y++) {
@@ -128,17 +185,56 @@ class ProdutoImagemProcessadorTest {
         ImageIO.write(img, "png", out);
         byte[] pngAcimaDe2Mb = out.toByteArray();
         assertThat(pngAcimaDe2Mb.length).isGreaterThan(2 * 1024 * 1024);
+        assertThat(pngAcimaDe2Mb.length).isLessThanOrEqualTo(ProdutoImagemProcessador.LIMITE_ENTRADA_BYTES);
 
         var arquivo = new MockMultipartFile("arquivo", "grande.png", "image/png", pngAcimaDe2Mb);
         byte[] webp = processador.prepararWebpParaArmazenamento(arquivo);
 
         assertThat(processador.detectarFormatoPorAssinatura(webp)).isEqualTo(ProdutoImagemProcessador.FormatoImagem.WEBP);
         assertThat(webp.length).isLessThanOrEqualTo(ProdutoImagemProcessador.LIMITE_ARMAZENAMENTO_WEBP_BYTES);
+
+        // Acima de 10 MB brutos deve lançar MaxUploadSizeExceededException antes de decodificar:
+        var acimaDe10Mb = new MockMultipartFile("arquivo", "excesso.jpg", "image/jpeg",
+                new byte[ProdutoImagemProcessador.LIMITE_ENTRADA_BYTES + 1]);
+        assertThatThrownBy(() -> processador.prepararWebpParaArmazenamento(acimaDe10Mb))
+                .isInstanceOf(MaxUploadSizeExceededException.class);
+    }
+
+    @Test
+    void controlaConcorrenciaDeConversoesSimultaneasProtegendoHeapEEnfileirandoDentroDoTimeout() throws Exception {
+        byte[] jpegGrande = criarImagemBytes(2000, 1500, BufferedImage.TYPE_INT_RGB, "jpg", new Color(50, 110, 170));
+        ProdutoImagemProcessador processadorConcorrente = new ProdutoImagemProcessador(2, 15_000L);
+        int totalUploadsSimultaneos = 6;
+        ExecutorService pool = Executors.newFixedThreadPool(totalUploadsSimultaneos);
+        CountDownLatch largada = new CountDownLatch(1);
+        try {
+            List<Callable<byte[]>> tarefas = new ArrayList<>();
+            for (int i = 0; i < totalUploadsSimultaneos; i++) {
+                final int idx = i;
+                tarefas.add(() -> {
+                    largada.await(5, TimeUnit.SECONDS);
+                    var arquivo = new MockMultipartFile("arquivo", "lote-" + idx + ".jpg", "image/jpeg", jpegGrande);
+                    return processadorConcorrente.prepararWebpParaArmazenamento(arquivo);
+                });
+            }
+            List<Future<byte[]>> futuros = new ArrayList<>();
+            for (Callable<byte[]> tarefa : tarefas) {
+                futuros.add(pool.submit(tarefa));
+            }
+            largada.countDown();
+            for (Future<byte[]> futuro : futuros) {
+                byte[] webp = futuro.get(15, TimeUnit.SECONDS);
+                assertThat(processadorConcorrente.detectarFormatoPorAssinatura(webp))
+                        .isEqualTo(ProdutoImagemProcessador.FormatoImagem.WEBP);
+                assertThat(webp.length).isLessThanOrEqualTo(ProdutoImagemProcessador.LIMITE_ARMAZENAMENTO_WEBP_BYTES);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     @Test
     void rejeitaBombaDeDescompressaoPngPorCabecalhoSemAlocarPixelFlood() {
-        // Cabeçalho PNG forjado declarando 20000 x 20000 pixels (400 MP > 25 MP limite) com apenas algumas dezenas de bytes
         byte[] pngBomb = new byte[]{
                 (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
                 0x00, 0x00, 0x00, 0x0D, 'I', 'H', 'D', 'R',

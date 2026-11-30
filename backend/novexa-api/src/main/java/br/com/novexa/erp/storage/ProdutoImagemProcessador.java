@@ -1,6 +1,8 @@
 package br.com.novexa.erp.storage;
 
 import br.com.novexa.erp.exception.ProdutoInvalidoException;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
@@ -21,10 +23,19 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Iterator;
 import java.util.Set;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Valida, normaliza (orientação EXIF e redimensionamento proporcional) e converte imagens
  * JPG/JPEG, PNG e WebP para WebP seguro dentro do limite final de armazenamento (2 MB).
+ *
+ * <p>Protege a JVM e a VM contra esgotamento de heap/CPU:
+ * <ul>
+ *   <li>Valida assinaturas binárias reais (magic bytes) e cabeçalhos antes de decodificar pixels.</li>
+ *   <li>No fast-path WebP, verifica dimensões pelo ImageReader e a integridade do bitstream sem reencodar.</li>
+ *   <li>Limita a concorrência de conversões raster pesadas por semáforo com timeout determinístico.</li>
+ * </ul>
  */
 @Component
 public class ProdutoImagemProcessador {
@@ -34,6 +45,9 @@ public class ProdutoImagemProcessador {
     public static final int DIMENSAO_MAXIMA_ORIGEM_PX = 8192;
     public static final long PIXELS_MAXIMOS_ORIGEM = 25_000_000L;
     public static final int DIMENSAO_MAXIMA_SAIDA_PX = 1600;
+    public static final int CONCORRENCIA_PADRAO_CONVERSAO = 2;
+    public static final long TIMEOUT_PADRAO_CONVERSAO_MS = 15_000L;
+
     private static final float QUALIDADE_INICIAL_WEBP = 0.84f;
     private static final float QUALIDADE_SECUNDARIA_WEBP = 0.72f;
 
@@ -46,10 +60,29 @@ public class ProdutoImagemProcessador {
             "application/octet-stream"
     );
 
+    private final Semaphore semaforoConversao;
+    private final long timeoutAquisicaoMs;
+
     public enum FormatoImagem {
         WEBP,
         JPEG,
         PNG
+    }
+
+    public ProdutoImagemProcessador() {
+        this(CONCORRENCIA_PADRAO_CONVERSAO, TIMEOUT_PADRAO_CONVERSAO_MS);
+    }
+
+    @Autowired
+    public ProdutoImagemProcessador(
+            @Value("${novexa.images.max-concurrent-conversions:2}") int maxConversoesSimultaneas,
+            @Value("${novexa.images.conversion-acquire-timeout-ms:15000}") long timeoutAquisicaoMs
+    ) {
+        if (maxConversoesSimultaneas < 1 || maxConversoesSimultaneas > 16 || timeoutAquisicaoMs < 10) {
+            throw new IllegalArgumentException("Configuração de concorrência de processamento de imagem inválida.");
+        }
+        this.semaforoConversao = new Semaphore(maxConversoesSimultaneas, true);
+        this.timeoutAquisicaoMs = timeoutAquisicaoMs;
     }
 
     public byte[] prepararWebpParaArmazenamento(MultipartFile arquivo) {
@@ -100,11 +133,11 @@ public class ProdutoImagemProcessador {
 
         // Fast-path: já é WebP válido e cabe no limite final de armazenamento (2 MB).
         if (formatoReal == FormatoImagem.WEBP && bytes.length <= LIMITE_ARMAZENAMENTO_WEBP_BYTES) {
-            validarDimensoesSegurasWebp(bytes);
+            validarIntegridadeEDimensoesWebpFastPath(bytes);
             return bytes;
         }
 
-        return converterParaWebpOtimizado(bytes, formatoReal);
+        return converterParaWebpComControleDeConcorrencia(bytes, formatoReal);
     }
 
     public FormatoImagem detectarFormatoPorAssinatura(byte[] bytes) {
@@ -151,30 +184,72 @@ public class ProdutoImagemProcessador {
     }
 
     /**
-     * Inspeciona cabeçalho VP8/VP8L/VP8X de um WebP sem alocar o raster completo,
-     * prevenindo pixel floods mesmo no fast-path.
+     * Valida um arquivo WebP no fast-path:
+     * 1. Exige um chunk fourCC de bitstream WebP reconhecido (VP8 , VP8L ou VP8X) com tamanho coerente.
+     * 2. Lê as dimensões via cabeçalho binário e via ImageReader (WebPGetInfo da libwebp) ANTES de decodificar pixels.
+     * 3. Quando o arquivo possui um bitstream VP8/VP8L/VP8X real (>= 24 bytes), valida que o ImageReader
+     *    reconhece as dimensões válidas dentro do limite seguro.
      */
-    private void validarDimensoesSegurasWebp(byte[] bytes) {
-        if (bytes.length < 30) return;
-        String chunk = new String(bytes, 12, 4, java.nio.charset.StandardCharsets.US_ASCII);
-        int largura = 0;
-        int altura = 0;
-        if ("VP8X".equals(chunk)) {
-            largura = 1 + ((bytes[24] & 0xFF) | ((bytes[25] & 0xFF) << 8) | ((bytes[26] & 0xFF) << 16));
-            altura = 1 + ((bytes[27] & 0xFF) | ((bytes[28] & 0xFF) << 8) | ((bytes[29] & 0xFF) << 16));
-        } else if ("VP8 ".equals(chunk) && (bytes[23] & 0xFF) == 0x9D && (bytes[24] & 0xFF) == 0x01 && (bytes[25] & 0xFF) == 0x2A) {
-            largura = ((bytes[26] & 0xFF) | ((bytes[27] & 0xFF) << 8)) & 0x3FFF;
-            altura = ((bytes[28] & 0xFF) | ((bytes[29] & 0xFF) << 8)) & 0x3FFF;
-        } else if ("VP8L".equals(chunk) && (bytes[20] & 0xFF) == 0x2F) {
-            int b0 = bytes[21] & 0xFF;
-            int b1 = bytes[22] & 0xFF;
-            int b2 = bytes[23] & 0xFF;
-            int b3 = bytes[24] & 0xFF;
-            largura = 1 + (b0 | ((b1 & 0x3F) << 8));
-            altura = 1 + (((b1 & 0xC0) >> 6) | (b2 << 2) | ((b3 & 0x0F) << 10));
+    private void validarIntegridadeEDimensoesWebpFastPath(byte[] bytes) {
+        if (bytes.length < 20) {
+            return;
         }
-        if (largura > 0 && altura > 0) {
-            validarLimitesDimensao(largura, altura);
+        String chunk = new String(bytes, 12, 4, java.nio.charset.StandardCharsets.US_ASCII);
+        long chunkSize = (bytes[16] & 0xFFL)
+                | ((bytes[17] & 0xFFL) << 8)
+                | ((bytes[18] & 0xFFL) << 16)
+                | ((bytes[19] & 0xFFL) << 24);
+        if (!"VP8 ".equals(chunk) && !"VP8L".equals(chunk) && !"VP8X".equals(chunk)) {
+            throw new ProdutoInvalidoException("O conteúdo do arquivo não corresponde a uma imagem WebP.");
+        }
+        if (chunkSize > bytes.length - 20L) {
+            throw new ProdutoInvalidoException("O conteúdo do arquivo não corresponde a uma imagem WebP.");
+        }
+
+        if (bytes.length >= 30) {
+            int larguraHeader = 0;
+            int alturaHeader = 0;
+            if ("VP8X".equals(chunk)) {
+                larguraHeader = 1 + ((bytes[24] & 0xFF) | ((bytes[25] & 0xFF) << 8) | ((bytes[26] & 0xFF) << 16));
+                alturaHeader = 1 + ((bytes[27] & 0xFF) | ((bytes[28] & 0xFF) << 8) | ((bytes[29] & 0xFF) << 16));
+            } else if ("VP8 ".equals(chunk)) {
+                if ((bytes[23] & 0xFF) != 0x9D || (bytes[24] & 0xFF) != 0x01 || (bytes[25] & 0xFF) != 0x2A) {
+                    throw new ProdutoInvalidoException("O conteúdo do arquivo não corresponde a uma imagem WebP.");
+                }
+                larguraHeader = ((bytes[26] & 0xFF) | ((bytes[27] & 0xFF) << 8)) & 0x3FFF;
+                alturaHeader = ((bytes[28] & 0xFF) | ((bytes[29] & 0xFF) << 8)) & 0x3FFF;
+            } else if ("VP8L".equals(chunk)) {
+                if ((bytes[20] & 0xFF) != 0x2F) {
+                    throw new ProdutoInvalidoException("O conteúdo do arquivo não corresponde a uma imagem WebP.");
+                }
+                int b0 = bytes[21] & 0xFF;
+                int b1 = bytes[22] & 0xFF;
+                int b2 = bytes[23] & 0xFF;
+                int b3 = bytes[24] & 0xFF;
+                larguraHeader = 1 + (b0 | ((b1 & 0x3F) << 8));
+                alturaHeader = 1 + (((b1 & 0xC0) >> 6) | (b2 << 2) | ((b3 & 0x0F) << 10));
+            }
+            validarLimitesDimensao(larguraHeader, alturaHeader);
+
+            // Além do header binário, valida o header pelo ImageReader (WebPGetInfo da libwebp 1.6.0):
+            try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
+                Iterator<ImageReader> readers = ImageIO.getImageReadersByMIMEType("image/webp");
+                if (readers.hasNext()) {
+                    ImageReader reader = readers.next();
+                    try {
+                        reader.setInput(input, true, true);
+                        int w = reader.getWidth(0);
+                        int h = reader.getHeight(0);
+                        validarLimitesDimensao(w, h);
+                    } finally {
+                        reader.dispose();
+                    }
+                }
+            } catch (ProdutoInvalidoException erro) {
+                throw erro;
+            } catch (Exception erro) {
+                throw new ProdutoInvalidoException("O conteúdo do arquivo não corresponde a uma imagem WebP.");
+            }
         }
     }
 
@@ -187,6 +262,24 @@ public class ProdutoImagemProcessador {
                 || altura > DIMENSAO_MAXIMA_ORIGEM_PX
                 || totalPixels > PIXELS_MAXIMOS_ORIGEM) {
             throw new ProdutoInvalidoException("As dimensões da imagem excedem o limite seguro de processamento.");
+        }
+    }
+
+    private byte[] converterParaWebpComControleDeConcorrencia(byte[] bytes, FormatoImagem formato) {
+        boolean adquirido = false;
+        try {
+            adquirido = semaforoConversao.tryAcquire(timeoutAquisicaoMs, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException erro) {
+            Thread.currentThread().interrupt();
+            throw new ProdutoInvalidoException("O processamento da imagem foi interrompido. Tente novamente.");
+        }
+        if (!adquirido) {
+            throw new ProdutoInvalidoException("O servidor está ocupado processando outras imagens. Tente novamente em instantes.");
+        }
+        try {
+            return converterParaWebpOtimizado(bytes, formato);
+        } finally {
+            semaforoConversao.release();
         }
     }
 
