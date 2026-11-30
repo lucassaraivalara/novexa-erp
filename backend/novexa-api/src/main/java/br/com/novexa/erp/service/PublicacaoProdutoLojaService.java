@@ -134,14 +134,21 @@ public class PublicacaoProdutoLojaService {
     private PublicacaoProdutoLojaResponseDTO resposta(LojaVirtualEntity loja, ProdutoEntity produto, PublicacaoProdutoLojaEntity vinculo) {
         var estado=disponibilidade.avaliar(produto);
         boolean publicado=vinculo!=null && vinculo.isPublicado();
-        String motivo=!loja.isAtivo() ? "LOJA_INATIVA" : estado.elegibilidade().elegivel() ? null : estado.elegibilidade().motivo().name();
+        var pendencias = new ArrayList<>(elegibilidade.descreverPendencias(produto));
+        if (!loja.isAtivo()) pendencias.add(0, new PendenciaPublicacaoLojaDTO(
+                "LOJA_INATIVA", PendenciaPublicacaoLojaDTO.Categoria.LOJA,
+                "Loja inativa", "A loja está inativa e não aceita novas publicações.",
+                List.of("Situação da loja: Inativa"), "Volte à lista de lojas e ative esta loja.",
+                PendenciaPublicacaoLojaDTO.Acao.ATIVAR_LOJA));
+        String motivo = pendencias.isEmpty() ? null : pendencias.get(0).codigo();
         return new PublicacaoProdutoLojaResponseDTO(produto.getId(), produto.getNome(),
                 arquivoStorage.obterUrlPublica(produto.getImagemPath(), loja.getEmpresa().getId(), produto.getId()),
                 produto.getCodigoInterno(), produto.getCodigoBarras(), produto.getUnidadeMedida(),
                 produto.getPrecoVenda(), publicado,
                 publicado && motivo==null, motivo, estado,
                 produto.getCategoria() == null ? null : produto.getCategoria().getId(),
-                produto.getCategoria() == null ? null : produto.getCategoria().getNome());
+                produto.getCategoria() == null ? null : produto.getCategoria().getNome(),
+                List.copyOf(pendencias));
     }
 
     private LojaVirtualEntity loja(Long id, Long empresaId, boolean lock) {

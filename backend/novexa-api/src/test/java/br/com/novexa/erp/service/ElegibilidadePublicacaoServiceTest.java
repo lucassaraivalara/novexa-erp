@@ -77,6 +77,26 @@ class ElegibilidadePublicacaoServiceTest {
     }
 
     @Test
+    void informaTodasAsPendenciasSemAlterarOMotivoPrincipalHistorico() {
+        var produto = produto("UN");
+        produto.setAtivo(false);
+        produto.setPrecoVenda(BigDecimal.ZERO);
+        produto.setComposto(true);
+
+        assertThat(elegibilidade.avaliarTodos(produto)).containsExactly(
+                ElegibilidadePublicacaoService.Motivo.PRODUTO_INATIVO,
+                ElegibilidadePublicacaoService.Motivo.PRECO_INVALIDO,
+                ElegibilidadePublicacaoService.Motivo.PRODUTO_COMPOSTO);
+        assertThat(elegibilidade.avaliar(produto).motivo())
+                .isEqualTo(ElegibilidadePublicacaoService.Motivo.PRODUTO_INATIVO);
+        assertThat(elegibilidade.descreverPendencias(produto))
+                .extracting("codigo")
+                .containsExactly("PRODUTO_INATIVO", "PRECO_INVALIDO", "PRODUTO_COMPOSTO");
+        assertThat(elegibilidade.descreverPendencias(produto).get(1).camposResponsaveis())
+                .containsExactly("Preço de venda: ausente ou menor/igual a R$ 0,00");
+    }
+
+    @Test
     private ProdutoEntity produto(String unidade) {
         var produto = new ProdutoEntity();
         produto.setNome("Produto de teste");

@@ -297,7 +297,7 @@ test("mantém o conteúdo e os formulários acessíveis em viewport mobile", asy
 
 function produtoLoja(produtoId, nome, motivo = null, esgotado = false) {
     return { produtoId, nome, unidadeMedida: "UN", imagemUrl: null, publicado: false, exposicaoPermitida: false, motivo,
-        disponibilidade: { elegibilidade: { motivo }, disponibilidade: esgotado ? "SOLD_OUT" : "AVAILABLE",
+        pendencias: [], disponibilidade: { elegibilidade: { motivo }, disponibilidade: esgotado ? "SOLD_OUT" : "AVAILABLE",
             quantidadeMaxima: esgotado ? 0 : 2, estoqueBaixo: !esgotado } };
 }
 
@@ -311,6 +311,14 @@ async function gestaoProdutos(t, { itens = [produtoLoja(10, "Produto inteiro", n
             items: [loja(1, "Loja Central"), loja(2, "Loja Praia")], page: 0, size: 25, totalItems: 2, totalPages: 1 } });
         if (url.pathname === "/produtos") return route.fulfill({ json: {
             items: [], page: 0, size: 25, totalItems: 0, totalPages: 0 } });
+        if (/^\/produtos\/\d+$/.test(url.pathname)) {
+            const produtoId = Number(url.pathname.split("/").at(-1));
+            return route.fulfill({ json: { id: produtoId, empresaId: 1, codigoInterno: null, codigoBarras: null,
+                nome: "Produto pendente", descricao: null, unidadeMedida: "UN", precoCusto: 10, precoVenda: 0,
+                estoqueAtual: 0, estoqueMinimo: 0, controlaEstoque: true, imagemPath: null, imagemUrl: null,
+                ativo: true, dataCadastro: "2026-01-01T10:00:00", composto: false, categoria: null, subcategoria: null,
+                marca: null, fornecedor: null, fornecedoresAdicionais: [] } });
+        }
         const lojaMatch = url.pathname.match(/^\/lojas-virtuais\/(\d+)\/produtos/);
         if (!lojaMatch) return route.fulfill({ json: {} });
         const lojaId = Number(lojaMatch[1]);
@@ -344,23 +352,53 @@ async function gestaoProdutos(t, { itens = [produtoLoja(10, "Produto inteiro", n
 }
 
 test("atalho do cadastro usa navegação React e mantém a sessão", async t => {
-    const { page } = await gestaoProdutos(t, { itens: [produtoLoja(10, "Produto pendente", "PRECO_INVALIDO")] });
+    const produto = produtoLoja(10, "Produto pendente", "PRODUTO_INATIVO");
+    produto.pendencias = [
+        { codigo: "PRODUTO_INATIVO", categoria: "CADASTRO", titulo: "Produto inativo", descricao: "A situação atual do cadastro está inativa.", camposResponsaveis: ["Situação: Inativo"], orientacao: "Ative o produto na edição do cadastro.", acao: "EDITAR_PRODUTO" },
+        { codigo: "PRECO_INVALIDO", categoria: "COMERCIAL", titulo: "Preço de venda inválido", descricao: "A publicação exige preço de venda maior que R$ 0,00.", camposResponsaveis: ["Preço de venda: ausente ou menor/igual a R$ 0,00"], orientacao: "Informe um preço de venda maior que zero.", acao: "EDITAR_PRODUTO" },
+        { codigo: "PRODUTO_COMPOSTO", categoria: "RESTRICAO", titulo: "Produto composto (Kit/Combo)", descricao: "A regra atual do ERP não permite publicar produtos compostos neste canal.", camposResponsaveis: ["Tipo do produto: composto"], orientacao: "Cadastre um produto simples para publicá-lo nesta loja.", acao: "NENHUMA" },
+    ];
+    const { page } = await gestaoProdutos(t, { itens: [produto] });
     let navegacoesDeDocumento = 0;
     const errosPagina = [];
+    const leiturasProduto = [];
     page.on("pageerror", erro => errosPagina.push(erro.message));
     page.on("request", request => {
         if (request.isNavigationRequest()) navegacoesDeDocumento++;
+        const url = new URL(request.url());
+        if (url.pathname === "/produtos/10") leiturasProduto.push(request.method());
     });
 
-    const atalho = page.getByRole("link", { name: "Abrir cadastro de produtos" });
-    await expect(atalho).toHaveAttribute("href", "/produtos");
-    await atalho.click();
+    await page.getByRole("button", { name: "Ver 3 impedimentos de Produto pendente" }).click();
+    await expect(page.getByText("Condição encontrada:")).toHaveCount(3);
+    await expect(page.getByText("Preço de venda: ausente ou menor/igual a R$ 0,00")).toBeVisible();
+    await expect(page.getByText("Cadastre um produto simples para publicá-lo nesta loja.")).toBeVisible();
+    await page.getByRole("button", { name: "Editar produto", exact: true }).click();
 
     await page.waitForURL(`${base}/produtos`);
     await expect(page.getByRole("main").getByRole("heading", { name: "Produtos" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Editar produto" })).toBeVisible();
     assert.equal(navegacoesDeDocumento, 0);
     assert.ok(await page.evaluate(() => localStorage.getItem("novexa-auth")));
+    assert.ok(leiturasProduto.length >= 1);
+    assert.ok(leiturasProduto.every(metodo => metodo === "GET"));
     assert.deepEqual(errosPagina, []);
+});
+
+test("separa estado de publicação e disponibilidade informada pelo ERP", async t => {
+    const pendente = produtoLoja(11, "Produto sem avaliação", "PRECO_INVALIDO");
+    pendente.disponibilidade.disponibilidade = null;
+    pendente.disponibilidade.quantidadeMaxima = undefined;
+    const esgotado = produtoLoja(12, "Produto sem saldo", null, true);
+    esgotado.publicado = true;
+    const { page } = await gestaoProdutos(t, { itens: [pendente, esgotado] });
+
+    const linhaPendente = page.getByRole("row").filter({ hasText: "Produto sem avaliação" });
+    await expect(linhaPendente).toContainText("Não publicado");
+    await expect(linhaPendente).toContainText("Não avaliada");
+    const linhaEsgotada = page.getByRole("row").filter({ hasText: "Produto sem saldo" });
+    await expect(linhaEsgotada).toContainText("Publicado");
+    await expect(linhaEsgotada).toContainText("Sem saldo disponível");
 });
 
 test("cadastro de produtos abre por acesso direto e atualização com autenticação", async t => {

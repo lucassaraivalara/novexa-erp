@@ -56,7 +56,8 @@ class PublicacaoProdutoLojaHttpTest {
         var categoria = categorias.saveAndFlush(new CategoriaProdutoEntity(empresa, "Bebidas", true));
         produto.setCategoria(categoria);
         produtos.saveAndFlush(produto);
-        var pendente=produto(empresa); pendente.setComposto(true); produtos.saveAndFlush(pendente);
+        var pendente=produto(empresa); pendente.setAtivo(false); pendente.setPrecoVenda(BigDecimal.ZERO);
+        pendente.setComposto(true); produtos.saveAndFlush(pendente);
         var outroElegivel=produto(empresa); outroElegivel.setCodigoInterno("SKU-OUTRO"); produtos.saveAndFlush(outroElegivel);
         alterar(loja, produto, true);
 
@@ -75,7 +76,12 @@ class PublicacaoProdutoLojaHttpTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(1));
         mvc.perform(get(base(loja)).header("Authorization", token).param("situacao", "PENDENTES"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(1))
-                .andExpect(jsonPath("$.items[0].motivo").value("PRODUTO_COMPOSTO"));
+                .andExpect(jsonPath("$.items[0].motivo").value("PRODUTO_INATIVO"))
+                .andExpect(jsonPath("$.items[0].pendencias.length()").value(3))
+                .andExpect(jsonPath("$.items[0].pendencias[0].categoria").value("CADASTRO"))
+                .andExpect(jsonPath("$.items[0].pendencias[1].titulo").value("Preço de venda inválido"))
+                .andExpect(jsonPath("$.items[0].pendencias[2].categoria").value("RESTRICAO"))
+                .andExpect(jsonPath("$.items[0].pendencias[2].acao").value("NENHUMA"));
         mvc.perform(get(base(loja)).header("Authorization", tokenB).param("situacao", "PUBLICADOS"))
                 .andExpect(status().isNotFound());
     }
@@ -240,8 +246,25 @@ class PublicacaoProdutoLojaHttpTest {
 
     @Test void lojaInativaRecusaPublicacaoMasPermiteDespublicar() throws Exception {
         alterar(loja,produto,true); loja.setAtivo(false); lojas.saveAndFlush(loja);
+        mvc.perform(get(base(loja)).header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].pendencias[0].codigo").value("LOJA_INATIVA"))
+                .andExpect(jsonPath("$.items[0].pendencias[0].categoria").value("LOJA"))
+                .andExpect(jsonPath("$.items[0].pendencias[0].acao").value("ATIVAR_LOJA"));
         alterar(loja,produto,true).andExpect(jsonPath("$.sucesso").value(false)).andExpect(jsonPath("$.motivo").value("LOJA_INATIVA"));
         alterar(loja,produto,false).andExpect(jsonPath("$.sucesso").value(true));
+    }
+
+    @Test void lojaInativaNaoClassificaProdutoComoProntoParaPublicar() throws Exception {
+        loja.setAtivo(false); lojas.saveAndFlush(loja);
+        mvc.perform(get(base(loja)).header("Authorization", token).param("situacao", "DISPONIVEIS"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(0));
+        mvc.perform(get(base(loja)).header("Authorization", token).param("situacao", "TODOS"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.items[0].pendencias[0].codigo").value("LOJA_INATIVA"));
+        mvc.perform(get(base(loja)).header("Authorization", token).param("situacao", "PENDENTES"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.items[0].pendencias[0].codigo").value("LOJA_INATIVA"));
     }
 
     @Test @Order(100) @Transactional(propagation=Propagation.NOT_SUPPORTED)
