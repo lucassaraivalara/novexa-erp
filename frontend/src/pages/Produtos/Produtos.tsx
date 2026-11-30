@@ -1,6 +1,7 @@
 import ClassificacaoProdutoCampos from "./ClassificacaoProdutoCampos";
 import { semClassificacao, filtrosClassificacao } from "./classificacaoProdutoUtils";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
@@ -39,6 +40,8 @@ type Notificacao = { mensagem: string; tipo: "success" | "error" };
 
 function Produtos() {
     const empresaId = obterEmpresaAtiva()?.id;
+    const location = useLocation();
+    const navigate = useNavigate();
     const [produtos, setProdutos] = useState<Produto[]>([]);
     const [erroCarregamento, setErroCarregamento] = useState("");
     const [formularioAberto, setFormularioAberto] = useState(false);
@@ -96,10 +99,10 @@ function Produtos() {
         setFormularioAberto(true);
     }
 
-    async function abrirEdicao(produto: Produto) {
+    const abrirEdicao = useCallback(async (produto: Pick<Produto, "id">) => {
         if (!empresaId) return;
         setDuplicando(false);
-        setProdutoEmEdicao(produto);
+        setProdutoEmEdicao({ id: produto.id } as Produto);
         setErroFormulario("");
         setFormularioAberto(true);
         setCarregandoProduto(true);
@@ -110,7 +113,15 @@ function Produtos() {
         } finally {
             setCarregandoProduto(false);
         }
-    }
+    }, [empresaId]);
+
+    useEffect(() => {
+        const state = location.state as { abrirProdutoId?: unknown } | null;
+        const produtoId = state?.abrirProdutoId;
+        if (typeof produtoId !== "number" || !Number.isSafeInteger(produtoId) || produtoId <= 0 || !empresaId) return;
+        navigate(location.pathname, { replace: true, state: null });
+        void abrirEdicao({ id: produtoId });
+    }, [empresaId, location.key, location.pathname, location.state, navigate, abrirEdicao]);
 
     async function abrirDuplicacao(produto: Produto) {
         if (!empresaId) return;

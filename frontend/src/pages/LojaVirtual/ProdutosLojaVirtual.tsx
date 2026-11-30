@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import ImageNotSupportedOutlinedIcon from "@mui/icons-material/ImageNotSupportedOutlined";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
-import { Alert, Avatar, Box, Button, Checkbox, Chip, InputAdornment, MenuItem, Paper, Stack, TablePagination, Tab, Tabs, Typography, useMediaQuery, useTheme } from "@mui/material";
+import { Alert, Avatar, Box, Button, Checkbox, Chip, Collapse, InputAdornment, MenuItem, Paper, Stack, TablePagination, Tab, Tabs, Typography, useMediaQuery, useTheme } from "@mui/material";
 import { LojaCabecalho, LojaIndicadores } from "./LojaVirtualVisual";
 import { lojaTabelaSx } from "./lojaTabelaSx";
 import AppTable, { type Coluna } from "../../components/ui/AppTable";
@@ -10,13 +12,14 @@ import CampoTexto from "../../components/ui/CampoTexto";
 import LoadingState from "../../components/ui/LoadingState";
 import EmptyState from "../../components/ui/EmptyState";
 import { alterarPublicacaoLojaVirtual, alterarPublicacoesLojaVirtual, listarProdutosLojaVirtual, mensagemLojaVirtual } from "../../services/lojaVirtualService";
-import type { LojaVirtual, ProdutoLojaVirtual, ResultadoPublicacaoLoja } from "../../types/lojaVirtual";
+import type { LojaVirtual, PendenciaPublicacaoLoja, ProdutoLojaVirtual, ResultadoPublicacaoLoja } from "../../types/lojaVirtual";
 import type { PaginaResponse } from "../../types/paginacao";
 
 const motivos: Record<string, string> = {
     PRODUTO_INATIVO: "Produto inativo. Reative-o no cadastro antes de publicar.",
     PRECO_INVALIDO: "Preço inválido. Informe um preço de venda maior que zero no cadastro.",
     PRODUTO_COMPOSTO: "Kits e produtos compostos não podem ser publicados nesta etapa.",
+    PRODUTO_RESTRITO: "Este produto está sujeito a uma restrição de exposição neste canal e não pode ser publicado.",
     LOJA_INATIVA: "Loja inativa. Ative a loja antes de publicar.",
     PRODUTO_NAO_ENCONTRADO: "Produto não encontrado. Atualize a lista antes de tentar novamente.",
 };
@@ -27,8 +30,76 @@ function explicarMotivo(motivo: string) {
 
 type ResultadoExibido = ResultadoPublicacaoLoja & { nome: string };
 
+function pendenciasDoProduto(produto: ProdutoLojaVirtual): PendenciaPublicacaoLoja[] {
+    if (produto.pendencias?.length) return produto.pendencias;
+    const codigo = produto.motivo ?? produto.disponibilidade?.elegibilidade?.motivo ?? null;
+    if (!codigo) return [];
+    const lojaInativa = codigo === "LOJA_INATIVA";
+    const produtoRestrito = codigo === "PRODUTO_RESTRITO";
+    return [{
+        codigo,
+        categoria: lojaInativa ? "LOJA" : "RESTRICAO",
+        titulo: lojaInativa ? "Loja inativa" : produtoRestrito ? "Produto com restrição de exposição" : "Impedimento informado pelo ERP",
+        descricao: lojaInativa ? "A loja está inativa e não aceita novas publicações." : explicarMotivo(codigo),
+        camposResponsaveis: produtoRestrito ? ["Regra de exposição: produto restrito"] : [],
+        orientacao: produtoRestrito
+            ? "A edição do cadastro não remove esta restrição. Selecione outro produto autorizado para a loja."
+            : "A API ainda não enviou o detalhamento estruturado. Atualize a lista após a atualização do servidor.",
+        acao: lojaInativa ? "ATIVAR_LOJA" : "NENHUMA",
+    }];
+}
+
+const categoriasPendencia: Record<PendenciaPublicacaoLoja["categoria"], string> = {
+    CADASTRO: "Cadastro",
+    COMERCIAL: "Condição comercial",
+    RESTRICAO: "Regra de publicação",
+    LOJA: "Loja",
+};
+
+function PendenciasProduto({ produto, onEditar, onAtivarLoja }: {
+    produto: ProdutoLojaVirtual;
+    onEditar: (produtoId: number) => void;
+    onAtivarLoja: () => void;
+}) {
+    const [expandido, setExpandido] = useState(false);
+    const pendencias = pendenciasDoProduto(produto);
+    if (!pendencias.length) return null;
+    const podeEditar = pendencias.some(pendencia => pendencia.acao === "EDITAR_PRODUTO");
+    const precisaAtivarLoja = pendencias.some(pendencia => pendencia.acao === "ATIVAR_LOJA");
+    const idDetalhes = `pendencias-produto-${produto.produtoId}`;
+
+    return <Box sx={{ minWidth: 0 }}>
+        <Button size="small" color="warning" sx={{ px: 0, minWidth: 0 }}
+            aria-expanded={expandido} aria-controls={idDetalhes}
+            aria-label={`Ver ${pendencias.length} ${pendencias.length === 1 ? "impedimento" : "impedimentos"} de ${produto.nome}`}
+            onClick={() => setExpandido(valor => !valor)}>
+            Ver {pendencias.length} {pendencias.length === 1 ? "impedimento" : "impedimentos"}
+        </Button>
+        <Collapse in={expandido} unmountOnExit>
+            <Stack id={idDetalhes} role="list" aria-label={`Detalhes dos impedimentos de ${produto.nome}`} spacing={1.5} sx={{ mt: 1 }}>
+                {pendencias.map((pendencia, indice) => <Box role="listitem" key={`${pendencia.codigo}-${indice}`}>
+                    <Stack direction={{ xs: "column", sm: "row" }} spacing={0.5} sx={{ alignItems: { sm: "center" }, mb: 0.5 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 700, flex: 1 }}>{pendencia.titulo}</Typography>
+                        <Chip size="small" variant="outlined" label={categoriasPendencia[pendencia.categoria]} />
+                    </Stack>
+                    <Typography variant="body2">{pendencia.descricao}</Typography>
+                    {pendencia.camposResponsaveis.length > 0 && <Typography variant="body2" sx={{ mt: 0.5 }}>
+                        <strong>Condição encontrada:</strong> {pendencia.camposResponsaveis.join(" · ")}
+                    </Typography>}
+                    <Typography variant="body2" sx={{ mt: 0.5 }}><strong>Como resolver:</strong> {pendencia.orientacao}</Typography>
+                </Box>)}
+            </Stack>
+            {(podeEditar || precisaAtivarLoja) && <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ mt: 1 }}>
+                {podeEditar && <Button size="small" startIcon={<EditOutlinedIcon />} onClick={() => onEditar(produto.produtoId)}>Editar produto</Button>}
+                {precisaAtivarLoja && <Button size="small" startIcon={<ArrowBackRoundedIcon />} onClick={onAtivarLoja}>Voltar para ativar loja</Button>}
+            </Stack>}
+        </Collapse>
+    </Box>;
+}
+
 export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirtual; onVoltar: () => void }) {
     const mobile = useMediaQuery(useTheme().breakpoints.down("sm"));
+    const navigate = useNavigate();
     const [busca, setBusca] = useState("");
     const [filtros, setFiltros] = useState<{ page: number; size: number; busca: string; sort: string; situacao: "TODOS" | "PUBLICADOS" | "DISPONIVEIS" | "PENDENTES" }>({ page: 0, size: 25, busca: "", sort: "nome,asc", situacao: "TODOS" });
     const [dados, setDados] = useState<PaginaResponse<ProdutoLojaVirtual> | null>(null);
@@ -131,26 +202,40 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
     }
 
     function estado(produto: ProdutoLojaVirtual) {
+        const pendencias = pendenciasDoProduto(produto);
         return <Stack spacing={0.5} sx={{ alignItems: "flex-start" }}>
             <Chip size="small" variant="filled" color={produto.publicado ? "success" : "default"}
                 label={produto.publicado ? "Publicado" : "Não publicado"} />
-            {produto.motivo && <Box component="details" sx={{ maxWidth: 300 }}><Typography component="summary" variant="body2" sx={{ cursor: "pointer", color: "warning.main" }}>Revisar cadastro</Typography><Typography variant="body2" sx={{ mt: 0.5 }}>{explicarMotivo(produto.motivo)}</Typography></Box>}
+            {pendencias.length > 0
+                ? <PendenciasProduto produto={produto} onEditar={produtoId => navigate("/produtos", { state: { abrirProdutoId: produtoId } })} onAtivarLoja={onVoltar} />
+                : !produto.publicado && <Typography variant="caption" color="text.secondary">Sem impedimentos; pronto para publicar.</Typography>}
         </Stack>;
     }
 
     function comercial(produto: ProdutoLojaVirtual) {
-        const saldo = produto.disponibilidade.disponibilidade;
-        const estoque = saldo === "UNCONTROLLED" ? "Estoque não controlado" : saldo === "SOLD_OUT" ? "Sem saldo disponível" : typeof produto.disponibilidade.quantidadeMaxima === "number" ? `${produto.disponibilidade.quantidadeMaxima} disponíveis` : null;
         return <Stack spacing={0.25}>
             <Typography variant="body2" sx={{ fontWeight: 600 }}>{produto.precoVenda != null ? produto.precoVenda.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Preço não informado"}</Typography>
-            {estoque && <Typography variant="caption" color="text.secondary">{estoque}</Typography>}
+            <Typography variant="caption" color="text.secondary">{textoDisponibilidade(produto)}</Typography>
         </Stack>;
     }
 
     function estoque(produto: ProdutoLojaVirtual) {
-        const saldo = produto.disponibilidade.disponibilidade;
-        const texto = saldo === "UNCONTROLLED" ? "Não controlado" : saldo === "SOLD_OUT" ? "Sem estoque" : typeof produto.disponibilidade.quantidadeMaxima === "number" ? `${produto.disponibilidade.quantidadeMaxima} disponíveis` : "Não informado";
-        return <Typography variant="body2" sx={{ color: saldo === "SOLD_OUT" ? "warning.main" : "text.secondary" }}>{texto}</Typography>;
+        const indisponivel = produto.disponibilidade?.disponibilidade === "SOLD_OUT";
+        return <Typography variant="body2" sx={{ color: indisponivel ? "warning.main" : "text.secondary" }}>{textoDisponibilidade(produto)}</Typography>;
+    }
+
+    function textoDisponibilidade(produto: ProdutoLojaVirtual) {
+        const estadoAtual = produto.disponibilidade?.disponibilidade;
+        if (estadoAtual === "UNCONTROLLED") return "Estoque não controlado";
+        if (estadoAtual === "SOLD_OUT") return "Sem saldo disponível";
+        if (estadoAtual === "AVAILABLE") {
+            return typeof produto.disponibilidade?.quantidadeMaxima === "number"
+                ? `${produto.disponibilidade.quantidadeMaxima} disponíveis` : "Disponível";
+        }
+        if (typeof produto.disponibilidade?.quantidadeMaxima === "number") {
+            return `${produto.disponibilidade.quantidadeMaxima} disponíveis`;
+        }
+        return produto.disponibilidade?.elegibilidade?.motivo ? "Não avaliada" : "Não informada pelo ERP";
     }
 
     function identificacao(produto: ProdutoLojaVirtual) {
@@ -169,7 +254,7 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
     }
 
     function acao(produto: ProdutoLojaVirtual) {
-        if (!produto.publicado && produto.motivo) return null;
+        if (!produto.publicado && pendenciasDoProduto(produto).length > 0) return null;
         return <Button size="small" disabled={bloqueado}
             aria-label={`${produto.publicado ? "Despublicar" : "Publicar"} ${produto.nome}`}
             onClick={() => void operar([produto.produtoId], !produto.publicado, false)}>
@@ -184,14 +269,14 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
         { campo: "precoVenda", cabecalho: "Preço", render: (_, produto) => <Typography variant="body2" sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>{produto.precoVenda == null ? "Não informado" : produto.precoVenda.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</Typography> },
         { campo: "disponibilidade", cabecalho: "Disponibilidade", render: (_, produto) => estoque(produto) },
         { campo: "publicado", cabecalho: "Publicação", render: (_, produto) => estado(produto) },
-        { campo: "acao", cabecalho: "Ação", alinhar: "right", render: (_, produto) => <Stack sx={{ alignItems: "flex-end" }}>{acao(produto)}{produto.motivo && <Button size="small" href="/produtos">Abrir cadastro de produtos</Button>}</Stack> },
+        { campo: "acao", cabecalho: "Ação", alinhar: "right", render: (_, produto) => <Stack sx={{ alignItems: "flex-end" }}>{acao(produto)}</Stack> },
     ];
     const aprovados = retorno?.itens.filter(item => item.sucesso).length ?? 0;
     const rejeitados = (retorno?.itens.length ?? 0) - aprovados;
-    const titulosVazios = { TODOS: "Nenhum produto encontrado.", PUBLICADOS: "Nenhum produto publicado nesta loja.", DISPONIVEIS: "Nenhum produto disponível para publicação.", PENDENTES: "Nenhum produto com pendências de cadastro." };
+    const titulosVazios = { TODOS: "Nenhum produto encontrado.", PUBLICADOS: "Nenhum produto publicado nesta loja.", DISPONIVEIS: "Nenhum produto disponível para publicação.", PENDENTES: "Nenhum produto com impedimentos de publicação." };
     const vazio = {
         titulo: busca.trim() ? "Nenhum resultado para os filtros e a pesquisa aplicados." : titulosVazios[filtros.situacao],
-        descricao: filtros.situacao === "DISPONIVEIS" && !busca.trim() ? "Consulte a aba Revisar cadastro para regularizar as pendências." : undefined,
+        descricao: filtros.situacao === "DISPONIVEIS" && !busca.trim() ? "Consulte os impedimentos do produto ou da loja para entender o que precisa de atenção." : undefined,
         acao: busca.trim() || filtros.situacao !== "TODOS" ? <Button onClick={() => { setBusca(""); setSelecionados([]); setFiltros(anterior => ({ ...anterior, busca: "", page: 0, situacao: "TODOS" })); }}>Limpar pesquisa e filtros</Button> : undefined,
     };
     const completa = !consultando && !erroConsulta && filtros.situacao === "TODOS" && !filtros.busca && dados?.totalItems === linhas.length;
@@ -199,7 +284,9 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
         if (consultando || erroConsulta || filtros.busca) return null;
         if (situacao === filtros.situacao) return dados?.totalItems ?? null;
         if (!completa) return null;
-        return linhas.filter(item => situacao === "PUBLICADOS" ? item.publicado : situacao === "PENDENTES" ? Boolean(item.disponibilidade.elegibilidade.motivo) : !item.publicado && !item.disponibilidade.elegibilidade.motivo).length;
+        return linhas.filter(item => situacao === "PUBLICADOS" ? item.publicado
+            : situacao === "PENDENTES" ? pendenciasDoProduto(item).length > 0
+                : !item.publicado && pendenciasDoProduto(item).length === 0).length;
     };
 
     return <>
@@ -208,10 +295,10 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
         <LojaIndicadores itens={[
             { titulo: "Publicados", valor: totalPorSituacao("PUBLICADOS"), detalhe: "Publicação ativa nesta loja", tipo: "produto" },
             { titulo: "Prontos para publicar", valor: totalPorSituacao("DISPONIVEIS"), detalhe: "Elegíveis e ainda não publicados", tipo: "loja" },
-            { titulo: "Revisar cadastro", valor: totalPorSituacao("PENDENTES"), detalhe: "Impedimentos de publicação", tipo: "aviso" },
+            { titulo: "Impedimentos de publicação", valor: totalPorSituacao("PENDENTES"), detalhe: "Consulte os motivos e as providências", tipo: "aviso" },
             { titulo: "Sem imagem", valor: completa ? linhas.filter(item => !item.imagemUrl).length : null, detalhe: completa ? "Imagem não é obrigatória para publicar" : "Total não disponível nesta consulta", tipo: "imagem" },
         ]} />
-        {!loja.ativo && <Alert severity="info">Loja inativa. É possível despublicar produtos; novas publicações serão validadas pelo servidor.</Alert>}
+        {!loja.ativo && <Alert severity="warning">Loja inativa: novas publicações estão bloqueadas. Volte à lista de lojas para reativá-la.</Alert>}
         <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
         <Stack direction={{ xs: "column", md: "row" }} spacing={2} sx={{ p: 2 }}>
         <Box sx={{ width: "100%", flex: 1 }}>
@@ -221,11 +308,11 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
                 onChange={evento => { setBusca(evento.target.value); setSelecionados([]); }} />
         </Box>
         <CampoTexto select size="small" label="Situação da publicação" value={filtros.situacao} disabled={executando} sx={{ minWidth: { md: 230 } }} onChange={evento => mudarSituacao(evento.target.value)}>
-            <MenuItem value="TODOS">Todos</MenuItem><MenuItem value="PUBLICADOS">Publicados</MenuItem><MenuItem value="DISPONIVEIS">Prontos para publicar</MenuItem><MenuItem value="PENDENTES">Revisar cadastro</MenuItem>
+            <MenuItem value="TODOS">Todos</MenuItem><MenuItem value="PUBLICADOS">Publicados</MenuItem><MenuItem value="DISPONIVEIS">Prontos para publicar</MenuItem><MenuItem value="PENDENTES">Impedimentos de publicação</MenuItem>
         </CampoTexto>
         </Stack>
         <Tabs value={filtros.situacao} onChange={(_, valor) => mudarSituacao(valor)} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile aria-label="Filtrar situação dos produtos" sx={{ borderBottom: 1, borderColor: "divider", minWidth: 0, maxWidth: "100%" }}>
-            <Tab value="TODOS" label="Todos" disabled={executando} /><Tab value="PUBLICADOS" label="Publicados" disabled={executando} /><Tab value="DISPONIVEIS" label="Prontos para publicar" disabled={executando} /><Tab value="PENDENTES" label="Revisar cadastro" disabled={executando} />
+            <Tab value="TODOS" label="Todos" disabled={executando} /><Tab value="PUBLICADOS" label="Publicados" disabled={executando} /><Tab value="DISPONIVEIS" label="Prontos para publicar" disabled={executando} /><Tab value="PENDENTES" label="Impedimentos de publicação" disabled={executando} />
         </Tabs>
         </Paper>
         {selecionados.length > 0 && <Stack role="region" aria-label="Ações dos produtos selecionados" direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: { xs: "stretch", sm: "center" }, p: 1.5, bgcolor: "action.hover", borderRadius: 1, flexWrap: "wrap" }}>
@@ -268,7 +355,6 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
                         <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start", justifyContent: "space-between", mt: 1 }}>
                             {estado(produto)}{acao(produto)}
                         </Stack>
-                        {produto.motivo && <Button size="small" href="/produtos">Abrir cadastro de produtos</Button>}
                     </Paper>)}</Stack>}
                 <TablePagination component="div" count={dados?.totalItems ?? 0} page={filtros.page} rowsPerPage={filtros.size}
                     rowsPerPageOptions={[10, 25, 50]} labelRowsPerPage="Por página" sx={{ "& .MuiTablePagination-toolbar": { flexWrap: "wrap", px: 0 } }}

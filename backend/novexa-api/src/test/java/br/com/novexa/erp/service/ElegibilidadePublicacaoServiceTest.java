@@ -1,8 +1,9 @@
 package br.com.novexa.erp.service;
 
-import br.com.novexa.erp.entity.ProdutoEntity;
 import br.com.novexa.erp.entity.CategoriaProdutoEntity;
 import br.com.novexa.erp.entity.EmpresaEntity;
+import br.com.novexa.erp.entity.ProdutoEntity;
+import br.com.novexa.erp.dto.PendenciaPublicacaoLojaDTO;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -79,6 +80,26 @@ class ElegibilidadePublicacaoServiceTest {
     }
 
     @Test
+    void informaTodasAsPendenciasSemAlterarOMotivoPrincipalHistorico() {
+        var produto = produto("UN");
+        produto.setAtivo(false);
+        produto.setPrecoVenda(BigDecimal.ZERO);
+        produto.setComposto(true);
+
+        assertThat(elegibilidade.avaliarTodos(produto)).containsExactly(
+                ElegibilidadePublicacaoService.Motivo.PRODUTO_INATIVO,
+                ElegibilidadePublicacaoService.Motivo.PRECO_INVALIDO,
+                ElegibilidadePublicacaoService.Motivo.PRODUTO_COMPOSTO);
+        assertThat(elegibilidade.avaliar(produto).motivo())
+                .isEqualTo(ElegibilidadePublicacaoService.Motivo.PRODUTO_INATIVO);
+        assertThat(elegibilidade.descreverPendencias(produto))
+                .extracting("codigo")
+                .containsExactly("PRODUTO_INATIVO", "PRECO_INVALIDO", "PRODUTO_COMPOSTO");
+        assertThat(elegibilidade.descreverPendencias(produto).get(1).camposResponsaveis())
+                .containsExactly("Preço de venda: ausente ou menor/igual a R$ 0,00");
+    }
+
+    @Test
     void bloqueiaProdutosRestritosEPermiteAcessoriosMesmoEmCategoriaFumigena() {
         var empresa = new EmpresaEntity();
         var categoriaFumigenos = new CategoriaProdutoEntity(empresa, "Fumígenos", true);
@@ -88,6 +109,23 @@ class ElegibilidadePublicacaoServiceTest {
         tabaco.setCategoria(categoriaFumigenos);
         assertThat(elegibilidade.avaliar(tabaco).motivo())
                 .isEqualTo(ElegibilidadePublicacaoService.Motivo.PRODUTO_RESTRITO);
+
+        var pendencia = elegibilidade.descreverPendencias(tabaco).get(0);
+        assertThat(pendencia.codigo()).isEqualTo("PRODUTO_RESTRITO");
+        assertThat(pendencia.categoria()).isEqualTo(PendenciaPublicacaoLojaDTO.Categoria.RESTRICAO);
+        assertThat(pendencia.camposResponsaveis()).containsExactly("Regra de exposição: produto restrito");
+        assertThat(pendencia.orientacao()).contains("não remove esta restrição");
+        assertThat(pendencia.acao()).isEqualTo(PendenciaPublicacaoLojaDTO.Acao.NENHUMA);
+
+        var todasPendencias = produto("UN");
+        todasPendencias.setAtivo(false);
+        todasPendencias.setNome("Tabaco Hakkah 20g");
+        todasPendencias.setCategoria(categoriaFumigenos);
+        assertThat(elegibilidade.avaliarTodos(todasPendencias)).containsExactly(
+                ElegibilidadePublicacaoService.Motivo.PRODUTO_INATIVO,
+                ElegibilidadePublicacaoService.Motivo.PRODUTO_RESTRITO);
+        assertThat(elegibilidade.avaliar(todasPendencias).motivo())
+                .isEqualTo(ElegibilidadePublicacaoService.Motivo.PRODUTO_INATIVO);
 
         var acessorio = produto("UN");
         acessorio.setNome("Piteira de metal");

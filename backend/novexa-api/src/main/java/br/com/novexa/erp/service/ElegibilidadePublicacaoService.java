@@ -1,10 +1,13 @@
 package br.com.novexa.erp.service;
 
 import br.com.novexa.erp.entity.ProdutoEntity;
+import br.com.novexa.erp.dto.PendenciaPublicacaoLojaDTO;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.regex.Pattern;
@@ -36,22 +39,60 @@ public class ElegibilidadePublicacaoService {
     }
 
     public Resultado avaliar(ProdutoEntity produto) {
-        Objects.requireNonNull(produto, "produto");
+        var motivos = avaliarTodos(produto);
+        return new Resultado(motivos.isEmpty() ? null : motivos.get(0));
+    }
 
+    public List<Motivo> avaliarTodos(ProdutoEntity produto) {
+        Objects.requireNonNull(produto, "produto");
+        var motivos = new ArrayList<Motivo>();
         if (!Boolean.TRUE.equals(produto.getAtivo())) {
-            return new Resultado(Motivo.PRODUTO_INATIVO);
+            motivos.add(Motivo.PRODUTO_INATIVO);
         }
         if (produto.getPrecoVenda() == null || produto.getPrecoVenda().compareTo(BigDecimal.ZERO) <= 0) {
-            return new Resultado(Motivo.PRECO_INVALIDO);
+            motivos.add(Motivo.PRECO_INVALIDO);
         }
         if (produto.isComposto()) {
-            return new Resultado(Motivo.PRODUTO_COMPOSTO);
+            motivos.add(Motivo.PRODUTO_COMPOSTO);
         }
         if (produtoRestrito(produto)) {
-            return new Resultado(Motivo.PRODUTO_RESTRITO);
+            motivos.add(Motivo.PRODUTO_RESTRITO);
         }
+        return List.copyOf(motivos);
+    }
 
-        return new Resultado(null);
+    public List<PendenciaPublicacaoLojaDTO> descreverPendencias(ProdutoEntity produto) {
+        return avaliarTodos(produto).stream().map(this::descrever).toList();
+    }
+
+    private PendenciaPublicacaoLojaDTO descrever(Motivo motivo) {
+        return switch (motivo) {
+            case PRODUTO_INATIVO -> new PendenciaPublicacaoLojaDTO(
+                    motivo.name(), PendenciaPublicacaoLojaDTO.Categoria.CADASTRO,
+                    "Produto inativo", "A situação atual do cadastro está inativa.",
+                    List.of("Situação: Inativo"), "Ative o produto na edição do cadastro.",
+                    PendenciaPublicacaoLojaDTO.Acao.EDITAR_PRODUTO);
+            case PRECO_INVALIDO -> new PendenciaPublicacaoLojaDTO(
+                    motivo.name(), PendenciaPublicacaoLojaDTO.Categoria.COMERCIAL,
+                    "Preço de venda inválido", "A publicação exige preço de venda maior que R$ 0,00.",
+                    List.of("Preço de venda: ausente ou menor/igual a R$ 0,00"),
+                    "Informe um preço de venda maior que zero.",
+                    PendenciaPublicacaoLojaDTO.Acao.EDITAR_PRODUTO);
+            case PRODUTO_COMPOSTO -> new PendenciaPublicacaoLojaDTO(
+                    motivo.name(), PendenciaPublicacaoLojaDTO.Categoria.RESTRICAO,
+                    "Produto composto (Kit/Combo)",
+                    "A regra atual do ERP não permite publicar produtos compostos neste canal.",
+                    List.of("Tipo do produto: composto"),
+                    "Cadastre um produto simples para publicá-lo nesta loja.",
+                    PendenciaPublicacaoLojaDTO.Acao.NENHUMA);
+            case PRODUTO_RESTRITO -> new PendenciaPublicacaoLojaDTO(
+                    motivo.name(), PendenciaPublicacaoLojaDTO.Categoria.RESTRICAO,
+                    "Produto com restrição de exposição",
+                    "Este produto está sujeito a uma restrição de exposição neste canal.",
+                    List.of("Regra de exposição: produto restrito"),
+                    "A edição do cadastro não remove esta restrição. Selecione outro produto autorizado para a loja.",
+                    PendenciaPublicacaoLojaDTO.Acao.NENHUMA);
+        };
     }
 
     private boolean produtoRestrito(ProdutoEntity produto) {

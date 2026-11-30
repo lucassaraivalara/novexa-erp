@@ -297,7 +297,7 @@ test("mantém o conteúdo e os formulários acessíveis em viewport mobile", asy
 
 function produtoLoja(produtoId, nome, motivo = null, esgotado = false) {
     return { produtoId, nome, unidadeMedida: "UN", imagemUrl: null, publicado: false, exposicaoPermitida: false, motivo,
-        disponibilidade: { elegibilidade: { motivo }, disponibilidade: esgotado ? "SOLD_OUT" : "AVAILABLE",
+        pendencias: [], disponibilidade: { elegibilidade: { motivo }, disponibilidade: esgotado ? "SOLD_OUT" : "AVAILABLE",
             quantidadeMaxima: esgotado ? 0 : 2, estoqueBaixo: !esgotado } };
 }
 
@@ -309,6 +309,16 @@ async function gestaoProdutos(t, { itens = [produtoLoja(10, "Produto inteiro", n
         const request = route.request(), url = new URL(request.url());
         if (url.pathname === "/lojas-virtuais") return route.fulfill({ json: {
             items: [loja(1, "Loja Central"), loja(2, "Loja Praia")], page: 0, size: 25, totalItems: 2, totalPages: 1 } });
+        if (url.pathname === "/produtos") return route.fulfill({ json: {
+            items: [], page: 0, size: 25, totalItems: 0, totalPages: 0 } });
+        if (/^\/produtos\/\d+$/.test(url.pathname)) {
+            const produtoId = Number(url.pathname.split("/").at(-1));
+            return route.fulfill({ json: { id: produtoId, empresaId: 1, codigoInterno: null, codigoBarras: null,
+                nome: "Produto pendente", descricao: null, unidadeMedida: "UN", precoCusto: 10, precoVenda: 0,
+                estoqueAtual: 0, estoqueMinimo: 0, controlaEstoque: true, imagemPath: null, imagemUrl: null,
+                ativo: true, dataCadastro: "2026-01-01T10:00:00", composto: false, categoria: null, subcategoria: null,
+                marca: null, fornecedor: null, fornecedoresAdicionais: [] } });
+        }
         const lojaMatch = url.pathname.match(/^\/lojas-virtuais\/(\d+)\/produtos/);
         if (!lojaMatch) return route.fulfill({ json: {} });
         const lojaId = Number(lojaMatch[1]);
@@ -340,6 +350,99 @@ async function gestaoProdutos(t, { itens = [produtoLoja(10, "Produto inteiro", n
     await expect(page.getByRole("heading", { name: "Produtos da Loja Central" })).toBeVisible();
     return { page, chamadas };
 }
+
+test("atalho do cadastro usa navegação React e mantém a sessão", async t => {
+    const produto = produtoLoja(10, "Produto pendente", "PRODUTO_INATIVO");
+    produto.pendencias = [
+        { codigo: "PRODUTO_INATIVO", categoria: "CADASTRO", titulo: "Produto inativo", descricao: "A situação atual do cadastro está inativa.", camposResponsaveis: ["Situação: Inativo"], orientacao: "Ative o produto na edição do cadastro.", acao: "EDITAR_PRODUTO" },
+        { codigo: "PRECO_INVALIDO", categoria: "COMERCIAL", titulo: "Preço de venda inválido", descricao: "A publicação exige preço de venda maior que R$ 0,00.", camposResponsaveis: ["Preço de venda: ausente ou menor/igual a R$ 0,00"], orientacao: "Informe um preço de venda maior que zero.", acao: "EDITAR_PRODUTO" },
+        { codigo: "PRODUTO_COMPOSTO", categoria: "RESTRICAO", titulo: "Produto composto (Kit/Combo)", descricao: "A regra atual do ERP não permite publicar produtos compostos neste canal.", camposResponsaveis: ["Tipo do produto: composto"], orientacao: "Cadastre um produto simples para publicá-lo nesta loja.", acao: "NENHUMA" },
+    ];
+    const { page } = await gestaoProdutos(t, { itens: [produto] });
+    let navegacoesDeDocumento = 0;
+    const errosPagina = [];
+    const leiturasProduto = [];
+    page.on("pageerror", erro => errosPagina.push(erro.message));
+    page.on("request", request => {
+        if (request.isNavigationRequest()) navegacoesDeDocumento++;
+        const url = new URL(request.url());
+        if (url.pathname === "/produtos/10") leiturasProduto.push(request.method());
+    });
+
+    await page.getByRole("button", { name: "Ver 3 impedimentos de Produto pendente" }).click();
+    await expect(page.getByText("Condição encontrada:")).toHaveCount(3);
+    await expect(page.getByText("Preço de venda: ausente ou menor/igual a R$ 0,00")).toBeVisible();
+    await expect(page.getByText("Cadastre um produto simples para publicá-lo nesta loja.")).toBeVisible();
+    await page.getByRole("button", { name: "Editar produto", exact: true }).click();
+
+    await page.waitForURL(`${base}/produtos`);
+    await expect(page.getByRole("main").getByRole("heading", { name: "Produtos" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Editar produto" })).toBeVisible();
+    assert.equal(navegacoesDeDocumento, 0);
+    assert.ok(await page.evaluate(() => localStorage.getItem("novexa-auth")));
+    assert.ok(leiturasProduto.length >= 1);
+    assert.ok(leiturasProduto.every(metodo => metodo === "GET"));
+    assert.deepEqual(errosPagina, []);
+});
+
+test("apresenta PRODUTO_RESTRITO em pendência estruturada e fallback sem sugerir edição cadastral", async t => {
+    const estruturado = produtoLoja(20, "Restrição estruturada", "PRODUTO_RESTRITO");
+    estruturado.pendencias = [{
+        codigo: "PRODUTO_RESTRITO",
+        categoria: "RESTRICAO",
+        titulo: "Produto com restrição de exposição",
+        descricao: "Este produto está sujeito a uma restrição de exposição neste canal.",
+        camposResponsaveis: ["Regra de exposição: produto restrito"],
+        orientacao: "A edição do cadastro não remove esta restrição. Selecione outro produto autorizado para a loja.",
+        acao: "NENHUMA",
+    }];
+    const fallback = produtoLoja(21, "Restrição sem detalhes", "PRODUTO_RESTRITO");
+    const { page } = await gestaoProdutos(t, { itens: [estruturado, fallback] });
+
+    await page.getByRole("button", { name: "Ver 1 impedimento de Restrição estruturada" }).click();
+    const listaEstruturada = page.getByRole("list", { name: "Detalhes dos impedimentos de Restrição estruturada" });
+    await expect(listaEstruturada).toContainText("Regra de publicação");
+    await expect(listaEstruturada).toContainText("Regra de exposição: produto restrito");
+    await expect(listaEstruturada).toContainText("A edição do cadastro não remove esta restrição.");
+
+    await page.getByRole("button", { name: "Ver 1 impedimento de Restrição sem detalhes" }).click();
+    const listaFallback = page.getByRole("list", { name: "Detalhes dos impedimentos de Restrição sem detalhes" });
+    await expect(listaFallback).toContainText("Regra de publicação");
+    await expect(listaFallback).toContainText("Este produto está sujeito a uma restrição de exposição neste canal e não pode ser publicado.");
+    await expect(listaFallback).toContainText("Selecione outro produto autorizado para a loja.");
+    await expect(page.getByRole("button", { name: "Editar produto", exact: true })).toHaveCount(0);
+});
+
+test("separa estado de publicação e disponibilidade informada pelo ERP", async t => {
+    const pendente = produtoLoja(11, "Produto sem avaliação", "PRECO_INVALIDO");
+    pendente.disponibilidade.disponibilidade = null;
+    pendente.disponibilidade.quantidadeMaxima = undefined;
+    const esgotado = produtoLoja(12, "Produto sem saldo", null, true);
+    esgotado.publicado = true;
+    const { page } = await gestaoProdutos(t, { itens: [pendente, esgotado] });
+
+    const linhaPendente = page.getByRole("row").filter({ hasText: "Produto sem avaliação" });
+    await expect(linhaPendente).toContainText("Não publicado");
+    await expect(linhaPendente).toContainText("Não avaliada");
+    const linhaEsgotada = page.getByRole("row").filter({ hasText: "Produto sem saldo" });
+    await expect(linhaEsgotada).toContainText("Publicado");
+    await expect(linhaEsgotada).toContainText("Sem saldo disponível");
+});
+
+test("cadastro de produtos abre por acesso direto e atualização com autenticação", async t => {
+    const page = await pageFor(t);
+    await page.route("http://localhost:8080/**", route => route.fulfill({
+        status: 503, json: { message: "API sintética indisponível" },
+    }));
+
+    for (let tentativa = 0; tentativa < 2; tentativa++) {
+        await page.goto(`${base}/produtos`);
+        await expect(page.getByRole("main").getByRole("heading", { name: "Produtos" })).toBeVisible();
+        assert.equal(new URL(page.url()).pathname, "/produtos");
+        assert.ok(await page.evaluate(() => localStorage.getItem("novexa-auth")));
+        if (tentativa === 0) await page.reload();
+    }
+});
 
 test("publicação: operações individuais usam a loja selecionada e permitem produto esgotado", async t => {
     const item = { ...produtoLoja(10, "Produto inteiro", null, true), categoriaId: 4, categoriaNome: "Bebidas" };
