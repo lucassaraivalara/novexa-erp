@@ -34,6 +34,9 @@ Ativar `SPRING_PROFILES_ACTIVE=prod`. Sem perfil explicito, `application-default
 | `OCI_BUCKET` | Bucket privado existente; padrão de aplicação `novexa-produto-imagens`. A aplicação não cria buckets. |
 | `API_PUBLIC_URL` | Origem HTTPS pública da API, sem caminho ou barra final; usada nos links temporários de imagem. |
 | `IMAGE_URL_TTL_SECONDS` | Validade dos links temporários, entre 60 e 86400 segundos; padrão 900. |
+| `IMAGE_MAX_CONCURRENT_CONVERSIONS` | Opcional: máximo de conversões raster JPEG/PNG→WebP simultâneas na JVM (1 a 16; padrão 2). |
+| `IMAGE_CONVERSION_ACQUIRE_TIMEOUT_MS` | Opcional: tempo máximo de espera na fila de conversão em ms (padrão 15000). |
+| `MULTIPART_MAX_FILE_SIZE` / `MULTIPART_MAX_REQUEST_SIZE` | Opcionais: limites do Multipart Spring Boot para entrada bruta antes da conversão WebP (padrões `10MB` / `11MB`; o objeto WebP final armazenado no OCI permanece limitado a 2 MB). |
 | `SUPABASE_URL` / `SUPABASE_BUCKET` | Opcionais e apenas para ler referências legadas; informar ambos ou nenhum. Não há chave Supabase de escrita. |
 | `PORT` | Configuravel; Compose usa 8080 por padrao, mantendo publicacao somente em loopback. |
 | `JAVA_TOOL_OPTIONS` | Opcional: substitui integralmente os defaults de memoria/GC da imagem. |
@@ -226,7 +229,7 @@ server {
     listen 80;
     server_name API_DOMAIN;
     server_tokens off;
-    client_max_body_size 3m;
+    client_max_body_size 11m;
     access_log off;
 
     location / {
@@ -243,7 +246,7 @@ server {
 }
 ```
 
-O proxy sobrescreve headers enviados pelo cliente; nao adicionar CORS no Nginx, pois a API ja o controla. `client_max_body_size` preserva teto de request 3 MiB existente. Access log desabilitado neste site para nao registrar query strings/PII; diagnostico continua em stdout da API. O bloco HTTP e apenas bootstrap de certificado: **nao publicar uso da API/frontend antes do HTTPS**.
+O proxy sobrescreve headers enviados pelo cliente; nao adicionar CORS no Nginx, pois a API ja o controla. O limite `client_max_body_size 11m;` acomoda a requisição multipart de até 11 MiB exigida pelo upload híbrido (arquivo de até 10 MiB mais o multipart). Esta é a configuração versionada candidata; aplicar no Nginx produtivo somente na publicação autorizada, validar com `nginx -t` e manter cópia da configuração anterior para rollback. Access log desabilitado neste site para nao registrar query strings/PII; diagnostico continua em stdout da API. O bloco HTTP e apenas bootstrap de certificado: **nao publicar uso da API/frontend antes do HTTPS**.
 
 ```bash
 sudo ln -s /etc/nginx/sites-available/novexa-api /etc/nginx/sites-enabled/novexa-api

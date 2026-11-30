@@ -205,6 +205,33 @@ class ProdutoIsolamentoTest {
     }
 
     @Test
+    void uploadImagemJpegEPngConverteParaWebpNoServidorPersisteERecupera() throws Exception {
+        String caminho = "empresas/" + empresa1.getId() + "/produtos/" + produto1.getId()
+                + "/00000000-0000-0000-0000-000000000099.webp";
+        var arquivoCapturado = org.mockito.ArgumentCaptor.forClass(org.springframework.web.multipart.MultipartFile.class);
+        org.mockito.Mockito.when(arquivoStorageService.salvarImagemProduto(
+                org.mockito.ArgumentMatchers.eq(empresa1.getId()), org.mockito.ArgumentMatchers.eq(produto1.getId()),
+                arquivoCapturado.capture())).thenReturn(caminho);
+
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(48, 32, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        java.io.ByteArrayOutputStream jpegOut = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(img, "jpg", jpegOut);
+        MockMultipartFile jpeg = new MockMultipartFile("arquivo", "camera.jpg", "image/jpeg", jpegOut.toByteArray());
+
+        mvc.perform(multipart("/produtos/{id}/imagem", produto1.getId()).file(jpeg)
+                        .header(HttpHeaders.AUTHORIZATION, authorization))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imagemPath").value(caminho));
+
+        org.springframework.web.multipart.MultipartFile salvoNoOci = arquivoCapturado.getValue();
+        assertThat(salvoNoOci.getContentType()).isEqualTo("image/webp");
+        assertThat(salvoNoOci.getOriginalFilename()).isEqualTo("camera.webp");
+        byte[] bytesGravados = salvoNoOci.getBytes();
+        assertThat(new String(bytesGravados, 0, 4, java.nio.charset.StandardCharsets.US_ASCII)).isEqualTo("RIFF");
+        assertThat(new String(bytesGravados, 8, 4, java.nio.charset.StandardCharsets.US_ASCII)).isEqualTo("WEBP");
+    }
+
+    @Test
     void linkDeImagemExpiradoForjadoOuDeOutraEmpresaNaoLêObjeto() throws Exception {
         String caminho = "empresas/" + empresa1.getId() + "/produtos/" + produto1.getId()
                 + "/00000000-0000-0000-0000-000000000043.webp";
