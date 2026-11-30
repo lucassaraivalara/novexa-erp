@@ -58,7 +58,7 @@ test("upload envia multipart com nome do campo e JWT no endpoint dedicado", asyn
     assert.match(request.body, /Content-Type: image\/webp/);
 });
 
-test("converte PNG, JPG e JPEG válidos para WebP antes do multipart", async () => {
+test("converte PNG, JPG e JPEG válidos para WebP, inclusive com MIME vazio ou genérico", async () => {
     const bitmapAnterior = globalThis.createImageBitmap;
     const documentAnterior = globalThis.document;
     globalThis.createImageBitmap = async () => ({ width: 2, height: 2, close() {} });
@@ -72,9 +72,11 @@ test("converte PNG, JPG e JPEG válidos para WebP antes do multipart", async () 
             ["produto.png", "image/png"],
             ["produto.jpg", "image/jpeg"],
             ["produto.jpeg", "image/jpeg"],
+            ["produto-chrome.JPG", ""],
+            ["produto-generico.jpg", "application/octet-stream"],
         ]) {
             await produtoService.enviarImagemProduto(42, arquivoImagem(new Uint8Array([9]), name, type));
-            assert.match(request.body, /name="arquivo"; filename="produto.webp"/);
+            assert.match(request.body, /name="arquivo"; filename="produto(?:-chrome|-generico)?\.webp"/);
             assert.match(request.body, /Content-Type: image\/webp/);
         }
     } finally {
@@ -84,17 +86,71 @@ test("converte PNG, JPG e JPEG válidos para WebP antes do multipart", async () 
     }
 });
 
-test("formato incompatível e arquivo acima do limite são rejeitados antes da requisição", async () => {
+test("arquivo vazio, MIME incompatível, nome sem extensão e tamanho excedido são rejeitados antes da requisição", async () => {
     const antes = requestCount;
     await assert.rejects(
         produtoService.enviarImagemProduto(42, arquivoImagem(new Uint8Array([1]), "produto.heic", "image/heic")),
         /Formato incompatível/,
     );
     await assert.rejects(
+        produtoService.enviarImagemProduto(42, arquivoImagem(new Uint8Array([1]), "produto.jpg", "image/heic")),
+        /Formato incompatível/,
+    );
+    await assert.rejects(
+        produtoService.enviarImagemProduto(42, arquivoImagem(new Uint8Array([1]), "jpg", "")),
+        /Formato incompatível/,
+    );
+    await assert.rejects(
+        produtoService.enviarImagemProduto(42, arquivoImagem(new Uint8Array(0), "vazio.jpg", "image/jpeg")),
+        /arquivo selecionado está vazio/i,
+    );
+    await assert.rejects(
         produtoService.enviarImagemProduto(42, arquivoImagem(new Uint8Array(2 * 1024 * 1024 + 1), "produto.jpg", "image/jpeg")),
         /no máximo 2 MB/,
     );
     assert.equal(requestCount, antes);
+});
+
+test("WebP com MIME genérico preserva bytes e força o Content-Type correto no multipart", async () => {
+    const bitmapAnterior = globalThis.createImageBitmap;
+    const documentAnterior = globalThis.document;
+    globalThis.createImageBitmap = async () => { throw new Error("não deve recomprimir WebP válido"); };
+    if (documentAnterior === undefined) delete globalThis.document;
+    try {
+        await produtoService.enviarImagemProduto(
+            42,
+            arquivoImagem(Buffer.from("RIFF0000WEBP", "ascii"), "produto.webp", "application/octet-stream"),
+        );
+        assert.match(request.body, /name="arquivo"; filename="produto\.webp"/);
+        assert.match(request.body, /Content-Type: image\/webp/);
+    } finally {
+        globalThis.createImageBitmap = bitmapAnterior;
+        if (documentAnterior !== undefined) globalThis.document = documentAnterior;
+    }
+});
+
+test("rejeita WebP convertido acima do limite antes da requisição", async () => {
+    const bitmapAnterior = globalThis.createImageBitmap;
+    const documentAnterior = globalThis.document;
+    const antes = requestCount;
+    globalThis.createImageBitmap = async () => ({ width: 2, height: 2, close() {} });
+    globalThis.document = { createElement: () => ({
+        width: 0,
+        height: 0,
+        getContext: () => ({ drawImage() {} }),
+        toBlob: callback => callback(new Blob([new Uint8Array(2 * 1024 * 1024 + 1)], { type: "image/webp" })),
+    }) };
+    try {
+        await assert.rejects(
+            produtoService.enviarImagemProduto(42, arquivoImagem([1], "produto.jpg", "image/jpeg")),
+            /preparada excede o limite de 2 MB/,
+        );
+        assert.equal(requestCount, antes);
+    } finally {
+        globalThis.createImageBitmap = bitmapAnterior;
+        if (documentAnterior === undefined) delete globalThis.document;
+        else globalThis.document = documentAnterior;
+    }
 });
 
 test("pré-visualização retorna data URL e apresenta falha de leitura local", async () => {

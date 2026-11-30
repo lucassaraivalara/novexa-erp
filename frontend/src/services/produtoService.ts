@@ -12,6 +12,7 @@ export type FiltrosProduto = {
 const LIMITE_IMAGEM_PRODUTO = 2 * 1024 * 1024;
 const TIPOS_IMAGEM_SUPORTADOS = new Set(["image/jpeg", "image/jpg", "image/pjpeg", "image/png", "image/webp"]);
 const EXTENSOES_IMAGEM_SUPORTADAS = new Set(["jpg", "jpeg", "png", "webp"]);
+const TIPOS_MIME_GENERICOS = new Set(["application/octet-stream", "binary/octet-stream"]);
 const TEMPO_LIMITE_UPLOAD_IMAGEM_MS = 60_000;
 
 class ErroImagemProduto extends Error {
@@ -21,14 +22,25 @@ class ErroImagemProduto extends Error {
     }
 }
 
+function obterExtensaoImagem(nomeArquivo: string): string {
+    const indicePonto = nomeArquivo.lastIndexOf(".");
+    if (indicePonto <= 0 || indicePonto === nomeArquivo.length - 1) return "";
+    return nomeArquivo.slice(indicePonto + 1).toLowerCase();
+}
+
 export function validarArquivoImagem(arquivo: File): string | null {
+    if (arquivo.size <= 0) {
+        return "O arquivo selecionado está vazio. Escolha uma imagem válida.";
+    }
+
     if (arquivo.size > LIMITE_IMAGEM_PRODUTO) {
         return "A imagem deve ter no máximo 2 MB.";
     }
 
     const tipo = arquivo.type.trim().toLowerCase();
-    const extensao = arquivo.name.split(".").pop()?.toLowerCase() ?? "";
-    if (tipo ? !TIPOS_IMAGEM_SUPORTADOS.has(tipo) : !EXTENSOES_IMAGEM_SUPORTADAS.has(extensao)) {
+    const extensao = obterExtensaoImagem(arquivo.name);
+    const tipoGenerico = !tipo || TIPOS_MIME_GENERICOS.has(tipo);
+    if (!TIPOS_IMAGEM_SUPORTADOS.has(tipo) && !(tipoGenerico && EXTENSOES_IMAGEM_SUPORTADAS.has(extensao))) {
         return "Formato incompatível. Selecione uma imagem JPG, JPEG, PNG ou WebP.";
     }
 
@@ -110,7 +122,7 @@ export async function enviarImagemProduto(id: number, arquivo: File): Promise<Pr
     if (erroValidacao) throw new ErroImagemProduto(erroValidacao);
 
     const formulario = new FormData();
-    const imagemWebp = arquivo.type.toLowerCase() === "image/webp" ? arquivo : await converterParaWebp(arquivo);
+    const imagemWebp = await obterImagemWebp(arquivo);
     if (imagemWebp.size > LIMITE_IMAGEM_PRODUTO) {
         throw new ErroImagemProduto("A imagem preparada excede o limite de 2 MB. Escolha um arquivo menor.");
     }
@@ -120,6 +132,29 @@ export async function enviarImagemProduto(id: number, arquivo: File): Promise<Pr
         timeout: TEMPO_LIMITE_UPLOAD_IMAGEM_MS,
     });
     return resposta.data;
+}
+
+async function obterImagemWebp(arquivo: File): Promise<Blob> {
+    const tipo = arquivo.type.trim().toLowerCase();
+    const extensao = obterExtensaoImagem(arquivo.name);
+    let webpPelaAssinatura = false;
+
+    if (tipo !== "image/webp" && (TIPOS_MIME_GENERICOS.has(tipo) || !tipo) && extensao === "webp" && arquivo.size >= 12) {
+        try {
+            const bytes = new Uint8Array(await arquivo.slice(0, 12).arrayBuffer());
+            webpPelaAssinatura =
+                String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" &&
+                String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+        } catch {
+            webpPelaAssinatura = false;
+        }
+    }
+
+    if (tipo === "image/webp" || webpPelaAssinatura) {
+        return new Blob([arquivo], { type: "image/webp" });
+    }
+
+    return converterParaWebp(arquivo);
 }
 
 type ImagemDecodificada = {

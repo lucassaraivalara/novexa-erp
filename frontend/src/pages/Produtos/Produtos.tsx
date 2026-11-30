@@ -61,6 +61,7 @@ function Produtos() {
     const [pagina, setPagina] = useState(0);
     const [porPagina, setPorPagina] = useState(25);
     const lojaDeRetornoId = useRef<number | null>(null);
+    const produtoCriadoComImagemPendenteId = useRef<number | null>(null);
 
     const [totalItems, setTotalItems] = useState(0);
     const [carregando, setCarregando] = useState(false);
@@ -68,6 +69,7 @@ function Produtos() {
     const [ordenacao, setOrdenacao] = useState({ campo: "nome", direcao: "asc" as "asc" | "desc" });
     const termoBusca = termoLocal;
     const recarregar = () => setRevisao(v => v + 1);
+    const salvamentoEmAndamento = useRef(false);
     useEffect(() => {
         const controller = new AbortController();
         if (!empresaId) return;
@@ -94,6 +96,7 @@ function Produtos() {
     function removerCampoBusca() { setCampoBusca(null); setPagina(0); }
 
     function abrirCadastro() {
+        produtoCriadoComImagemPendenteId.current = null;
         setDuplicando(false);
         setProdutoEmEdicao(null);
         setErroFormulario("");
@@ -102,6 +105,7 @@ function Produtos() {
 
     const abrirEdicao = useCallback(async (produto: Pick<Produto, "id">) => {
         if (!empresaId) return;
+        produtoCriadoComImagemPendenteId.current = null;
         setDuplicando(false);
         setProdutoEmEdicao({ id: produto.id } as Produto);
         setErroFormulario("");
@@ -128,6 +132,7 @@ function Produtos() {
 
     async function abrirDuplicacao(produto: Produto) {
         if (!empresaId) return;
+        produtoCriadoComImagemPendenteId.current = null;
         setDuplicando(true);
         setProdutoEmEdicao(produto);
         setErroFormulario("");
@@ -145,9 +150,12 @@ function Produtos() {
 
     function fecharFormulario() {
         if (salvando) return;
+        const cadastroParcial = produtoCriadoComImagemPendenteId.current !== null;
+        produtoCriadoComImagemPendenteId.current = null;
         setFormularioAberto(false);
         setProdutoEmEdicao(null);
         setErroFormulario("");
+        if (cadastroParcial) recarregar();
         if (lojaDeRetornoId.current !== null) {
             const lojaId = lojaDeRetornoId.current;
             lojaDeRetornoId.current = null;
@@ -156,20 +164,33 @@ function Produtos() {
     }
 
     async function salvarProduto(dados: ProdutoInput, arquivoImagem: File | null, removerImagem: boolean) {
+        if (salvamentoEmAndamento.current) return;
+        salvamentoEmAndamento.current = true;
         setSalvando(true);
         setErroFormulario("");
-        let etapa = produtoEmEdicao && !duplicando ? "atualização do produto" : "cadastro do produto";
+        const produtoOriginal = produtoEmEdicao && !duplicando ? produtoEmEdicao : null;
+        const criandoProduto = produtoOriginal === null;
+        const idCadastroPendente = criandoProduto ? produtoCriadoComImagemPendenteId.current : null;
+        let etapa = produtoOriginal || idCadastroPendente !== null ? "atualização do produto" : "cadastro do produto";
+        let produtoPersistido: Produto | null = null;
         try {
-            const produtoSalvo = produtoEmEdicao && !duplicando
-                ? await atualizarProduto(produtoEmEdicao.id, dados)
-                : await cadastrarProduto(dados);
+            const produtoSalvo = produtoOriginal
+                ? await atualizarProduto(produtoOriginal.id, dados)
+                : idCadastroPendente !== null
+                    ? await atualizarProduto(idCadastroPendente, dados)
+                    : await cadastrarProduto(dados);
+            produtoPersistido = produtoSalvo;
+            if (criandoProduto && idCadastroPendente === null && arquivoImagem) {
+                produtoCriadoComImagemPendenteId.current = produtoSalvo.id;
+            }
             if (arquivoImagem) {
                 etapa = "envio da imagem";
                 await enviarImagemProduto(produtoSalvo.id, arquivoImagem);
-            } else if (produtoEmEdicao && !duplicando && removerImagem) {
+            } else if (produtoOriginal && removerImagem) {
                 etapa = "remoção da imagem";
                 await removerImagemProduto(produtoSalvo.id);
             }
+            produtoCriadoComImagemPendenteId.current = null;
             if (produtoEmEdicao && !duplicando) {
                 setNotificacao({ mensagem: "Produto atualizado com sucesso.", tipo: "success" });
             } else {
@@ -187,8 +208,14 @@ function Produtos() {
             const mensagem = etapa === "envio da imagem"
                 ? obterMensagemFalhaUploadImagem(erro, "não foi possível concluir a operação.")
                 : obterMensagemDaApi(erro, "não foi possível concluir a operação.");
-            setErroFormulario(`${etapa}: ${mensagem}`);
+            const complementoParcial = produtoPersistido && etapa === "envio da imagem"
+                ? criandoProduto
+                    ? " O produto foi salvo, mas a imagem ficou pendente. Tente salvar novamente para reenviá-la sem duplicar o cadastro."
+                    : " Os dados do produto foram salvos, mas a imagem ficou pendente. Tente salvar novamente para reenviá-la."
+                : "";
+            setErroFormulario(`${etapa}: ${mensagem}${complementoParcial}`);
         } finally {
+            salvamentoEmAndamento.current = false;
             setSalvando(false);
         }
     }

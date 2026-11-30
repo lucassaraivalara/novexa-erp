@@ -10,7 +10,9 @@ const [listagem, formulario] = await Promise.all([
 test("Duplicar consulta a origem e salva por POST sem editar o registro original", () => {
     assert.match(listagem, /rotulo: "Duplicar"/);
     assert.match(listagem, /setProdutoEmEdicao\(await buscarProdutoPorId\(produto\.id\)\)/);
-    assert.match(listagem, /produtoEmEdicao && !duplicando\s*\? await atualizarProduto/);
+    assert.match(listagem, /const produtoOriginal = produtoEmEdicao && !duplicando \? produtoEmEdicao : null/);
+    assert.match(listagem, /produtoOriginal\s*\? await atualizarProduto/);
+    assert.match(listagem, /idCadastroPendente !== null\s*\? await atualizarProduto/);
     assert.match(listagem, /: await cadastrarProduto\(dados\)/);
 });
 
