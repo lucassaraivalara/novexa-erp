@@ -332,3 +332,40 @@ A ativação técnica do modo ERP SHALL poder ocorrer com catálogo vazio median
 - **WHEN** o Product Owner autoriza habilitar o modo ERP para uma loja sem vínculos publicados e a aprovação comercial 0.6 ainda está pendente
 - **THEN** o Site-Loja inicia com catálogo vazio, sem importar STATIC nem publicar produtos ERP automaticamente
 - **AND** nenhum produto comercial pode ser publicado até concluir a revisão 0.6 e 4.2
+
+### Requirement: RN26 — Avisos cadastrais exigem confirmação, não bloqueio absoluto
+A gestão SHALL permitir publicar produto ativo, simples e com preço positivo apesar de avisos cadastrais ou operacionais confirmáveis, desde que o usuário confirme explicitamente os avisos. Sem confirmação, a publicação SHALL permanecer inalterada. Restrições revisadas, dados comerciais indispensáveis ausentes, loja inativa e operações que comprometam a integridade da sacola continuam impeditivos. A decisão SHALL ser registrada na auditoria da empresa e do produto.
+
+#### Scenario: Publicar produto com avisos confirmáveis
+- **WHEN** o usuário confirma todos os avisos apresentados para um produto sem bloqueios impeditivos
+- **THEN** o vínculo é publicado, o catálogo é invalidado após o commit e a auditoria registra usuário, loja e códigos dos avisos confirmados
+
+#### Scenario: Tentar publicar sem confirmar avisos
+- **WHEN** o produto tem avisos confirmáveis e a solicitação não declara confirmação
+- **THEN** o servidor não altera o vínculo e retorna os avisos estruturados para a interface
+
+#### Scenario: Produto sem foto ou descrição e produto esgotado
+- **WHEN** um produto elegível não tem imagem ou descrição, ou tem estoque efetivo zero
+- **THEN** o lojista pode publicá-lo após confirmação; a vitrine usa o fallback de imagem ou descrição e o produto esgotado não aceita compra
+
+### Requirement: RN27 — Classificação automática não confirma proibição
+Termos no nome ou categoria SHALL servir somente como sinal de revisão. A classificação automática incerta SHALL impedir a exposição até revisão por ADMIN, mas SHALL NOT ser registrada como restrição legal confirmada. Somente ADMIN da empresa autenticada pode definir classificação `PERMITIDO` ou `RESTRITO`, com justificativa obrigatória e trilha de auditoria. `RESTRITO` SHALL bloquear publicação, catálogo público e validação de sacola; `PERMITIDO` remove somente o bloqueio de classificação e não supera outras regras impeditivas.
+
+#### Scenario: Sinal automático em nome ou categoria
+- **WHEN** um termo sinaliza possível classificação regulatória
+- **THEN** a interface pede revisão e o servidor não publica nem expõe o produto como se a proibição estivesse confirmada
+
+#### Scenario: ADMIN revisa classificação
+- **WHEN** um ADMIN da empresa registra classificação e justificativa para o produto autorizado
+- **THEN** o sistema persiste revisor, data e justificativa, registra auditoria e invalida o catálogo após o commit
+
+#### Scenario: Usuário sem permissão tenta revisar
+- **WHEN** usuário sem perfil ADMIN ou de outra empresa tenta alterar a classificação
+- **THEN** o servidor recusa a operação sem alterar produto, publicação ou catálogo
+
+### Requirement: RN28 — Pendências orientam a próxima ação
+A interface SHALL exibir contagens globais da loja, todas as pendências estruturadas e suas consequências. Quando houver vários itens, SHALL apresentar cada um sem cortar o texto. A ação de edição SHALL abrir diretamente o produto selecionado e permitir retornar à mesma loja após salvar ou cancelar; publicação, despublicação e edição SHALL atualizar listagem e indicadores pela resposta atual do servidor.
+
+#### Scenario: Editar um produto a partir da gestão da loja
+- **WHEN** o usuário aciona a edição de uma pendência cadastral
+- **THEN** o ERP abre o cadastro do produto correspondente e, ao concluir ou cancelar, retorna à gestão de produtos daquela loja

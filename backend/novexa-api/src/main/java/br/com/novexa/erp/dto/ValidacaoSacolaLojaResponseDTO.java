@@ -15,6 +15,7 @@ public record ValidacaoSacolaLojaResponseDTO(boolean podeProsseguir, List<Item> 
         PRODUTO_INATIVO,
         PRECO_INVALIDO,
         PRODUTO_COMPOSTO,
+        CLASSIFICACAO_PENDENTE,
         PRODUTO_RESTRITO
     }
 

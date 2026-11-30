@@ -3,6 +3,7 @@ package br.com.novexa.erp.service;
 import br.com.novexa.erp.entity.ProdutoEntity;
 import br.com.novexa.erp.entity.CategoriaProdutoEntity;
 import br.com.novexa.erp.entity.EmpresaEntity;
+import br.com.novexa.erp.entity.ClassificacaoOnline;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -79,24 +80,76 @@ class ElegibilidadePublicacaoServiceTest {
     }
 
     @Test
-    void bloqueiaProdutosRestritosEPermiteAcessoriosMesmoEmCategoriaFumigena() {
+    void sinaisAutomaticosPedemRevisaoSemDeclararRestricaoLegal() {
         var empresa = new EmpresaEntity();
         var categoriaFumigenos = new CategoriaProdutoEntity(empresa, "Fumígenos", true);
 
         var tabaco = produto("UN");
         tabaco.setNome("Tabaco Hakkah 20g");
         tabaco.setCategoria(categoriaFumigenos);
-        assertThat(elegibilidade.avaliar(tabaco).motivo())
-                .isEqualTo(ElegibilidadePublicacaoService.Motivo.PRODUTO_RESTRITO);
+        var sinal = elegibilidade.avaliar(tabaco);
+        assertThat(sinal.motivo()).isEqualTo(ElegibilidadePublicacaoService.Motivo.CLASSIFICACAO_PENDENTE);
+        assertThat(sinal.pendencias()).anySatisfy(p -> {
+            assertThat(p.codigo()).isEqualTo("CLASSIFICACAO_PENDENTE");
+            assertThat(p.confirmavel()).isFalse();
+            assertThat(p.acao()).isEqualTo(br.com.novexa.erp.dto.PendenciaPublicacaoLojaDTO.Acao.REVISAR_CLASSIFICACAO);
+        });
 
         var acessorio = produto("UN");
         acessorio.setNome("Piteira de metal");
         acessorio.setCategoria(categoriaFumigenos);
+        acessorio.setClassificacaoOnline(ClassificacaoOnline.PERMITIDO);
         assertThat(elegibilidade.avaliar(acessorio).elegivel()).isTrue();
 
         var portaTabaco = produto("UN");
         portaTabaco.setNome("Porta tabaco");
-        assertThat(elegibilidade.avaliar(portaTabaco).elegivel()).isTrue();
+        assertThat(elegibilidade.avaliar(portaTabaco).motivo())
+                .isEqualTo(ElegibilidadePublicacaoService.Motivo.CLASSIFICACAO_PENDENTE);
+    }
+
+    @Test
+    void restricaoConfirmadaBloqueiaMesmoComAvisosCadastrais() {
+        var produto = produto("UN");
+        produto.setClassificacaoOnline(ClassificacaoOnline.RESTRITO);
+
+        var resultado = elegibilidade.avaliar(produto);
+
+        assertThat(resultado.motivo()).isEqualTo(ElegibilidadePublicacaoService.Motivo.PRODUTO_RESTRITO);
+        assertThat(resultado.exigeConfirmacao()).isTrue();
+        assertThat(resultado.pendencias()).anySatisfy(p -> {
+            assertThat(p.codigo()).isEqualTo("PRODUTO_RESTRITO");
+            assertThat(p.confirmavel()).isFalse();
+        });
+    }
+
+    @Test
+    void cadastroIncompletoEEstoqueZeradoSaoAvisosConfirmaveis() {
+        var empresa = new EmpresaEntity();
+        empresa.setControlaEstoque(true);
+        var produto = produto("UN");
+        produto.setEmpresa(empresa);
+        produto.setEstoqueAtual(BigDecimal.ZERO);
+
+        var resultado = elegibilidade.avaliar(produto);
+
+        assertThat(resultado.elegivel()).isTrue();
+        assertThat(resultado.exigeConfirmacao()).isTrue();
+        assertThat(resultado.pendencias()).extracting(p -> p.codigo())
+                .contains("DESCRICAO_AUSENTE", "IMAGEM_AUSENTE", "CATEGORIA_AUSENTE", "ESTOQUE_ZERADO");
+        assertThat(resultado.pendencias()).allSatisfy(p -> assertThat(p.confirmavel()).isTrue());
+    }
+
+    @Test
+    void estoqueNaoControladoNaoGeraAvisoDeEstoque() {
+        var empresa = new EmpresaEntity();
+        empresa.setControlaEstoque(true);
+        var produto = produto("UN");
+        produto.setEmpresa(empresa);
+        produto.setControlaEstoque(false);
+        produto.setEstoqueAtual(BigDecimal.ZERO);
+
+        assertThat(elegibilidade.avaliar(produto).pendencias())
+                .noneMatch(p -> p.codigo().equals("ESTOQUE_ZERADO"));
     }
 
     @Test

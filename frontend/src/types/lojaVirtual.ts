@@ -8,6 +8,24 @@ export type LojaVirtual = {
     dataAtualizacao: string;
 };
 
+export type PendenciaPublicacao = {
+    codigo: string;
+    categoria: "CADASTRO" | "COMERCIAL" | "RESTRICAO" | "LOJA";
+    titulo: string;
+    descricao: string;
+    camposResponsaveis: string[];
+    orientacao: string;
+    acao: "EDITAR_PRODUTO" | "ATIVAR_LOJA" | "REVISAR_CLASSIFICACAO" | "NENHUMA";
+    confirmavel: boolean;
+};
+
+export type ClassificacaoOnline = {
+    classificacao: "AUTOMATICA" | "PERMITIDO" | "RESTRITO";
+    justificativa: string | null;
+    revisorId: number | null;
+    revisadoEm: string | null;
+};
+
 export type ProdutoLojaVirtual = {
     produtoId: number;
     nome: string;
@@ -21,8 +39,10 @@ export type ProdutoLojaVirtual = {
     publicado: boolean;
     exposicaoPermitida: boolean;
     motivo: string | null;
+    pendencias: PendenciaPublicacao[];
+    classificacaoOnline: ClassificacaoOnline;
     disponibilidade: {
-        elegibilidade: { motivo: string | null };
+        elegibilidade: { motivo: string | null; pendencias: PendenciaPublicacao[] };
         disponibilidade?: "UNCONTROLLED" | "SOLD_OUT" | "AVAILABLE";
         quantidadeMaxima?: number;
         estoqueBaixo?: boolean;
@@ -35,4 +55,12 @@ export type ResultadoPublicacaoLoja = {
     publicado: boolean | null;
     alterado: boolean;
     motivo: string | null;
+    pendencias?: PendenciaPublicacao[];
+};
+
+export type ResumoProdutosLojaVirtual = {
+    publicados: number;
+    naoPublicados: number;
+    comAvisosOuBloqueios: number;
+    semImagem: number;
 };

@@ -1,6 +1,7 @@
 import ClassificacaoProdutoCampos from "./ClassificacaoProdutoCampos";
 import { semClassificacao, filtrosClassificacao } from "./classificacaoProdutoUtils";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
@@ -39,6 +40,8 @@ type Notificacao = { mensagem: string; tipo: "success" | "error" };
 
 function Produtos() {
     const empresaId = obterEmpresaAtiva()?.id;
+    const location = useLocation();
+    const navigate = useNavigate();
     const [produtos, setProdutos] = useState<Produto[]>([]);
     const [erroCarregamento, setErroCarregamento] = useState("");
     const [formularioAberto, setFormularioAberto] = useState(false);
@@ -57,6 +60,7 @@ function Produtos() {
     const [termoLocal, setTermoLocal] = useState("");
     const [pagina, setPagina] = useState(0);
     const [porPagina, setPorPagina] = useState(25);
+    const lojaDeRetornoId = useRef<number | null>(null);
 
     const [totalItems, setTotalItems] = useState(0);
     const [carregando, setCarregando] = useState(false);
@@ -96,10 +100,10 @@ function Produtos() {
         setFormularioAberto(true);
     }
 
-    async function abrirEdicao(produto: Produto) {
+    const abrirEdicao = useCallback(async (produto: Pick<Produto, "id">) => {
         if (!empresaId) return;
         setDuplicando(false);
-        setProdutoEmEdicao(produto);
+        setProdutoEmEdicao({ id: produto.id } as Produto);
         setErroFormulario("");
         setFormularioAberto(true);
         setCarregandoProduto(true);
@@ -110,7 +114,17 @@ function Produtos() {
         } finally {
             setCarregandoProduto(false);
         }
-    }
+    }, [empresaId]);
+
+    useEffect(() => {
+        const state = location.state as { abrirProdutoId?: unknown; retornarParaLojaId?: unknown } | null;
+        const produtoId = state?.abrirProdutoId;
+        const lojaId = state?.retornarParaLojaId;
+        if (typeof produtoId !== "number" || !Number.isSafeInteger(produtoId) || produtoId <= 0 || !empresaId) return;
+        lojaDeRetornoId.current = typeof lojaId === "number" && Number.isSafeInteger(lojaId) && lojaId > 0 ? lojaId : null;
+        navigate(location.pathname, { replace: true, state: null });
+        window.setTimeout(() => { void abrirEdicao({ id: produtoId }); }, 0);
+    }, [empresaId, location.key, location.pathname, location.state, navigate, abrirEdicao]);
 
     async function abrirDuplicacao(produto: Produto) {
         if (!empresaId) return;
@@ -134,6 +148,11 @@ function Produtos() {
         setFormularioAberto(false);
         setProdutoEmEdicao(null);
         setErroFormulario("");
+        if (lojaDeRetornoId.current !== null) {
+            const lojaId = lojaDeRetornoId.current;
+            lojaDeRetornoId.current = null;
+            navigate("/minha-loja-virtual", { state: { reabrirProdutosLojaId: lojaId } });
+        }
     }
 
     async function salvarProduto(dados: ProdutoInput, arquivoImagem: File | null, removerImagem: boolean) {
@@ -159,6 +178,11 @@ function Produtos() {
             setFormularioAberto(false);
             setProdutoEmEdicao(null);
             recarregar();
+            if (lojaDeRetornoId.current !== null) {
+                const lojaId = lojaDeRetornoId.current;
+                lojaDeRetornoId.current = null;
+                navigate("/minha-loja-virtual", { state: { reabrirProdutosLojaId: lojaId } });
+            }
         } catch (erro) {
             setErroFormulario(`${etapa}: ${obterMensagemDaApi(erro, "não foi possível concluir a operação.")}`);
         } finally {

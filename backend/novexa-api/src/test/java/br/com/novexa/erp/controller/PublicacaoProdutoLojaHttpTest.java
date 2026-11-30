@@ -237,15 +237,76 @@ class PublicacaoProdutoLojaHttpTest {
         produto.setNome("Tabaco Hakkah 20g");
         produtos.saveAndFlush(produto);
 
+        alterar(loja, produto, true, false).andExpect(jsonPath("$.sucesso").value(false))
+                .andExpect(jsonPath("$.motivo").value("CLASSIFICACAO_PENDENTE"));
+        produto.setClassificacaoOnline(ClassificacaoOnline.RESTRITO);
+        produtos.saveAndFlush(produto);
         alterar(loja, produto, true).andExpect(jsonPath("$.sucesso").value(false))
                 .andExpect(jsonPath("$.motivo").value("PRODUTO_RESTRITO"));
-        assertThat(publicacoes.findByEmpresa_IdAndLoja_IdAndProduto_Id(empresa.getId(), loja.getId(), produto.getId()))
-                .isEmpty();
+        vincularPublicado(loja, produto);
+        assertThat(vinculo(loja).isPublicado()).isTrue();
+        mvc.perform(get("/v1/public/lojas/" + loja.getPublicId() + "/catalogo"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.produtos.length()").value(0));
+        var publicacaoRestrita = vinculo(loja);
+        publicacaoRestrita.setPublicado(false);
+        publicacoes.saveAndFlush(publicacaoRestrita);
+        assertThat(vinculo(loja).isPublicado()).isFalse();
 
         produto.setNome("Piteira de metal");
+        produto.setClassificacaoOnline(ClassificacaoOnline.PERMITIDO);
         produtos.saveAndFlush(produto);
         alterar(loja, produto, true).andExpect(jsonPath("$.sucesso").value(true))
                 .andExpect(jsonPath("$.publicado").value(true));
+    }
+
+    @Test void avisoExigeConfirmacaoExplicitaEAuditaDecisaoDoLojista() throws Exception {
+        produto.setDescricao(null);
+        produto.setImagemPath(null);
+        produto.setCategoria(null);
+        produtos.saveAndFlush(produto);
+
+        alterar(loja, produto, true, false).andExpect(jsonPath("$.sucesso").value(false))
+                .andExpect(jsonPath("$.motivo").value("CONFIRMACAO_AVISOS_NECESSARIA"))
+                .andExpect(jsonPath("$.pendencias.length()").value(3))
+                .andExpect(jsonPath("$.pendencias[0].confirmavel").value(true));
+        assertThat(publicacoes.findByEmpresa_IdAndLoja_IdAndProduto_Id(empresa.getId(), loja.getId(), produto.getId()))
+                .isEmpty();
+
+        mvc.perform(put(base(loja) + "/" + produto.getId() + "/publicacao").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(Map.of("publicado", true, "confirmarAvisos", true))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.sucesso").value(true))
+                .andExpect(jsonPath("$.publicado").value(true));
+        assertThat(auditoria.findByEmpresaIdAndProdutoIdOrderByDataHoraDescIdDesc(empresa.getId(), produto.getId()))
+                .anySatisfy(a -> {
+                    assertThat(a.campo).isEqualTo("publicacao_aviso_confirmado");
+                    assertThat(a.usuario.getEmpresa().getId()).isEqualTo(empresa.getId());
+                    assertThat(a.valorAnterior).contains("DESCRICAO_AUSENTE", "IMAGEM_AUSENTE", "CATEGORIA_AUSENTE");
+                });
+    }
+
+    @Test void revisaoAdministrativaComJustificativaLiberaAcessorioSemApagarAClassificacaoDoHistorico() throws Exception {
+        produto.setNome("Piteira de metal");
+        produto.setCategoria(categorias.saveAndFlush(new CategoriaProdutoEntity(empresa, "Fumígenos", true)));
+        produtos.saveAndFlush(produto);
+
+        alterar(loja, produto, true).andExpect(jsonPath("$.motivo").value("CLASSIFICACAO_PENDENTE"));
+        mvc.perform(put(base(loja) + "/" + produto.getId() + "/classificacao-online")
+                        .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(Map.of("classificacao", "PERMITIDO",
+                                "justificativa", "Acessório identificado e revisado pelo cadastro da empresa."))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.classificacao").value("PERMITIDO"));
+
+        alterar(loja, produto, true).andExpect(jsonPath("$.sucesso").value(true))
+                .andExpect(jsonPath("$.publicado").value(true));
+        assertThat(auditoria.findByEmpresaIdAndProdutoIdOrderByDataHoraDescIdDesc(empresa.getId(), produto.getId()))
+                .anySatisfy(a -> assertThat(a.campo).isEqualTo("classificacao_online"));
+
+        mvc.perform(put(base(alheia) + "/" + produto.getId() + "/classificacao-online")
+                        .header("Authorization", tokenB).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(Map.of("classificacao", "PERMITIDO",
+                                "justificativa", "Tentativa fora da empresa para validar isolamento."))))
+                .andExpect(status().isForbidden());
     }
 
     private void vincularPublicado(LojaVirtualEntity lojaDestino, ProdutoEntity produtoDestino) {
@@ -278,8 +339,13 @@ class PublicacaoProdutoLojaHttpTest {
                 .andExpect(status().isOk());
     }
     private org.springframework.test.web.servlet.ResultActions alterar(LojaVirtualEntity l,ProdutoEntity p,boolean publicar) throws Exception {
+        return alterar(l,p,publicar,publicar);
+    }
+    private org.springframework.test.web.servlet.ResultActions alterar(LojaVirtualEntity l,ProdutoEntity p,boolean publicar,boolean confirmarAvisos) throws Exception {
+        var pedido = new HashMap<String, Object>(); pedido.put("publicado", publicar);
+        if (confirmarAvisos) pedido.put("confirmarAvisos", true);
         return mvc.perform(put(base(l)+"/"+p.getId()+"/publicacao").header("Authorization",token).contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsBytes(Map.of("publicado",publicar)))).andExpect(status().isOk());
+                .content(json.writeValueAsBytes(pedido))).andExpect(status().isOk());
     }
     private String base(LojaVirtualEntity l) {return "/lojas-virtuais/"+l.getId()+"/produtos";}
     private PublicacaoProdutoLojaEntity vinculo(LojaVirtualEntity l) {
@@ -287,5 +353,5 @@ class PublicacaoProdutoLojaHttpTest {
     }
     private EmpresaEntity empresa() {var e=new EmpresaEntity();e.setRazaoSocial("Empresa");e.setAtivo(true);e.getCadastro().setRegimeTributario(RegimeTributario.SIMPLES_NACIONAL);return empresas.saveAndFlush(e);}
     private LojaVirtualEntity loja(EmpresaEntity e) {var l=new LojaVirtualEntity();l.setEmpresa(e);l.setNome("Loja");return lojas.saveAndFlush(l);}
-    private ProdutoEntity produto(EmpresaEntity e) {var p=new ProdutoEntity();p.setEmpresa(e);p.setNome("Produto");p.setUnidadeMedida("UN");p.setPrecoVenda(BigDecimal.TEN);p.setEstoqueAtual(new BigDecimal("2.500"));return produtos.saveAndFlush(p);}
+    private ProdutoEntity produto(EmpresaEntity e) {var p=new ProdutoEntity();p.setEmpresa(e);p.setNome("Produto");p.setDescricao("Descrição de teste");p.setImagemPath("fixture-image");p.setCategoria(categorias.saveAndFlush(new CategoriaProdutoEntity(e,"Geral",true)));p.setUnidadeMedida("UN");p.setPrecoVenda(BigDecimal.TEN);p.setEstoqueAtual(new BigDecimal("2.500"));return produtos.saveAndFlush(p);}
 }
