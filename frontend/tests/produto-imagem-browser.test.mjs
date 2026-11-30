@@ -96,7 +96,7 @@ after(async () => {
     await server?.close();
 });
 
-async function abrirFormulario(browser, { forcarFallback = false } = {}) {
+async function abrirFormulario(browser, { forcarFallback = false, webpIndisponivel = false } = {}) {
     const page = await browser.newPage();
     const errosJavaScript = [];
     const requisicoesImagem = [];
@@ -111,6 +111,13 @@ async function abrirFormulario(browser, { forcarFallback = false } = {}) {
             configurable: true,
             value: undefined,
         }));
+    }
+    if (webpIndisponivel) {
+        await page.addInitScript(() => {
+            HTMLCanvasElement.prototype.toBlob = function (callback) {
+                callback(new Blob([new Uint8Array([1, 2, 3])], { type: "image/png" }));
+            };
+        });
     }
     let imagemPersistida = false;
     await page.route("**/*", async route => {
@@ -349,6 +356,34 @@ for (const [nome, browser] of [["Chromium", () => chromiumBrowser], ["WebKit", (
         }
     });
 
+    test(`${nome}: fallback mantém o JPG original quando o navegador não codifica WebP`, async () => {
+        const { page, errosJavaScript, requisicoesImagem } = await abrirFormulario(browser(), {
+            forcarFallback: nome === "WebKit",
+            webpIndisponivel: true,
+        });
+        try {
+            const input = page.locator('input[name="imagem"]');
+            await input.setInputFiles({
+                name: "original.jpg",
+                mimeType: "image/jpeg",
+                buffer: await criarImagemSintetica(page, "image/jpeg"),
+            });
+            await expect(page.locator('img[alt="Imagem do produto"]')).toHaveJSProperty("naturalWidth", 2);
+            await page.getByLabel("Nome").fill("Produto sintético");
+            await page.getByRole("tab", { name: "Preços e estoque" }).click();
+            await page.getByLabel("Preço de venda").fill("10,00");
+            await page.locator('button[type="submit"]').click();
+            await expect.poll(() => page.evaluate(() => Boolean(window.resultadoSalvamento))).toBe(true);
+
+            assert.equal(requisicoesImagem.length, 1);
+            assert.match(requisicoesImagem[0].body, /name="arquivo"; filename="original\.jpg"/);
+            assert.match(requisicoesImagem[0].body, /Content-Type: image\/jpeg/);
+            assert.deepEqual(errosJavaScript, []);
+        } finally {
+            await page.close();
+        }
+    });
+
     test(`${nome}: formato inválido, limite e erro de leitura têm feedback recuperável`, async () => {
         const { page, errosJavaScript } = await abrirFormulario(browser());
         try {
@@ -387,9 +422,9 @@ for (const [nome, browser] of [["Chromium", () => chromiumBrowser], ["WebKit", (
             await input.setInputFiles({
                 name: "grande.png",
                 mimeType: "image/png",
-                buffer: Buffer.alloc(2 * 1024 * 1024 + 1),
+                buffer: Buffer.alloc(10 * 1024 * 1024 + 1),
             });
-            await expect(page.getByRole("alert")).toContainText("no máximo 2 MB");
+            await expect(page.getByRole("alert")).toContainText("no máximo 10 MB");
             await expect(salvar).toBeDisabled();
 
             await page.evaluate(() => {

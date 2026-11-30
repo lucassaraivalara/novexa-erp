@@ -86,7 +86,7 @@ test("converte PNG, JPG e JPEG válidos para WebP, inclusive com MIME vazio ou g
     }
 });
 
-test("arquivo vazio, MIME incompatível, nome sem extensão e tamanho excedido são rejeitados antes da requisição", async () => {
+test("arquivo vazio, MIME incompatível, nome sem extensão e limites de entrada são rejeitados antes da requisição", async () => {
     const antes = requestCount;
     await assert.rejects(
         produtoService.enviarImagemProduto(42, arquivoImagem(new Uint8Array([1]), "produto.heic", "image/heic")),
@@ -105,8 +105,12 @@ test("arquivo vazio, MIME incompatível, nome sem extensão e tamanho excedido s
         /arquivo selecionado está vazio/i,
     );
     await assert.rejects(
-        produtoService.enviarImagemProduto(42, arquivoImagem(new Uint8Array(2 * 1024 * 1024 + 1), "produto.jpg", "image/jpeg")),
-        /no máximo 2 MB/,
+        produtoService.enviarImagemProduto(42, arquivoImagem(new Uint8Array(10 * 1024 * 1024 + 1), "produto.jpg", "image/jpeg")),
+        /no máximo 10 MB/,
+    );
+    await assert.rejects(
+        produtoService.enviarImagemProduto(42, arquivoImagem(new Uint8Array(2 * 1024 * 1024 + 1), "produto.webp", "image/webp")),
+        /WebP deve ter no máximo 2 MB/,
     );
     assert.equal(requestCount, antes);
 });
@@ -129,10 +133,9 @@ test("WebP com MIME genérico preserva bytes e força o Content-Type correto no 
     }
 });
 
-test("rejeita WebP convertido acima do limite antes da requisição", async () => {
+test("usa o original JPG quando a conversão WebP excede o limite final", async () => {
     const bitmapAnterior = globalThis.createImageBitmap;
     const documentAnterior = globalThis.document;
-    const antes = requestCount;
     globalThis.createImageBitmap = async () => ({ width: 2, height: 2, close() {} });
     globalThis.document = { createElement: () => ({
         width: 0,
@@ -141,11 +144,52 @@ test("rejeita WebP convertido acima do limite antes da requisição", async () =
         toBlob: callback => callback(new Blob([new Uint8Array(2 * 1024 * 1024 + 1)], { type: "image/webp" })),
     }) };
     try {
-        await assert.rejects(
-            produtoService.enviarImagemProduto(42, arquivoImagem([1], "produto.jpg", "image/jpeg")),
-            /preparada excede o limite de 2 MB/,
-        );
-        assert.equal(requestCount, antes);
+        await produtoService.enviarImagemProduto(42, arquivoImagem([1], "produto.jpg", "image/jpeg"));
+        assert.match(request.body, /name="arquivo"; filename="produto\.jpg"/);
+        assert.match(request.body, /Content-Type: image\/jpeg/);
+    } finally {
+        globalThis.createImageBitmap = bitmapAnterior;
+        if (documentAnterior === undefined) delete globalThis.document;
+        else globalThis.document = documentAnterior;
+    }
+});
+
+test("sem codificador WebP envia JPG original acima de 2 MB ao backend, até 10 MB", async () => {
+    const bitmapAnterior = globalThis.createImageBitmap;
+    const documentAnterior = globalThis.document;
+    const bytesOriginais = new Uint8Array(2 * 1024 * 1024 + 1).fill(0x7f);
+    globalThis.createImageBitmap = async () => ({ width: 2, height: 2, close() {} });
+    globalThis.document = { createElement: () => ({
+        width: 0,
+        height: 0,
+        getContext: () => null,
+    }) };
+    try {
+        await produtoService.enviarImagemProduto(42, arquivoImagem(bytesOriginais, "original.jpg", "image/jpeg"));
+        assert.match(request.body, /name="arquivo"; filename="original\.jpg"/);
+        assert.match(request.body, /Content-Type: image\/jpeg/);
+        assert.ok(request.body.length > 2 * 1024 * 1024);
+        assert.ok(request.body.includes(String.fromCharCode(0x7f).repeat(100)));
+    } finally {
+        globalThis.createImageBitmap = bitmapAnterior;
+        if (documentAnterior === undefined) delete globalThis.document;
+        else globalThis.document = documentAnterior;
+    }
+});
+
+test("MIME vazio no Windows permite fallback PNG original sem alterar o arquivo", async () => {
+    const bitmapAnterior = globalThis.createImageBitmap;
+    const documentAnterior = globalThis.document;
+    globalThis.createImageBitmap = async () => ({ width: 2, height: 2, close() {} });
+    globalThis.document = { createElement: () => ({
+        width: 0,
+        height: 0,
+        getContext: () => null,
+    }) };
+    try {
+        await produtoService.enviarImagemProduto(42, arquivoImagem([9, 8, 7], "original.png", ""));
+        assert.match(request.body, /name="arquivo"; filename="original\.png"/);
+        assert.match(request.body, /Content-Type: application\/octet-stream/);
     } finally {
         globalThis.createImageBitmap = bitmapAnterior;
         if (documentAnterior === undefined) delete globalThis.document;

@@ -9,9 +9,12 @@ export type FiltrosProduto = {
     page?: number; size?: number; sort?: string;
 };
 
-const LIMITE_IMAGEM_PRODUTO = 2 * 1024 * 1024;
+const LIMITE_IMAGEM_ENTRADA = 10 * 1024 * 1024;
+const LIMITE_IMAGEM_ARMAZENAMENTO = 2 * 1024 * 1024;
 const TIPOS_IMAGEM_SUPORTADOS = new Set(["image/jpeg", "image/jpg", "image/pjpeg", "image/png", "image/webp"]);
+const TIPOS_JPEG_PNG = new Set(["image/jpeg", "image/jpg", "image/pjpeg", "image/png"]);
 const EXTENSOES_IMAGEM_SUPORTADAS = new Set(["jpg", "jpeg", "png", "webp"]);
+const EXTENSOES_JPEG_PNG = new Set(["jpg", "jpeg", "png"]);
 const TIPOS_MIME_GENERICOS = new Set(["application/octet-stream", "binary/octet-stream"]);
 const TEMPO_LIMITE_UPLOAD_IMAGEM_MS = 60_000;
 
@@ -19,6 +22,13 @@ class ErroImagemProduto extends Error {
     constructor(mensagem: string) {
         super(mensagem);
         this.name = "ErroImagemProduto";
+    }
+}
+
+class ErroCodificacaoWebpIndisponivel extends Error {
+    constructor() {
+        super("A codificação WebP não está disponível neste navegador.");
+        this.name = "ErroCodificacaoWebpIndisponivel";
     }
 }
 
@@ -33,15 +43,20 @@ export function validarArquivoImagem(arquivo: File): string | null {
         return "O arquivo selecionado está vazio. Escolha uma imagem válida.";
     }
 
-    if (arquivo.size > LIMITE_IMAGEM_PRODUTO) {
-        return "A imagem deve ter no máximo 2 MB.";
-    }
-
     const tipo = arquivo.type.trim().toLowerCase();
     const extensao = obterExtensaoImagem(arquivo.name);
     const tipoGenerico = !tipo || TIPOS_MIME_GENERICOS.has(tipo);
     if (!TIPOS_IMAGEM_SUPORTADOS.has(tipo) && !(tipoGenerico && EXTENSOES_IMAGEM_SUPORTADAS.has(extensao))) {
         return "Formato incompatível. Selecione uma imagem JPG, JPEG, PNG ou WebP.";
+    }
+
+    const webpDeclarado = tipo === "image/webp" || (tipoGenerico && extensao === "webp");
+    if (webpDeclarado && arquivo.size > LIMITE_IMAGEM_ARMAZENAMENTO) {
+        return "A imagem WebP deve ter no máximo 2 MB.";
+    }
+
+    if (arquivo.size > LIMITE_IMAGEM_ENTRADA) {
+        return "A imagem JPG, JPEG ou PNG deve ter no máximo 10 MB.";
     }
 
     return null;
@@ -122,19 +137,20 @@ export async function enviarImagemProduto(id: number, arquivo: File): Promise<Pr
     if (erroValidacao) throw new ErroImagemProduto(erroValidacao);
 
     const formulario = new FormData();
-    const imagemWebp = await obterImagemWebp(arquivo);
-    if (imagemWebp.size > LIMITE_IMAGEM_PRODUTO) {
-        throw new ErroImagemProduto("A imagem preparada excede o limite de 2 MB. Escolha um arquivo menor.");
-    }
-    const nomeWebp = `${arquivo.name.replace(/\.[^.]+$/, "") || "produto"}.webp`;
-    formulario.append("arquivo", imagemWebp, nomeWebp);
+    const imagemPreparada = await prepararImagemParaEnvio(arquivo);
+    formulario.append("arquivo", imagemPreparada.conteudo, imagemPreparada.nome);
     const resposta = await api.post<Produto>(`/produtos/${id}/imagem`, formulario, {
         timeout: TEMPO_LIMITE_UPLOAD_IMAGEM_MS,
     });
     return resposta.data;
 }
 
-async function obterImagemWebp(arquivo: File): Promise<Blob> {
+type ImagemPreparadaParaEnvio = {
+    conteudo: Blob;
+    nome: string;
+};
+
+async function prepararImagemParaEnvio(arquivo: File): Promise<ImagemPreparadaParaEnvio> {
     const tipo = arquivo.type.trim().toLowerCase();
     const extensao = obterExtensaoImagem(arquivo.name);
     let webpPelaAssinatura = false;
@@ -151,10 +167,42 @@ async function obterImagemWebp(arquivo: File): Promise<Blob> {
     }
 
     if (tipo === "image/webp" || webpPelaAssinatura) {
-        return new Blob([arquivo], { type: "image/webp" });
+        return {
+            conteudo: new Blob([arquivo], { type: "image/webp" }),
+            nome: nomeArquivoWebp(arquivo),
+        };
     }
 
-    return converterParaWebp(arquivo);
+    let imagemWebp: Blob | null = null;
+    try {
+        imagemWebp = await converterParaWebp(arquivo);
+    } catch (erro) {
+        if (!(erro instanceof ErroCodificacaoWebpIndisponivel)) throw erro;
+    }
+
+    if (imagemWebp && imagemWebp.size <= LIMITE_IMAGEM_ARMAZENAMENTO) {
+        return {
+            conteudo: imagemWebp,
+            nome: nomeArquivoWebp(arquivo),
+        };
+    }
+
+    if (podeEnviarOriginalParaConversao(arquivo)) {
+        return { conteudo: arquivo, nome: arquivo.name || "produto" };
+    }
+
+    throw new ErroImagemProduto("Este navegador não conseguiu preparar a imagem para envio. Escolha um JPG, JPEG ou PNG válido.");
+}
+
+function nomeArquivoWebp(arquivo: File): string {
+    return `${arquivo.name.replace(/\.[^.]+$/, "") || "produto"}.webp`;
+}
+
+function podeEnviarOriginalParaConversao(arquivo: File): boolean {
+    const tipo = arquivo.type.trim().toLowerCase();
+    const extensao = obterExtensaoImagem(arquivo.name);
+    const tipoGenerico = !tipo || TIPOS_MIME_GENERICOS.has(tipo);
+    return TIPOS_JPEG_PNG.has(tipo) || (tipoGenerico && EXTENSOES_JPEG_PNG.has(extensao));
 }
 
 type ImagemDecodificada = {
@@ -213,30 +261,38 @@ async function decodificarImagem(arquivo: File): Promise<ImagemDecodificada> {
 async function converterParaWebp(arquivo: File): Promise<Blob> {
     const imagem = await decodificarImagem(arquivo);
     try {
-        const canvas = document.createElement("canvas");
-        canvas.width = imagem.largura;
-        canvas.height = imagem.altura;
-        const contexto = canvas.getContext("2d");
-        if (!contexto) throw new ErroImagemProduto("Seu navegador não consegue preparar esta imagem para envio.");
+        let canvas: HTMLCanvasElement;
+        try {
+            canvas = document.createElement("canvas");
+            canvas.width = imagem.largura;
+            canvas.height = imagem.altura;
+            const contexto = canvas.getContext("2d");
+            if (!contexto) throw new ErroCodificacaoWebpIndisponivel();
+            contexto.drawImage(imagem.fonte, 0, 0);
+        } catch {
+            throw new ErroCodificacaoWebpIndisponivel();
+        }
 
-        contexto.drawImage(imagem.fonte, 0, 0);
         const resultado = await new Promise<Blob>((resolve, reject) => {
+            if (typeof canvas.toBlob !== "function") {
+                reject(new ErroCodificacaoWebpIndisponivel());
+                return;
+            }
             try {
                 canvas.toBlob(
-                    blob => blob ? resolve(blob) : reject(new ErroImagemProduto("Seu navegador não conseguiu preparar esta imagem para envio.")),
+                    blob => blob && blob.type === "image/webp" && blob.size > 0
+                        ? resolve(blob)
+                        : reject(new ErroCodificacaoWebpIndisponivel()),
                     "image/webp", 0.84,
                 );
             } catch {
-                reject(new ErroImagemProduto("Seu navegador não conseguiu preparar esta imagem para envio."));
+                reject(new ErroCodificacaoWebpIndisponivel());
             }
         });
-        if (resultado.type !== "image/webp") {
-            throw new ErroImagemProduto("Este navegador não conseguiu preparar a imagem no formato aceito. Atualize o navegador e tente novamente.");
-        }
         return resultado;
     } catch (erro) {
-        if (erro instanceof ErroImagemProduto) throw erro;
-        throw new ErroImagemProduto("Não foi possível preparar a imagem. Verifique o arquivo e tente novamente.");
+        if (erro instanceof ErroCodificacaoWebpIndisponivel) throw erro;
+        throw new ErroCodificacaoWebpIndisponivel();
     } finally {
         imagem.liberar();
     }

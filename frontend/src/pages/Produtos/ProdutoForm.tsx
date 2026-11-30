@@ -752,6 +752,10 @@ function ProdutoForm({
                                     )}
                                 </Box>
 
+                                <Typography variant="caption" color="text.secondary">
+                                    JPG, JPEG ou PNG até 10 MB; WebP até 2 MB.
+                                </Typography>
+
                                 {lendoImagem && (
                                     <Typography variant="caption" color="text.secondary" role="status">
                                         Carregando pré-visualização…
