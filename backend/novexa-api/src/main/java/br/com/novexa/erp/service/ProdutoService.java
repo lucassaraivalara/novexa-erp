@@ -29,6 +29,8 @@ public class ProdutoService {
     private PublicacaoProdutoLojaService publicacoesLoja;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private CatalogoPublicoLojaService catalogoPublicoLojaService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private br.com.novexa.erp.storage.ProdutoImagemProcessador processadorImagem = new br.com.novexa.erp.storage.ProdutoImagemProcessador();
 
     private static final BigDecimal ZERO = BigDecimal.ZERO;
     private static final long TAMANHO_MAXIMO_IMAGEM = 2L * 1024 * 1024;
@@ -159,7 +161,7 @@ public class ProdutoService {
             MultipartFile arquivo,
             UsuarioAutenticado usuarioAutenticado
     ) {
-        validarImagem(arquivo);
+        MultipartFile arquivoPreparado = prepararImagemWebp(arquivo);
         ProdutoEntity produto = produtoRepository
                 .findByIdAndEmpresaId(produtoId, usuarioAutenticado.empresaId())
                 .orElseThrow(() -> new ProdutoNotFoundException(
@@ -169,7 +171,7 @@ public class ProdutoService {
         String caminhoAntigo = produto.getImagemPath();
 
         String novoCaminho = arquivoStorageService.salvarImagemProduto(
-                usuarioAutenticado.empresaId(), produto.getId(), arquivo);
+                usuarioAutenticado.empresaId(), produto.getId(), arquivoPreparado);
         try {
             produto.setImagemPath(novoCaminho);
             ProdutoEntity produtoSalvo = produtoRepository.saveAndFlush(produto);
@@ -522,30 +524,44 @@ public class ProdutoService {
         }
     }
 
-    private void validarImagem(MultipartFile arquivo) {
-        if (arquivo == null || arquivo.isEmpty()) {
-            throw new ProdutoInvalidoException("Selecione uma imagem.");
-        }
-        if (arquivo.getSize() > TAMANHO_MAXIMO_IMAGEM) {
-            throw new org.springframework.web.multipart.MaxUploadSizeExceededException(TAMANHO_MAXIMO_IMAGEM);
-        }
-        if (arquivo.getContentType() == null || !"image/webp".equalsIgnoreCase(arquivo.getContentType())) {
-            throw new ProdutoInvalidoException("Envie uma imagem WebP válida.");
-        }
+    private MultipartFile prepararImagemWebp(MultipartFile arquivo) {
+        br.com.novexa.erp.storage.ProdutoImagemProcessador processador = this.processadorImagem != null
+                ? this.processadorImagem
+                : new br.com.novexa.erp.storage.ProdutoImagemProcessador();
+        byte[] bytesWebp = processador.prepararWebpParaArmazenamento(arquivo);
         try {
-            byte[] bytes = arquivo.getBytes();
-            if (bytes.length < 12) {
-                throw new ProdutoInvalidoException("O conteúdo do arquivo não corresponde a uma imagem WebP.");
+            if ("image/webp".equalsIgnoreCase(arquivo.getContentType())
+                    && java.util.Arrays.equals(bytesWebp, arquivo.getBytes())) {
+                return arquivo;
             }
-            long tamanhoRiff = (bytes[4] & 0xffL) | ((bytes[5] & 0xffL) << 8)
-                    | ((bytes[6] & 0xffL) << 16) | ((bytes[7] & 0xffL) << 24);
-            if (bytes[0] != 'R' || bytes[1] != 'I' || bytes[2] != 'F' || bytes[3] != 'F'
-                    || bytes[8] != 'W' || bytes[9] != 'E' || bytes[10] != 'B' || bytes[11] != 'P'
-                    || tamanhoRiff + 8 != bytes.length) {
-                throw new ProdutoInvalidoException("O conteúdo do arquivo não corresponde a uma imagem WebP.");
-            }
-        } catch (java.io.IOException erro) {
-            throw new ProdutoInvalidoException("Não foi possível ler o arquivo da imagem.");
+        } catch (java.io.IOException ignored) {
+        }
+        return new ImagemWebpConvertidaMultipartFile(arquivo.getName(), arquivo.getOriginalFilename(), bytesWebp);
+    }
+
+    private static final class ImagemWebpConvertidaMultipartFile implements MultipartFile {
+        private final String name;
+        private final String originalFilename;
+        private final byte[] bytes;
+
+        private ImagemWebpConvertidaMultipartFile(String name, String originalFilename, byte[] bytes) {
+            this.name = (name == null || name.isBlank()) ? "arquivo" : name;
+            String base = (originalFilename == null || originalFilename.isBlank())
+                    ? "produto"
+                    : originalFilename.replaceAll("\\.[^.]+$", "");
+            this.originalFilename = (base.isBlank() ? "produto" : base) + ".webp";
+            this.bytes = bytes;
+        }
+
+        @Override public String getName() { return name; }
+        @Override public String getOriginalFilename() { return originalFilename; }
+        @Override public String getContentType() { return "image/webp"; }
+        @Override public boolean isEmpty() { return bytes.length == 0; }
+        @Override public long getSize() { return bytes.length; }
+        @Override public byte[] getBytes() { return bytes.clone(); }
+        @Override public java.io.InputStream getInputStream() { return new java.io.ByteArrayInputStream(bytes); }
+        @Override public void transferTo(java.io.File dest) throws java.io.IOException {
+            java.nio.file.Files.write(dest.toPath(), bytes);
         }
     }
 

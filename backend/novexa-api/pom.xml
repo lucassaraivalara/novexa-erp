@@ -73,6 +73,11 @@
             <artifactId>oci-java-sdk-common-httpclient-jersey3</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.github.usefulness</groupId>
+            <artifactId>webp-imageio</artifactId>
+            <version>0.11.0</version>
+        </dependency>
+        <dependency>
             <groupId>io.jsonwebtoken</groupId>
             <artifactId>jjwt-api</artifactId>
             <version>0.12.6</version>
