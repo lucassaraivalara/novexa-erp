@@ -1,3 +1,15 @@
+## Upload híbrido de imagens — candidata integrada local (30/11/2026)
+
+A branch isolada `copilot/product-image-upload-integration-20261130` integra o frontend híbrido `826fb36` com o backend qualificado `f94584df`; o merge local é `de9d6e87`. A implementação frontend permanece igual à aprovada e o hotfix emergencial `61ef141` continua preservado em sua worktree. O código de runtime Java/configuração é idêntico a `f94584df`; não há diferença em migrations e V81 permanece no baseline. Nenhum deploy, push, alteração de CORS ou dado produtivo foi realizado.
+
+Integração HTTP local passou com API Spring em porta aleatória, H2 descartável, JWT sintético e storage mockado: o serviço frontend enviou JPG sintético de 2 MiB + 1 byte, a API respondeu 200, converteu para WebP de até 2 MiB, persistiu a referência e a releitura respondeu 200 com o mesmo caminho. Testes direcionados: 52 backend aprovados (isolamento/controller, processador e integração HTTP), 16 frontend de imagem/duplicidade aprovados; build frontend e Java 21 passaram. Lint passou sem erros, com dois avisos em formulários financeiros não alterados.
+
+A imagem local ARM64 `novexa-api:hybrid-upload-f94584df` foi construída e iniciou com Java 21.0.13. Image ID: `sha256:0103e90d6b54f5b9c6ef350e31aa1d3fe81612f4b85455d27cc75c94a3cc941b`; metadado de revisão: `f94584df7318fde7029d428210864fa924117f4b`; JAR efetivamente contido na imagem, SHA-256 `2E5ACFE3C83DB8F57350B2EE05FD49F5043559439D989083C66FA66B9C52861D`. O JAR Maven local não é o artefato de imagem: sua única entrada adicional era `application-local.properties`, excluída do contexto Docker pelo `.dockerignore`; os demais conteúdos coincidiram, exceto metadados Maven. A imagem não foi enviada a registry.
+
+A configuração versionada candidata Nginx usa `client_max_body_size 11m`; não foi aplicada. `nginx -t` não foi executado porque o binário não está disponível nesta estação; validar a configuração existente antes de recarregar Nginx na janela autorizada. A integração HTTP não substitui preflight CORS em browser nem valida OCI; não foi feito teste em dispositivo real. Para rollback após a troca frontend, retornar primeiro Vercel ao deployment anterior/hotfix WebP e só então, se necessário, restaurar a imagem backend e a configuração Nginx anteriores. Sem migration nova, não há rollback de banco.
+
+O comando global `npm test` inclui suítes que geram screenshots e testes alheios à imagem; a execução ampla foi interrompida ao identificar falhas concorrentes de importação dinâmica/porta. Ela não é tratada como aprovação; os testes direcionados de upload e duplicidade passaram.
+
 ## Upload de imagens de produto — candidata frontend isolada (30/11/2026)
 
 A branch `copilot/product-image-upload-frontend-20261130` parte de `c6a4409` e mantém a correção restrita ao frontend. Além de avisos para arquivo vazio/incompatível, MIME genérico do Windows pode usar extensão suportada seguida de decodificação real; o WebP já codificado é preservado quando seu MIME ou assinatura RIFF/WEBP o confirma. Conversão/limites, prévia, timeout e mensagens continuam cobertos.
