@@ -1,6 +1,6 @@
 import ClassificacaoProdutoCampos from "./ClassificacaoProdutoCampos";
 import { semClassificacao, filtrosClassificacao } from "./classificacaoProdutoUtils";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
@@ -60,6 +60,7 @@ function Produtos() {
     const [termoLocal, setTermoLocal] = useState("");
     const [pagina, setPagina] = useState(0);
     const [porPagina, setPorPagina] = useState(25);
+    const lojaDeRetornoId = useRef<number | null>(null);
 
     const [totalItems, setTotalItems] = useState(0);
     const [carregando, setCarregando] = useState(false);
@@ -116,11 +117,13 @@ function Produtos() {
     }, [empresaId]);
 
     useEffect(() => {
-        const state = location.state as { abrirProdutoId?: unknown } | null;
+        const state = location.state as { abrirProdutoId?: unknown; retornarParaLojaId?: unknown } | null;
         const produtoId = state?.abrirProdutoId;
+        const lojaId = state?.retornarParaLojaId;
         if (typeof produtoId !== "number" || !Number.isSafeInteger(produtoId) || produtoId <= 0 || !empresaId) return;
+        lojaDeRetornoId.current = typeof lojaId === "number" && Number.isSafeInteger(lojaId) && lojaId > 0 ? lojaId : null;
         navigate(location.pathname, { replace: true, state: null });
-        void abrirEdicao({ id: produtoId });
+        window.setTimeout(() => { void abrirEdicao({ id: produtoId }); }, 0);
     }, [empresaId, location.key, location.pathname, location.state, navigate, abrirEdicao]);
 
     async function abrirDuplicacao(produto: Produto) {
@@ -145,6 +148,11 @@ function Produtos() {
         setFormularioAberto(false);
         setProdutoEmEdicao(null);
         setErroFormulario("");
+        if (lojaDeRetornoId.current !== null) {
+            const lojaId = lojaDeRetornoId.current;
+            lojaDeRetornoId.current = null;
+            navigate("/minha-loja-virtual", { state: { reabrirProdutosLojaId: lojaId } });
+        }
     }
 
     async function salvarProduto(dados: ProdutoInput, arquivoImagem: File | null, removerImagem: boolean) {
@@ -170,6 +178,11 @@ function Produtos() {
             setFormularioAberto(false);
             setProdutoEmEdicao(null);
             recarregar();
+            if (lojaDeRetornoId.current !== null) {
+                const lojaId = lojaDeRetornoId.current;
+                lojaDeRetornoId.current = null;
+                navigate("/minha-loja-virtual", { state: { reabrirProdutosLojaId: lojaId } });
+            }
         } catch (erro) {
             setErroFormulario(`${etapa}: ${obterMensagemDaApi(erro, "não foi possível concluir a operação.")}`);
         } finally {

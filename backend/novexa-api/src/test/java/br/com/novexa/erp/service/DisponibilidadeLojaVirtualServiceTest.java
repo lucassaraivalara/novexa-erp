@@ -98,7 +98,7 @@ class DisponibilidadeLojaVirtualServiceTest {
         assertThat(produto.getUnidadeMedida()).isEqualTo("KG");
     }
 
-    @Test void reutilizaBloqueiosDeElegibilidadeSemExporDisponibilidadeParaInelegiveis() {
+    @Test void preservaBloqueiosMasCalculaDisponibilidadeParaExplicarOEstadoOperacional() {
         var composto = produto(true, true, "50"); composto.setComposto(true);
         verificarInelegivel(composto);
         var inativo = produto(true, true, "50"); inativo.setAtivo(false);
@@ -111,8 +111,8 @@ class DisponibilidadeLojaVirtualServiceTest {
         var resultado = service.avaliar(produto);
         assertThat(resultado.elegibilidade()).isEqualTo(elegibilidade.avaliar(produto));
         assertThat(resultado.elegibilidade().elegivel()).isFalse();
-        assertThat(resultado.disponibilidade()).isNull();
-        assertThat(resultado.quantidadeMaxima()).isNull();
-        assertThat(resultado.estoqueBaixo()).isNull();
+        assertThat(resultado.disponibilidade()).isNotNull();
+        assertThat(resultado.quantidadeMaxima()).isNotNull();
+        assertThat(resultado.estoqueBaixo()).isNotNull();
     }
 }

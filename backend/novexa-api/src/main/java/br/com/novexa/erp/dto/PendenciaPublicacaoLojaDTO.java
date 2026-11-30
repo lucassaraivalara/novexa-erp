@@ -9,9 +9,14 @@ public record PendenciaPublicacaoLojaDTO(
         String descricao,
         List<String> camposResponsaveis,
         String orientacao,
-        Acao acao) {
+        Acao acao,
+        boolean confirmavel) {
 
     public enum Categoria { CADASTRO, COMERCIAL, RESTRICAO, LOJA }
+    public enum Acao { EDITAR_PRODUTO, ATIVAR_LOJA, REVISAR_CLASSIFICACAO, NENHUMA }
 
-    public enum Acao { EDITAR_PRODUTO, ATIVAR_LOJA, NENHUMA }
+    public PendenciaPublicacaoLojaDTO(String codigo, Categoria categoria, String titulo, String descricao,
+            List<String> camposResponsaveis, String orientacao, Acao acao) {
+        this(codigo, categoria, titulo, descricao, camposResponsaveis, orientacao, acao, false);
+    }
 }

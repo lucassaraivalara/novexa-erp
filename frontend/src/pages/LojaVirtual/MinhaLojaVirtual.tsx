@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import EditRoundedIcon from "@mui/icons-material/EditRounded";
 import PowerSettingsNewRoundedIcon from "@mui/icons-material/PowerSettingsNewRounded";
@@ -17,6 +18,7 @@ import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogC
 import {
     alterarSituacaoLojaVirtual,
     atualizarLojaVirtual,
+    consultarLojaVirtual,
     criarLojaVirtual,
     listarLojasVirtuais,
     mensagemLojaVirtual,
@@ -111,6 +113,8 @@ function LojaVirtualForm({
 }
 
 export default function MinhaLojaVirtual() {
+    const location = useLocation();
+    const navigate = useNavigate();
     const [pagina, setPagina] = useState(0);
     const [linhasPorPagina, setLinhasPorPagina] = useState(25);
     const [dados, setDados] = useState<PaginaResponse<LojaVirtual> | null>(null);
@@ -127,6 +131,25 @@ export default function MinhaLojaVirtual() {
     const [busca, setBusca] = useState("");
     const [situacao, setSituacao] = useState("TODAS");
     const [integracao, setIntegracao] = useState("TODAS");
+
+    useEffect(() => {
+        const state = location.state as { reabrirProdutosLojaId?: unknown } | null;
+        const lojaId = state?.reabrirProdutosLojaId;
+        if (typeof lojaId !== "number" || !Number.isSafeInteger(lojaId) || lojaId <= 0) return;
+        let ativa = true;
+        void consultarLojaVirtual(lojaId)
+            .then((loja) => {
+                if (!ativa) return;
+                setLojaProdutos(loja);
+                navigate(location.pathname, { replace: true, state: null });
+            })
+            .catch((erroConsulta) => {
+                if (!ativa) return;
+                setErro(mensagemLojaVirtual(erroConsulta, "Não foi possível retornar aos produtos da loja."));
+                navigate(location.pathname, { replace: true, state: null });
+            });
+        return () => { ativa = false; };
+    }, [location.key, location.pathname, location.state, navigate]);
 
     useEffect(() => {
         const controle = new AbortController();

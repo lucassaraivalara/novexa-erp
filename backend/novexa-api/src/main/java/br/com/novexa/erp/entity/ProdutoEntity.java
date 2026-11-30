@@ -132,6 +132,19 @@ public class ProdutoEntity {
     @Column(name = "imagem_path", length = 500)
     private String imagemPath;
 
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(name = "classificacao_online", nullable = false, length = 20)
+    private ClassificacaoOnline classificacaoOnline = ClassificacaoOnline.AUTOMATICA;
+
+    @Column(name = "classificacao_online_justificativa", length = 1000)
+    private String classificacaoOnlineJustificativa;
+
+    @Column(name = "classificacao_online_revisor_id")
+    private Long classificacaoOnlineRevisorId;
+
+    @Column(name = "classificacao_online_revisado_em")
+    private LocalDateTime classificacaoOnlineRevisadoEm;
+
     @Column(nullable = false)
     private Boolean ativo = true;
 
@@ -279,6 +292,15 @@ public class ProdutoEntity {
     public void setImagemPath(String imagemPath) {
         this.imagemPath = imagemPath;
     }
+
+    public ClassificacaoOnline getClassificacaoOnline() { return classificacaoOnline; }
+    public void setClassificacaoOnline(ClassificacaoOnline classificacaoOnline) { this.classificacaoOnline = classificacaoOnline; }
+    public String getClassificacaoOnlineJustificativa() { return classificacaoOnlineJustificativa; }
+    public void setClassificacaoOnlineJustificativa(String valor) { this.classificacaoOnlineJustificativa = valor; }
+    public Long getClassificacaoOnlineRevisorId() { return classificacaoOnlineRevisorId; }
+    public void setClassificacaoOnlineRevisorId(Long valor) { this.classificacaoOnlineRevisorId = valor; }
+    public LocalDateTime getClassificacaoOnlineRevisadoEm() { return classificacaoOnlineRevisadoEm; }
+    public void setClassificacaoOnlineRevisadoEm(LocalDateTime valor) { this.classificacaoOnlineRevisadoEm = valor; }
 
     public Boolean getAtivo() {
         return ativo;

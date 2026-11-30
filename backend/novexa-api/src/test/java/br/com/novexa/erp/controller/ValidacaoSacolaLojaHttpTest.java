@@ -1,6 +1,7 @@
 package br.com.novexa.erp.controller;
 
 import br.com.novexa.erp.entity.EmpresaEntity;
+import br.com.novexa.erp.entity.ClassificacaoOnline;
 import br.com.novexa.erp.entity.CategoriaProdutoEntity;
 import br.com.novexa.erp.entity.LojaVirtualEntity;
 import br.com.novexa.erp.entity.ProdutoEntity;
@@ -232,6 +233,7 @@ class ValidacaoSacolaLojaHttpTest {
     void bloqueiaProdutoRestritoNaSacolaMasAceitaAcessorioPermitido() throws Exception {
         produto.setCategoria(categorias.saveAndFlush(new CategoriaProdutoEntity(empresa, "Fumígenos", true)));
         produto.setNome("Tabaco Hakkah 20g");
+        produto.setClassificacaoOnline(ClassificacaoOnline.RESTRITO);
         produtos.saveAndFlush(produto);
 
         mvc.perform(post(caminho(loja)).contentType(MediaType.APPLICATION_JSON)
@@ -242,6 +244,7 @@ class ValidacaoSacolaLojaHttpTest {
                 .andExpect(jsonPath("$.itens[0].divergencias[0]").value("PRODUTO_RESTRITO"));
 
         produto.setNome("Piteira de metal");
+        produto.setClassificacaoOnline(ClassificacaoOnline.PERMITIDO);
         produtos.saveAndFlush(produto);
         mvc.perform(post(caminho(loja)).contentType(MediaType.APPLICATION_JSON)
                         .content(pedido(publicacao.getProductRef(), 1, "10.00")))

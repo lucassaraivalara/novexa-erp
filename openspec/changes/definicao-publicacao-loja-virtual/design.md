@@ -61,6 +61,14 @@ Decisao vigente: somente produtos simples, ativos e com preco positivo sao elegi
 
 A elegibilidade de publicação aplica produto ativo, preço positivo e produto simples; política de quantidade por unidade é responsabilidade do PDV.
 
+### Confirmação de avisos e revisão de classificação
+
+Elegibilidade distingue bloqueios impeditivos de avisos confirmáveis. Atividade, preço positivo, suporte da sacola para composição, situação da loja e classificação revisada restrita permanecem bloqueios. Ausência de imagem, descrição ou categoria e estoque efetivo esgotado são avisos; o servidor exige `confirmarAvisos=true`, reavalia as regras e registra usuário, loja e códigos no `produto_auditoria` antes de publicar. A mesma regra é usada em operações individuais e em lote, catálogo e sacola.
+
+Os sinais automáticos de nome/categoria levam a `CLASSIFICACAO_PENDENTE`; não afirmam proibição legal. Somente ADMIN autenticado da mesma empresa pode gravar `PERMITIDO` ou `RESTRITO`, com justificativa, revisor e data. V81 adiciona esses campos de revisão. `RESTRITO` continua bloqueando catálogo e sacola; revisão `PERMITIDO` não ignora atividade, preço ou integridade do checkout.
+
+A interface recebe pendências estruturadas do backend. Os indicadores vêm de um resumo global por loja; a edição passa o ID do produto pela navegação, e o estado de retorno reabre a mesma loja após salvar ou cancelar. A interface não duplica critérios de elegibilidade.
+
 ### APIs administrativas
 
 As operações administrativas seguem o padrão autenticado de Produtos, sem aceitar `empresaId` do cliente:

@@ -25,8 +25,6 @@ public class DisponibilidadeLojaVirtualService {
 
     public Resultado avaliar(ProdutoEntity produto) {
         var resultado = elegibilidade.avaliar(produto);
-        if (!resultado.elegivel()) return new Resultado(resultado, null, null, null);
-
         var empresa = Objects.requireNonNull(produto.getEmpresa(), "empresa do produto");
         boolean controleEfetivo = Boolean.TRUE.equals(empresa.getControlaEstoque())
                 && Boolean.TRUE.equals(produto.getControlaEstoque());
