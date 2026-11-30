@@ -8,6 +8,65 @@ export type FiltrosProduto = {
     categoriaId?: number; subcategoriaId?: number; marcaId?: number;
     page?: number; size?: number; sort?: string;
 };
+
+const LIMITE_IMAGEM_PRODUTO = 2 * 1024 * 1024;
+const TIPOS_IMAGEM_SUPORTADOS = new Set(["image/jpeg", "image/jpg", "image/pjpeg", "image/png", "image/webp"]);
+const EXTENSOES_IMAGEM_SUPORTADAS = new Set(["jpg", "jpeg", "png", "webp"]);
+const TEMPO_LIMITE_UPLOAD_IMAGEM_MS = 60_000;
+
+class ErroImagemProduto extends Error {
+    constructor(mensagem: string) {
+        super(mensagem);
+        this.name = "ErroImagemProduto";
+    }
+}
+
+export function validarArquivoImagem(arquivo: File): string | null {
+    if (arquivo.size > LIMITE_IMAGEM_PRODUTO) {
+        return "A imagem deve ter no máximo 2 MB.";
+    }
+
+    const tipo = arquivo.type.trim().toLowerCase();
+    const extensao = arquivo.name.split(".").pop()?.toLowerCase() ?? "";
+    if (tipo ? !TIPOS_IMAGEM_SUPORTADOS.has(tipo) : !EXTENSOES_IMAGEM_SUPORTADAS.has(extensao)) {
+        return "Formato incompatível. Selecione uma imagem JPG, JPEG, PNG ou WebP.";
+    }
+
+    return null;
+}
+
+export function lerImagemParaPreview(arquivo: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+        const leitor = new FileReader();
+        leitor.onerror = () => reject(new Error("Não foi possível ler a imagem selecionada. Tente escolher o arquivo novamente."));
+        leitor.onabort = () => reject(new Error("A leitura da imagem foi interrompida. Tente novamente."));
+        leitor.onload = () => {
+            if (typeof leitor.result !== "string") {
+                reject(new Error("Não foi possível carregar a pré-visualização da imagem."));
+                return;
+            }
+
+            const dataUrl = leitor.result;
+            const imagem = new Image();
+            imagem.onload = () => {
+                if (imagem.naturalWidth <= 0 || imagem.naturalHeight <= 0) {
+                    reject(new Error("O arquivo não pôde ser aberto como imagem. Use um JPG, PNG ou WebP válido."));
+                    return;
+                }
+                resolve(dataUrl);
+            };
+            imagem.onerror = () => reject(new Error("O arquivo não pôde ser aberto como imagem. Use um JPG, PNG ou WebP válido."));
+            imagem.src = dataUrl;
+        };
+
+        try {
+            leitor.readAsDataURL(arquivo);
+        } catch {
+            reject(new Error("Não foi possível ler a imagem selecionada. Tente escolher o arquivo novamente."));
+        }
+    });
+}
+
 export async function listarProdutosPaginado(params: FiltrosProduto, signal?: AbortSignal) {
     return (await api.get<PaginaResponse<Produto>>("/produtos", { params, signal })).data;
 }
@@ -47,38 +106,104 @@ export async function atualizarProduto(
 }
 
 export async function enviarImagemProduto(id: number, arquivo: File): Promise<Produto> {
+    const erroValidacao = validarArquivoImagem(arquivo);
+    if (erroValidacao) throw new ErroImagemProduto(erroValidacao);
+
     const formulario = new FormData();
-    const imagemWebp = arquivo.type === "image/webp" ? arquivo : await converterParaWebp(arquivo);
+    const imagemWebp = arquivo.type.toLowerCase() === "image/webp" ? arquivo : await converterParaWebp(arquivo);
+    if (imagemWebp.size > LIMITE_IMAGEM_PRODUTO) {
+        throw new ErroImagemProduto("A imagem preparada excede o limite de 2 MB. Escolha um arquivo menor.");
+    }
     const nomeWebp = `${arquivo.name.replace(/\.[^.]+$/, "") || "produto"}.webp`;
     formulario.append("arquivo", imagemWebp, nomeWebp);
-    const resposta = await api.post<Produto>(`/produtos/${id}/imagem`, formulario);
+    const resposta = await api.post<Produto>(`/produtos/${id}/imagem`, formulario, {
+        timeout: TEMPO_LIMITE_UPLOAD_IMAGEM_MS,
+    });
     return resposta.data;
 }
 
-async function converterParaWebp(arquivo: File): Promise<Blob> {
-    let imagem: ImageBitmap;
-    try {
-        imagem = await createImageBitmap(arquivo);
-    } catch {
-        throw new Error("Não foi possível abrir a imagem selecionada para conversão WebP.");
+type ImagemDecodificada = {
+    fonte: CanvasImageSource;
+    largura: number;
+    altura: number;
+    liberar: () => void;
+};
+
+async function decodificarImagem(arquivo: File): Promise<ImagemDecodificada> {
+    if (typeof createImageBitmap === "function") {
+        try {
+            const bitmap = await createImageBitmap(arquivo);
+            return {
+                fonte: bitmap,
+                largura: bitmap.width,
+                altura: bitmap.height,
+                liberar: () => bitmap.close(),
+            };
+        } catch {
+            // Alguns navegadores decodificam por <img> formatos que rejeitam em createImageBitmap.
+        }
     }
+
+    let url: string;
+    try {
+        url = URL.createObjectURL(arquivo);
+    } catch {
+        throw new ErroImagemProduto("Não foi possível abrir a imagem selecionada. Tente escolher o arquivo novamente.");
+    }
+
+    const imagem = new Image();
+    try {
+        await new Promise<void>((resolve, reject) => {
+            imagem.onload = () => resolve();
+            imagem.onerror = () => reject(new ErroImagemProduto("O arquivo não pôde ser aberto como imagem. Use um JPG, PNG ou WebP válido."));
+            imagem.src = url;
+        });
+        if (imagem.naturalWidth <= 0 || imagem.naturalHeight <= 0) {
+            throw new ErroImagemProduto("O arquivo não pôde ser aberto como imagem. Use um JPG, PNG ou WebP válido.");
+        }
+
+        return {
+            fonte: imagem,
+            largura: imagem.naturalWidth,
+            altura: imagem.naturalHeight,
+            liberar: () => URL.revokeObjectURL(url),
+        };
+    } catch (erro) {
+        URL.revokeObjectURL(url);
+        if (erro instanceof ErroImagemProduto) throw erro;
+        throw new ErroImagemProduto("Não foi possível abrir a imagem selecionada. Tente escolher o arquivo novamente.");
+    }
+}
+
+async function converterParaWebp(arquivo: File): Promise<Blob> {
+    const imagem = await decodificarImagem(arquivo);
     try {
         const canvas = document.createElement("canvas");
-        canvas.width = imagem.width;
-        canvas.height = imagem.height;
+        canvas.width = imagem.largura;
+        canvas.height = imagem.altura;
         const contexto = canvas.getContext("2d");
-        if (!contexto) throw new Error("Seu navegador não consegue converter esta imagem para WebP.");
-        contexto.drawImage(imagem, 0, 0);
-        const resultado = await new Promise<Blob>((resolve, reject) => canvas.toBlob(
-            blob => blob ? resolve(blob) : reject(new Error("Seu navegador não conseguiu converter esta imagem para WebP.")),
-            "image/webp", 0.84,
-        ));
+        if (!contexto) throw new ErroImagemProduto("Seu navegador não consegue preparar esta imagem para envio.");
+
+        contexto.drawImage(imagem.fonte, 0, 0);
+        const resultado = await new Promise<Blob>((resolve, reject) => {
+            try {
+                canvas.toBlob(
+                    blob => blob ? resolve(blob) : reject(new ErroImagemProduto("Seu navegador não conseguiu preparar esta imagem para envio.")),
+                    "image/webp", 0.84,
+                );
+            } catch {
+                reject(new ErroImagemProduto("Seu navegador não conseguiu preparar esta imagem para envio."));
+            }
+        });
         if (resultado.type !== "image/webp") {
-            throw new Error("Seu navegador não oferece conversão para WebP. Atualize o navegador e tente novamente.");
+            throw new ErroImagemProduto("Este navegador não conseguiu preparar a imagem no formato aceito. Atualize o navegador e tente novamente.");
         }
         return resultado;
+    } catch (erro) {
+        if (erro instanceof ErroImagemProduto) throw erro;
+        throw new ErroImagemProduto("Não foi possível preparar a imagem. Verifique o arquivo e tente novamente.");
     } finally {
-        imagem.close();
+        imagem.liberar();
     }
 }
 
@@ -141,4 +266,14 @@ export function obterMensagemDaApi(
     }
 
     return `O backend respondeu com HTTP ${erro.response.status}. ${mensagemPadrao}`;
+}
+
+export function obterMensagemFalhaUploadImagem(erro: unknown, mensagemPadrao: string): string {
+    if (axios.isAxiosError(erro)) {
+        return obterMensagemDaApi(erro, mensagemPadrao);
+    }
+    if (erro instanceof ErroImagemProduto) {
+        return erro.message;
+    }
+    return mensagemPadrao;
 }

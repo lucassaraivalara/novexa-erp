@@ -19,7 +19,7 @@ import PageFilters from "../../components/ui/PageFilters";
 import {
     atualizarProduto, buscarProdutoPorId, cadastrarProduto, excluirProduto,
     enviarImagemProduto, removerImagemProduto,
-    listarProdutosPaginado, obterMensagemDaApi,
+    listarProdutosPaginado, obterMensagemDaApi, obterMensagemFalhaUploadImagem,
 } from "../../services/produtoService";
 import type { Produto, ProdutoInput } from "../../types/produto";
 import { obterEmpresaAtiva } from "../../utils/auth/sessao";
@@ -184,7 +184,10 @@ function Produtos() {
                 navigate("/minha-loja-virtual", { state: { reabrirProdutosLojaId: lojaId } });
             }
         } catch (erro) {
-            setErroFormulario(`${etapa}: ${obterMensagemDaApi(erro, "não foi possível concluir a operação.")}`);
+            const mensagem = etapa === "envio da imagem"
+                ? obterMensagemFalhaUploadImagem(erro, "não foi possível concluir a operação.")
+                : obterMensagemDaApi(erro, "não foi possível concluir a operação.");
+            setErroFormulario(`${etapa}: ${mensagem}`);
         } finally {
             setSalvando(false);
         }

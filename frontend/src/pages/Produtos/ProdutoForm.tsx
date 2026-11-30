@@ -32,7 +32,10 @@ import CadastroDialog from "../../components/ui/CadastroDialog";
 import { CampoMonetario, CampoQuantidade } from "../../components/ui/CampoDecimal";
 import { numeroDecimal } from "../../utils/numeroFormulario";
 import type {Produto, ProdutoFornecedorVinculoInput, ProdutoInput} from "../../types/produto";
-import {cadastrarProduto, listarKitsDependentes, obterMensagemDaApi, type KitDependente} from "../../services/produtoService";
+import {
+    cadastrarProduto, lerImagemParaPreview, listarKitsDependentes, obterMensagemDaApi,
+    validarArquivoImagem, type KitDependente
+} from "../../services/produtoService";
 import FornecedorAutocomplete, { type FornecedorOpcao } from "../../components/fornecedores/FornecedorAutocomplete";
 
 type ProdutoFormProps = {
@@ -207,6 +210,13 @@ function ProdutoForm({
     const [arquivoImagem, setArquivoImagem] = useState<File | null>(null);
     const [previewImagem, setPreviewImagem] = useState<string | null>(duplicando ? null : produto?.imagemUrl ?? null);
     const [imagemRemovida, setImagemRemovida] = useState(false);
+    const [lendoImagem, setLendoImagem] = useState(false);
+    const [erroImagem, setErroImagem] = useState("");
+    const leituraImagemAtual = useRef(0);
+
+    useEffect(() => () => {
+        leituraImagemAtual.current += 1;
+    }, []);
 
     function alterarCampo<K extends keyof EstadoFormulario>(
         campo: K,
@@ -245,33 +255,47 @@ function ProdutoForm({
     }
 
     function selecionarImagem(evento: ChangeEvent<HTMLInputElement>) {
-        const arquivo = evento.target.files?.[0];
+        const input = evento.currentTarget;
+        const arquivo = input.files?.[0];
+        input.value = "";
 
         if (!arquivo) {
             return;
         }
 
-        if (!arquivo.type.startsWith("image/")) {
-            return;
-        }
-
-        if (arquivo.size > 2 * 1024 * 1024) {
+        const leituraId = ++leituraImagemAtual.current;
+        setLendoImagem(false);
+        setArquivoImagem(null);
+        setImagemRemovida(false);
+        setPreviewImagem(duplicando ? null : produto?.imagemUrl ?? null);
+        setErroImagem("");
+        const erroValidacao = validarArquivoImagem(arquivo);
+        if (erroValidacao) {
+            setErroImagem(erroValidacao);
             return;
         }
 
         setArquivoImagem(arquivo);
-        setImagemRemovida(false);
-
-        const leitor = new FileReader();
-
-        leitor.onload = () => {
-            setPreviewImagem(leitor.result as string);
-        };
-
-        leitor.readAsDataURL(arquivo);
+        setLendoImagem(true);
+        void lerImagemParaPreview(arquivo)
+            .then(preview => {
+                if (leituraImagemAtual.current === leituraId) setPreviewImagem(preview);
+            })
+            .catch((erro: unknown) => {
+                if (leituraImagemAtual.current !== leituraId) return;
+                setArquivoImagem(null);
+                setPreviewImagem(duplicando ? null : produto?.imagemUrl ?? null);
+                setErroImagem(erro instanceof Error ? erro.message : "Não foi possível carregar a pré-visualização da imagem.");
+            })
+            .finally(() => {
+                if (leituraImagemAtual.current === leituraId) setLendoImagem(false);
+            });
     }
 
     function removerImagem() {
+        leituraImagemAtual.current += 1;
+        setLendoImagem(false);
+        setErroImagem("");
         setArquivoImagem(null);
         setPreviewImagem(null);
         setImagemRemovida(true);
@@ -444,7 +468,7 @@ function ProdutoForm({
     ) {
         evento.preventDefault();
 
-        if (salvando || carregandoProduto || ocupado.current) return;
+        if (salvando || carregandoProduto || lendoImagem || erroImagem || ocupado.current) return;
 
         const dados = validar();
 
@@ -470,7 +494,7 @@ function ProdutoForm({
                     : "Preencha os dados para cadastrar um produto."
             }
             salvando={salvando}
-            desabilitarSalvar={carregandoProduto}
+            desabilitarSalvar={carregandoProduto || lendoImagem || Boolean(erroImagem)}
             textoSalvar={
                 rapido ? "Cadastrar e selecionar" : duplicando ? "Criar produto" : editando
                     ? "Salvar alterações"
@@ -699,8 +723,9 @@ function ProdutoForm({
                                     <input
                                         type="file"
                                         name="imagem"
-                                        accept="image/*"
+                                        accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
                                         hidden
+                                        disabled={salvando || lendoImagem}
                                         onChange={selecionarImagem}
                                     />
 
@@ -727,6 +752,14 @@ function ProdutoForm({
                                     )}
                                 </Box>
 
+                                {lendoImagem && (
+                                    <Typography variant="caption" color="text.secondary" role="status">
+                                        Carregando pré-visualização…
+                                    </Typography>
+                                )}
+
+                                {erroImagem && <Alert severity="error">{erroImagem}</Alert>}
+
                                 {arquivoImagem && (
                                     <Typography
                                         variant="caption"
@@ -749,6 +782,7 @@ function ProdutoForm({
                                         aria-label="Remover imagem do produto"
                                         color="error"
                                         onClick={removerImagem}
+                                        disabled={salvando || lendoImagem}
                                         sx={{
                                             textTransform: "none",
                                         }}

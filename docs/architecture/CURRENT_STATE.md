@@ -1,3 +1,9 @@
+## Upload de imagens de produto — branch frontend isolada (30/11/2026)
+
+A branch `copilot/product-image-upload-frontend-20261130` parte de `c6a4409` e corrige somente a interface de Produtos. A seleção antes ignorava arquivos incompatíveis/maiores que 2 MB sem explicação, não tratava falhas do `FileReader`, e a conversão para WebP dependia apenas de `createImageBitmap`; erros locais eram mostrados como uma falha genérica. A causa específica observada no computador Chrome e no iPhone continua não comprovada sem os arquivos/dispositivos originais.
+
+A interface agora valida JPG/JPEG, PNG e WebP, mostra erros de validação/leitura e usa o decodificador HTML `<img>` como fallback para a conversão WebP. O multipart/JWT e a política existente de WebP permanecem, com timeout de upload de 60 s e mensagens HTTP/rede mais úteis. Testes sintéticos direcionados: 27 aprovados, zero falhas e dois skips preexistentes; Chromium e WebKit passaram na prévia, validação, upload multipart e releitura de `imagemUrl`. TypeScript, build e lint direcionado passaram. Esta alteração permanece isolada; não foi integrada, publicada, nem alterou backend, banco ou Site-Loja. WebKit é apenas aproximação do Safari, sem teste em iPhone físico.
+
 ## Imagens de produto OCI - candidata sobre V79 (28/11/2026)
 
 A candidata `fix/oci-imagens-v79-integration` parte da V79 publicada (`22fb557`), preserva a remoção de `modalidade_venda` e mantém a V80 da fila durável após V79. A suíte `mvn verify` foi qualificada (3.201 testes, zero falhas/erros); 116 testes PostgreSQL opt-in também passaram em cluster descartável. Os erros iniciais eram fixtures e condições de execução legadas, ajustados sem alterar regras de negócio. A migration V80 foi validada previamente em PostgreSQL 17.6 descartável. Consulte [manifesto da candidata V80](../deploy/MANIFESTO_CANDIDATA_V80_IMAGENS.md) para hashes, classificação dos testes, contrato Site-Loja e preflight.
