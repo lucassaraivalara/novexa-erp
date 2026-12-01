@@ -1,8 +1,14 @@
+## Estado atual da produção — PostgreSQL V82 (01/12/2026)
+
+Backend em produção: `novexa-api:postgres-audit-v82-4e21908`, imagem ARM64 `sha256:0d66d3cbb0706cdfbf8c221ebd86150b917d50281424ee7c7c15d32a5940e284`, commit `4e21908bd39d87b7fe894651d89359d941d63973`. Flyway V82 aplicada no PostgreSQL 17.6; 74 migrations bem-sucedidas, 11 FKs compostas validadas, índice de histórico válido. Readiness/liveness 200, Nginx válido e sem alteração; sem deploy Vercel ou mudanças em dados/produtos.
+
+Rollback somente da aplicação: `novexa-api:hybrid-upload-f94584df`; manter V82 e não fazer downgrade/restore automático. A base oficial compartilhada é `main`/`origin/main`, incluindo o backend publicado `4e21908`; `release/0.2.0-v82` é a referência da versão, preservando `release/0.2.0-v81`. A leitura pública final retornou um produto publicado e elegível, ETag e imagem assinada servida pelo backend; o resultado vazio anterior era anterior à publicação do item. O item atual está sem estoque, sem ação de compra. Consulte [CURRENT_STATE.md](CURRENT_STATE.md) e o [histórico de publicação](../deploy/producao.md).
+
 ## Auditoria PostgreSQL — revisão independente (01/12/2026)
 
-A base oficial de desenvolvimento é `main`/`origin/main` em `06582d0d7b6a87d39d7722e1b96a2df66532996b`; `release/0.2.0-v81` permanece preservada nesse commit. A revisão independente da auditoria PostgreSQL está na branch local isolada `integration/postgres-audit-v82`; a branch/worktree original do Codex `feat/postgres-audit` (`97f65b32`) foi preservada sem alterações. V82 é apenas candidata local, não foi aplicada em produção. Foram reproduzidos 511/514 testes PostgreSQL direcionados, o baseline global (136 erros de fixtures H2) e a candidata global (zero erros e a mesma falha preexistente em `LojaVirtualRedeTest:52`). Parecer de publicação: NO-GO até preflight autorizado de dados e qualificação representativa de locks/duração. [Evidências](../audits/postgres-audit-2026-12-01.md).
+Registro da revisão anterior à publicação: `main`/`origin/main` estava em `06582d0d7b6a87d39d7722e1b96a2df66532996b`; `release/0.2.0-v81` e a worktree Codex `feat/postgres-audit` (`97f65b32`) foram preservadas. À época, V82 ainda era candidata; os gates de produção foram concluídos posteriormente e a implantação atual está registrada acima. Foram reproduzidos 511/514 testes PostgreSQL direcionados, o baseline global (136 erros de fixtures H2) e a candidata global (zero erros e a mesma falha preexistente em `LojaVirtualRedeTest:52`). [Evidências](../audits/postgres-audit-2026-12-01.md).
 
-## Produção e continuidade — 30/11/2026
+## Publicação anterior — upload híbrido de imagens (30/11/2026)
 
 A release-base 0.2.0 está em produção com Flyway V81 e upload híbrido de imagens. Backend integrado `de9d6e87ecb0ccfeb0facacd7fd293d3bb5a437f`, imagem ARM64 `novexa-api:hybrid-upload-f94584df` (Image ID qualificado `sha256:0103e90d6b54f5b9c6ef350e31aa1d3fe81612f4b85455d27cc75c94a3cc941b`); frontend `dbaf015092252a9d5606a962bba129fc79a0e645`, deployment Vercel `dpl_DwfYXw6Huzryy6beM9dKEw7pjA1u` READY no alias `https://novexa-erp.vercel.app`.
 
@@ -10,7 +16,7 @@ O navegador envia WebP quando a codificação é válida e o resultado cabe em 2
 
 Rollback preservado: imagem anterior `novexa-api:v81-c6a4409`, deployment Vercel anterior `dpl_6ZCNGe7gmcN57xcTnAGSMDozQkid` e configuração anterior do Nginx arquivada; sem downgrade do banco. Continua pendente investigar o catálogo que retornou zero produtos elegíveis, embora o JSON `{"produtos":[...]}` tenha sido interpretado corretamente. Não alterar dados ou regras de publicação. Evidências em [CURRENT_STATE.md](CURRENT_STATE.md) e [producao.md](../deploy/producao.md).
 
-Nota histórica do snapshot de 30/11: a consolidação ainda aparecia pendente, com `main` local em `6d299eb` e candidata `dbaf015` em repositório auxiliar. A regularização foi concluída em 01/12: `main`/`origin/main` e `release/0.2.0-v81` estão alinhadas em `06582d0d7b6a87d39d7722e1b96a2df66532996b`. Use essa base oficial para novas tarefas e mantenha a branch local de integração PostgreSQL separada até aprovação de publicação.
+Nota histórica do snapshot de 30/11: a consolidação ainda aparecia pendente, com `main` local em `6d299eb` e candidata `dbaf015` em repositório auxiliar. A regularização V81 foi concluída em 01/12; posteriormente, a V82 publicada foi integrada à `main` por fast-forward e registrada em `release/0.2.0-v82`, sem substituir a `release/0.2.0-v81`. Use a `main` sincronizada com `origin/main` como base dos agentes; a branch/worktree original do Codex e os trabalhos paralelos permanecem preservados.
 
 ## Atualização financeira 23C/23D/23D.1
 

@@ -1,5 +1,18 @@
 # Auditoria PostgreSQL do Novexa ERP, 01/12/2026
 
+## Encerramento pós-publicação e sincronização (01/12/2026)
+
+Este adendo registra os gates concluídos depois do preflight; ele supersede o NO-GO pré-publicação descrito nas seções históricas abaixo, sem reescrever os resultados daquela etapa.
+
+- **Produção:** a imagem ARM64 `novexa-api:postgres-audit-v82-4e21908`, commit backend `4e21908bd39d87b7fe894651d89359d941d63973`, permanece ativa em PostgreSQL 17.6/Flyway V82. O backup/restauração, a migration isolada, readiness/liveness, locks, memória e compatibilidade de rollback foram qualificados no preflight e no registro de publicação.
+- **Catálogo:** o diagnóstico read-only confirmou loja/empresa ativas, nove vínculos (um publicado, oito não publicados) e elegibilidade do publicado. A resposta anterior vazia ocorreu antes da publicação desse item. A resposta final da API foi HTTP 200, ETag presente e um produto. A URL assinada `/imagens/produtos/1/613` retornou HTTP 200, `image/webp`, 18.192 bytes, SHA-256 `73da40b3dc5cb3222e3729b02167396161ab6d1fc6d84e34c1452547bb836a57`; o deployment público do Site-Loja exibiu o produto e a imagem. `SOLD_OUT` é o estado de estoque do item, com compra desabilitada, não uma falha de catálogo.
+- **Git:** a integração autorizada preserva os três commits do Codex e os quatro commits da candidata V82, e a referência `release/0.2.0-v82` preserva a publicação sem substituir `release/0.2.0-v81`. A main oficial sincronizada contém o backend funcional publicado; a base local histórica `preserve/main-local-20261130`, a worktree Codex e as demais worktrees não foram alteradas.
+- **Vercel:** antes da sincronização, o deployment ERP `dpl_3TRTuXiBzXNr5mzM7eS1x1tMnyJM` estava READY na `main`/commit `06582d0d`, e o deployment Site-Loja `dpl_4j1o8nSbh1z3WcC1bPKeY7jcUm9f` estava READY. O SHA de origem do Site-Loja não foi exposto; não se presume que seja `c309db8`. A atualização da `main` pode disparar o deployment automático ERP; não foi feito deployment manual nem republicação do Site-Loja. O estado pós-sincronização, alias oficial e base da API foram confirmados separadamente.
+- **Imagens OCI:** os testes existentes cobrem upload, referência PostgreSQL, leitura assinada, substituição, exclusão, isolamento tenant e preservação do estoque com fixtures sintéticas. O teste OCI real exige bucket isolado `novexa-image-test-*`, que não estava disponível. Nenhum upload, substituição ou exclusão de imagem real foi executado nesta etapa; a interface autenticada do ERP também não foi revisitada sem sessão. A leitura da imagem de produção e a renderização no Site-Loja são evidências reais separadas dessas operações.
+- **Falha conhecida:** `LojaVirtualRedeTest.fluxoAdministrativoPorRedeComTenantELoteParcial:52` segue reproduzida no baseline e na candidata; não foi causada pela V82 nem impede a versão já publicada. Não houve correção da regra ou do teste.
+
+Resultado final: V82 e a integração estão consolidadas; o catálogo e a leitura pública da imagem funcionam, sem alteração de dados de clientes. A documentação não declara testes sintéticos de escrita como prova de CRUD real em produção.
+
 ## Resumo executivo e estado
 
 Implementação original na branch isolada `feat/postgres-audit`, sobre `06582d0d7b6a87d39d7722e1b96a2df66532996b`. A revisão independente foi concluída em `integration/postgres-audit-v82`, baseada na main oficial; o histórico e a worktree originais do Codex foram preservados.

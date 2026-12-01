@@ -1,5 +1,19 @@
 # Publicação do Novexa: Oracle Cloud VM / Docker
 
+## Publicação 01/12/2026 — auditoria PostgreSQL V82
+
+Publicação concluída da candidata aprovada `integration/postgres-audit-v82`, commit `4e21908bd39d87b7fe894651d89359d941d63973`. Nenhum build foi feito durante o deploy; foi usada a imagem ARM64 existente `novexa-api:postgres-audit-v82-4e21908`, Image ID `sha256:0d66d3cbb0706cdfbf8c221ebd86150b917d50281424ee7c7c15d32a5940e284`, com revisão OCI correspondente ao commit e SHA-256 do JAR `dcfbca19c528d7a86de8ac4a045897bd4ce095cead5b4ed266eacca554e1dd85`.
+
+- **Banco:** PostgreSQL 17.6; Flyway V82 aplicada, 74 migrations numéricas bem-sucedidas, nenhuma falha; checksums V81 `339491416` e V82 `663722805`. As 11 FKs compostas estão validadas e `idx_mov_estoque_empresa_produto_historico` está válido/pronto.
+- **Backup pré-publicação:** `novexa-postgres-20261201T140247Z-2039a413.dump`, 1.721.739 bytes, SHA-256 `e52d615f463734b22dd205cc11bff2185a59465bf82318d921a8139b250a95a6`; sidecar correspondente, permissões `0600`, `pg_restore --list` aprovado com 1.460 entradas e retenção desabilitada. A restauração integral representativa já havia sido validada no preflight isolado.
+- **Saúde:** readiness/liveness HTTP 200 localmente e readiness 200 via HTTPS público/Nginx; container healthy, zero reinícios/OOM. Na amostra pós-startup: CPU 0,12%, memória 1,132 GiB/2 GiB e zero marcadores de erro crítico nos logs.
+- **Configuração preservada:** perfil `prod`, porta interna 8080 em loopback, limite 2 GiB e restart `unless-stopped`; `SPRING_FLYWAY_TARGET=82`. `nginx -t` aprovado; Nginx não foi alterado. Nenhuma publicação Vercel ou alteração de dados/produtos/Object Storage foi feita.
+- **Rollback da aplicação:** overlay `/home/ubuntu/novexa-publication-postgres-audit-v82-20261201/compose.rollback-hybrid-upload.yml` seleciona `novexa-api:hybrid-upload-f94584df` (Image ID anterior `sha256:c5594eea05ac3386ad063bf267636f8a42ea06f081ba407ce186faf41f1ecd42`, alvo Flyway 81). Em rollback, preservar a V82 já aplicada; não executar downgrade nem restaurar o banco automaticamente.
+- **Catálogo:** a consulta read-only do banco identificou nove vínculos de publicação, um publicado e elegível. O resultado público vazio era anterior à publicação desse item. Na verificação final, o endpoint retornou HTTP 200, ETag e um produto; a rota assinada `/imagens/produtos/1/613` retornou HTTP 200, `image/webp`, 18.192 bytes, SHA-256 `73da40b3dc5cb3222e3729b02167396161ab6d1fc6d84e34c1452547bb836a57`. O Site-Loja mostrou o produto e a imagem; o estado `SOLD_OUT` desabilita a compra. Nenhuma escrita em produto/imagem foi feita nesta verificação.
+- **Git e Vercel:** a V82 publicada foi consolidada por fast-forward na `main` e na referência `release/0.2.0-v82`, preservando `release/0.2.0-v81` e a branch/worktree original do Codex. O deployment ERP anterior `dpl_3TRTuXiBzXNr5mzM7eS1x1tMnyJM` estava READY em `main`/commit `06582d0d` e foi preservado para rollback. O deployment Site-Loja `dpl_4j1o8nSbh1z3WcC1bPKeY7jcUm9f` estava READY; seu SHA de origem não foi exposto, portanto não se atribui a ele o commit `c309db8`. Nenhum deployment manual do Site-Loja foi feito. O resultado do deployment ERP automático após a sincronização e a URL/API de produção são confirmados no relatório final desta entrega.
+
+O deploy de backend descrito nesta seção não alterou Vercel, produtos, dados ou Object Storage e não fez push/merge no seu momento. A sincronização Git autorizada foi uma etapa posterior, registrada acima.
+
 ## Publicação 30/11/2026 — upload híbrido de imagens
 
 Publicação concluída a partir da candidata isolada `copilot/product-image-upload-integration-20261130`. O backend em produção corresponde ao merge `de9d6e87ecb0ccfeb0facacd7fd293d3bb5a437f` (pais `826fb36` e `f94584df`); o frontend foi implantado a partir do HEAD documental `dbaf015092252a9d5606a962bba129fc79a0e645`, único commit posterior ao merge e limitado à documentação.
@@ -13,7 +27,7 @@ Publicação concluída a partir da candidata isolada `copilot/product-image-upl
 - **Catálogo público — pendência:** resposta HTTP 200 com ETag, cache público e 304 condicional. O JSON tem a estrutura correta `{"produtos":[...]}`, confirmada também pelo DTO `CatalogoPublicoLojaDTO`; a lista retornou zero itens. A consulta usou o `publicId` configurado e o endpoint correspondente; portanto, zero não decorreu de leitura do campo errado. Sem produto elegível não houve URL de imagem para verificar. Investigar a causa sem alterar dados ou regras de publicação.
 - **Rollback:** imagem anterior `novexa-api:v81-c6a4409` preservada; frontend pode voltar ao deployment anterior; configuração Nginx anterior arquivada. Sem downgrade do banco. O procedimento de publicação está em [PROCEDIMENTO_UPLOAD_HIBRIDO.md](PROCEDIMENTO_UPLOAD_HIBRIDO.md).
 
-**Consolidação Git pendente de aprovação:** os commits `de9d6e87` e `dbaf015` ainda não estão em branch publicada no GitHub; o repositório auxiliar da candidata não tem remote `origin` acessível. A base recomendada para as próximas tarefas, após importação preservando ancestrais, é `dbaf015`. A `main` local está divergente e contém alterações locais não consolidadas; não usá-la como base implícita.
+**Atualização histórica de Git (01/12/2026):** a regularização da base foi concluída em `06582d0d7b6a87d39d7722e1b96a2df66532996b`; `main`, `origin/main` e `release/0.2.0-v81` estão alinhadas. A V82 foi publicada posteriormente a partir da branch local `integration/postgres-audit-v82`, commit `4e21908bd39d87b7fe894651d89359d941d63973`; sua sincronização com GitHub/main permanece pendente e não foi autorizada nesta publicação.
 
 ## Publicação 23C/23D/23D.1 — 05/11/2026
 

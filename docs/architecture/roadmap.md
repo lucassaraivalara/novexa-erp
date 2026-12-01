@@ -1,12 +1,20 @@
-## Auditoria PostgreSQL — revisão e candidata local (01/12/2026)
+## Estado atual — publicação PostgreSQL V82 (01/12/2026)
+
+V82 está em produção na imagem ARM64 `novexa-api:postgres-audit-v82-4e21908` (commit `4e21908bd39d87b7fe894651d89359d941d63973`); Flyway 82 e as 11 FKs tenant foram validadas, com readiness/liveness 200. Rollback preservado para a imagem anterior `novexa-api:hybrid-upload-f94584df`, sem downgrade de schema. Nenhum deploy Vercel ou alteração de dados ocorreu.
+
+A V82 está publicada e a integração PostgreSQL foi consolidada por fast-forward na `main` oficial e registrada em `release/0.2.0-v82`, preservando a release V81. A consulta pública final retorna um produto elegível e sua imagem OCI assinada; a resposta vazia anterior ocorreu antes de haver publicação. O produto atual está sem estoque e continua sem possibilidade de compra. Ver [CURRENT_STATE.md](CURRENT_STATE.md) e [histórico de publicação](../deploy/producao.md).
+
+## Auditoria PostgreSQL — revisão pré-publicação (01/12/2026)
 
 A implementação do Codex foi preservada em `feat/postgres-audit`; a revisão independente está isolada em `integration/postgres-audit-v82`, sobre a base oficial `main`/`origin/main` `06582d0d7b6a87d39d7722e1b96a2df66532996b`. A V82 foi reconfirmada sem colisão nas branches/worktrees registradas, validada em PostgreSQL 17.6 descartável e não foi aplicada em produção. Os testes direcionados passaram (511/514, três skips identificados), os 136 erros de fixtures H2 do baseline foram corrigidos e a única falha global foi reproduzida também na base oficial. **NO-GO para publicação** até verificar compatibilidade dos dados e janela/custo de locks em ambiente autorizado e representativo. RLS/roles, modelagem de tenant em itens de venda e tuning produtivo não fazem parte deste incremento. [Resultados, limites e plano de rollback](../audits/postgres-audit-2026-12-01.md).
 
-## Estado da produção e base de continuidade — 30/11/2026
+Este NO-GO é histórico e foi supersedido pelos gates aprovados do preflight e pelo deploy registrado acima.
 
-A release-base 0.2.0 foi estendida em produção até Flyway V81, incluindo a correção de upload híbrido. Backend integrado `de9d6e87`; frontend publicado a partir de `dbaf015`. O usuário realizou teste prático após a publicação e confirmou o upload. Permanece pendente investigar a consulta do catálogo público que retornou zero produtos elegíveis; não alterar dados ou regras de publicação. Consulte [CURRENT_STATE.md](CURRENT_STATE.md) e [histórico de publicação](../deploy/producao.md) antes de planejar a próxima etapa.
+## Estado anterior da produção e base de continuidade — 30/11/2026
 
-A base oficial de continuidade é `main`/`origin/main` e `release/0.2.0-v81`, commit `06582d0d7b6a87d39d7722e1b96a2df66532996b`. A integração PostgreSQL continua em branch local separada, sem push, merge na main ou deploy. O estado produtivo permanece V81; a pendência do catálogo público com zero produtos elegíveis permanece independente e não foi alterada. Consulte [CURRENT_STATE.md](CURRENT_STATE.md) e o [histórico de publicação](../deploy/producao.md) antes de planejar a próxima etapa.
+A release-base 0.2.0 foi estendida em produção até Flyway V81 em 30/11/2026, incluindo a correção de upload híbrido. Backend integrado `de9d6e87`; frontend publicado a partir de `dbaf015`. O estado atual V82 está registrado no topo deste roadmap. A pendência do catálogo continua sem alteração de dados ou regras.
+
+A base oficial de continuidade foi atualizada após a publicação V82: use `main`/`origin/main` sincronizadas e `release/0.2.0-v82`. A referência `release/0.2.0-v81` e a branch original `feat/postgres-audit` continuam preservadas.
 
 ## Unidade comercial — produção (V79, incluída na V81)
 

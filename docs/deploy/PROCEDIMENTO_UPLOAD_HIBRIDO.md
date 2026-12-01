@@ -22,13 +22,20 @@ A candidata codifica WebP no navegador quando o encoder produz uma imagem válid
 3. Publicar o backend retrocompatível e confirmar readiness/liveness HTTP 200, autenticação e API. Não alterar CORS produtivo.
 4. O limite `client_max_body_size 11m;` foi aplicado somente à rota de imagem, validado com `nginx -t` e recarregado após preservar a configuração anterior.
 5. A candidata frontend baseada em `826fb36`, integrada no HEAD documental `dbaf015`, foi publicada na Vercel Production. O deployment anterior permanece preservado. Preview não foi usada contra a API produtiva.
-6. Após a publicação, o usuário confirmou o funcionamento do upload. Não usar produto real para repetir o teste; a leitura pública posterior encontrou catálogo vazio, portanto não permitiu verificar uma imagem pública existente.
+6. Após a publicação, o usuário confirmou o funcionamento do upload. Na verificação posterior, o catálogo ainda estava vazio naquele instante; depois, o responsável publicou um item elegível. A leitura final do endpoint retornou 1 produto e a imagem OCI assinada desse item foi servida com HTTP 200 e `image/webp`. O Site-Loja exibiu o produto e a imagem. O item estava `SOLD_OUT`, com ações de compra desabilitadas. Nenhum produto ou imagem real foi alterado para testar.
+
+## Cobertura e limites de confirmação
+
+- `ProdutoImagemOciApiIntegrationTest` cobre upload, referência no PostgreSQL, leitura assinada, substituição, exclusão, isolamento entre empresas e preservação do estoque usando fixture sintética e storage de teste.
+- `OracleObjectStorageIntegrationTest` cobre put/get/replace/delete OCI com objetos sintéticos e bloqueia explicitamente o uso do bucket produtivo `novexa-produto-imagens`.
+- O bucket isolado exigido pelo teste OCI real não estava disponível nesta rodada; não se executaram escritas, substituições ou exclusões em produção. Esses fluxos permanecem cobertos por testes existentes e não foram apresentados como operações reais feitas nesta verificação.
+- A leitura real validada foi GET somente leitura: o catálogo forneceu a URL assinada, que respondeu 200, `image/webp`, 18.192 bytes e SHA-256 `73da40b3dc5cb3222e3729b02167396161ab6d1fc6d84e34c1452547bb836a57`. A interface administrativa autenticada não foi revalidada nesta rodada por ausência de sessão; o upload prático após a publicação foi previamente confirmado pelo usuário.
 
 ## Rollback
 
 - Antes da janela, registrar a referência/digest da imagem ativa, Compose/variáveis vigentes, deployment Vercel anterior e cópia da configuração Nginx. Se o backend falhar antes da troca Vercel, manter o frontend atual, restaurar imagem/Compose e confirmar readiness/liveness.
 - Se a candidata Vercel falhar, restaurar primeiro o deployment anterior ou o hotfix `61ef141e` e só então, se necessário, restaurar a imagem backend anterior. Isso evita que o frontend híbrido envie JPG/PNG original a um backend antigo que aceite apenas WebP. Restaurar também a configuração Nginx anterior depois que o frontend antigo estiver ativo.
-- O commit backend não adiciona migration e a base já contém V81; o rollback previsto é binário/configuração, sem downgrade ou restore de banco. Não executar migration nesta publicação.
+- A publicação híbrida não adicionava migration e a base então continha V81; a V82 aditiva foi publicada posteriormente. O rollback atual é somente da aplicação para `novexa-api:hybrid-upload-f94584df`, mantendo V82, sem downgrade ou restore automático do banco.
 
 ## Validação local preparada
 
