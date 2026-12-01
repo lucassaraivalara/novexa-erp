@@ -1,3 +1,9 @@
+## Auditoria PostgreSQL, branch isolada (01/12/2026)
+
+Implementação em `feat/postgres-audit`, sobre `06582d0d`, igual à main/origin/main conferida após fetch. As notas históricas abaixo sobre consolidação Git pendente foram superadas por essa verificação. A produção continua no manifesto V81 descrito abaixo.
+
+Clientes usa batch nas coleções e Transferências usa projeção DTO: páginas de 25 itens caíram de 53/54 para 5/2 SQL em PostgreSQL 17.6 descartável. V82 candidata reforça onze vínculos tenant e indexa o histórico por empresa/produto/data/id, preservando regras, locks, nulabilidade e cascata anterior. Banco novo, V81 válida, rollback de legado inválido e timeout de lock validados; 299 testes de persistência/comercial e 215 financeiros/configuração local passaram, com três skips preexistentes no total. Global final: 3.235 casos, uma falha preexistente em LojaVirtualRedeTest, zero erros e 1.243 skips; os 136 erros de fixtures do baseline foram corrigidos. Empacotamento aprovado. [Relatório e parecer condicionado](../audits/postgres-audit-2026-12-01.md). Não integrada nem publicada; reserva e preflight V82 dependem de reconferência pelo Copilot. Nenhum dado/configuração produtivo ou código de imagens/Object Storage foi alterado.
+
 ## Upload híbrido de imagens — produção (30/11/2026)
 
 A publicação foi concluída e, após o deploy, o usuário realizou um teste prático e confirmou o sucesso do upload. A candidata integrada está na branch isolada `copilot/product-image-upload-integration-20261130`: merge de código `de9d6e87ecb0ccfeb0facacd7fd293d3bb5a437f` (pais `826fb36` e `f94584df`) e HEAD documental publicado no frontend `dbaf015092252a9d5606a962bba129fc79a0e645`, cuja única diferença ao merge é documentação.

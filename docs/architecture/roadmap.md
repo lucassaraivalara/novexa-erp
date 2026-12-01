@@ -1,3 +1,7 @@
+## Auditoria de PostgreSQL, etapa de revisão (01/12/2026)
+
+Auditoria implementada na branch `feat/postgres-audit`, baseada na main oficial `06582d0d` conferida no remoto. Ganhos locais de consultas e reforço tenant V82 validados em PostgreSQL 17.6; integração, reserva final e janela de DDL ficam com Copilot. RLS/roles, modelagem de tenant em itens de venda e tuning produtivo dependem de proposta/evidência própria. [Resultados, testes e limites](../audits/postgres-audit-2026-12-01.md). Notas de consolidação Git abaixo são históricas; o manifesto produtivo V81 permanece preservado.
+
 ## Estado da produção e base de continuidade — 30/11/2026
 
 A release-base 0.2.0 foi estendida em produção até Flyway V81, incluindo a correção de upload híbrido. Backend integrado `de9d6e87`; frontend publicado a partir de `dbaf015`. O usuário realizou teste prático após a publicação e confirmou o upload. Permanece pendente investigar a consulta do catálogo público que retornou zero produtos elegíveis; não alterar dados ou regras de publicação. Consulte [CURRENT_STATE.md](CURRENT_STATE.md) e [histórico de publicação](../deploy/producao.md) antes de planejar a próxima etapa.

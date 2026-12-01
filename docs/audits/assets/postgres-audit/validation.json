@@ -1,0 +1,160 @@
+{
+    "date":  "2026-12-01",
+    "postgres":  "17.6",
+    "baseline":  {
+                     "skipped":  1233,
+                     "errors":  136,
+                     "tests":  3225,
+                     "failures":  1
+                 },
+    "postgresSuites":  [
+                           {
+                               "suite":  "br.com.novexa.erp.repository.PostgresAuditMigrationTest",
+                               "tests":  17,
+                               "failures":  0,
+                               "errors":  0,
+                               "skipped":  0,
+                               "seconds":  37.514
+                           },
+                           {
+                               "suite":  "br.com.novexa.erp.service.PostgresAuditQueriesTest",
+                               "tests":  7,
+                               "failures":  0,
+                               "errors":  0,
+                               "skipped":  0,
+                               "seconds":  2.963
+                           },
+                           {
+                               "suite":  "br.com.novexa.erp.controller.KitProdutoPostgresTest",
+                               "tests":  177,
+                               "failures":  0,
+                               "errors":  0,
+                               "skipped":  2,
+                               "seconds":  22.626
+                           },
+                           {
+                               "suite":  "br.com.novexa.erp.service.ComercialPostgresTest",
+                               "tests":  31,
+                               "failures":  0,
+                               "errors":  0,
+                               "skipped":  0,
+                               "seconds":  3.414
+                           },
+                           {
+                               "suite":  "br.com.novexa.erp.controller.EntradaMercadoriaPostgresTest",
+                               "tests":  67,
+                               "failures":  0,
+                               "errors":  0,
+                               "skipped":  0,
+                               "seconds":  38.484
+                           },
+                           {
+                               "suite":  "br.com.novexa.erp.controller.ContaPagarParcialPostgresTest",
+                               "tests":  33,
+                               "failures":  0,
+                               "errors":  0,
+                               "skipped":  0,
+                               "seconds":  12.065
+                           },
+                           {
+                               "suite":  "br.com.novexa.erp.controller.ContaPagarMultiorigemPostgresTest",
+                               "tests":  42,
+                               "failures":  0,
+                               "errors":  0,
+                               "skipped":  1,
+                               "seconds":  15.779
+                           },
+                           {
+                               "suite":  "br.com.novexa.erp.controller.RecebivelPostgresTest",
+                               "tests":  19,
+                               "failures":  0,
+                               "errors":  0,
+                               "skipped":  0,
+                               "seconds":  5.558
+                           },
+                           {
+                               "suite":  "br.com.novexa.erp.controller.LiquidacaoRecebivelPostgresTest",
+                               "tests":  70,
+                               "failures":  0,
+                               "errors":  0,
+                               "skipped":  0,
+                               "seconds":  18.468
+                           },
+                           {
+                               "suite":  "br.com.novexa.erp.controller.PaginacaoPostgresTest",
+                               "tests":  11,
+                               "failures":  0,
+                               "errors":  0,
+                               "skipped":  0,
+                               "seconds":  7.239
+                           },
+                           {
+                               "suite":  "br.com.novexa.erp.controller.ClienteConcorrenciaPostgresTest",
+                               "tests":  8,
+                               "failures":  0,
+                               "errors":  0,
+                               "skipped":  0,
+                               "seconds":  5.783
+                           },
+                           {
+                               "suite":  "br.com.novexa.erp.controller.TransferenciaFinanceiraHttpTest",
+                               "tests":  29,
+                               "failures":  0,
+                               "errors":  0,
+                               "skipped":  0,
+                               "seconds":  4.198
+                           },
+                           {
+                               "suite":  "br.com.novexa.erp.config.ProductionPostgresTest",
+                               "tests":  3,
+                               "failures":  0,
+                               "errors":  0,
+                               "skipped":  0,
+                               "seconds":  22.05
+                           }
+                       ],
+    "skippedPostgres":  [
+                            {
+                                "suite":  "KitProdutoPostgresTest",
+                                "name":  "vendaConfirmaEntradaAntesDeFechamentoConcorrente",
+                                "reason":  "Requer PostgreSQL para validar comportamento de lock concorrente; H2 não garante ordenação determinística"
+                            },
+                            {
+                                "suite":  "KitProdutoPostgresTest",
+                                "name":  "fechamentoConcorrentePrimeiroImpedeEntradaNaSessaoFechada",
+                                "reason":  "Requer PostgreSQL para validar comportamento de lock concorrente; H2 não garante ordenação determinística"
+                            },
+                            {
+                                "suite":  "ContaPagarMultiorigemPostgresTest",
+                                "name":  "navegadorHttpRealPostgresDescartavel",
+                                "reason":  "System property [novexa.test.multiorigem.browser] does not exist"
+                            }
+                        ],
+    "package":  {
+                    "jarSha256":  "97ca6153eea5f86e6952be48b4c5653d047a8404dbc5eb7b70209eb0a54192d1",
+                    "result":  "passed",
+                    "command":  "mvn -B -DskipTests package"
+                },
+    "globalFinal":  {
+                        "failures":  1,
+                        "errors":  0,
+                        "configuration":  "original defaults",
+                        "passed":  1991,
+                        "remainingFailure":  {
+                                                 "line":  52,
+                                                 "suite":  "LojaVirtualRedeTest",
+                                                 "presentInBaseline":  true,
+                                                 "test":  "fluxoAdministrativoPorRedeComTenantELoteParcial"
+                                             },
+                        "skipped":  1243,
+                        "tests":  3235,
+                        "command":  "mvn -B verify"
+                    },
+    "intermediateGlobal":  {
+                               "limitation":  "An execution-only override disabled the scheduler and invalidated its default-enabled test. Final run removed that override.",
+                               "skipped":  1243,
+                               "errors":  0,
+                               "tests":  3235,
+                               "failures":  2
+                           }
+}

@@ -1,0 +1,481 @@
+schema	versao	max_connections	reservadas	statement_timeout_diagnostico	idle_em_transacao	autovacuum
+audit_schema	17.6	100	3	10s	0	on
+
+state	wait_event_type	conexoes	maior_transacao
+idle	Client	20	null
+active	null	1	00:00:00.00212
+
+rolname	rolsuper	rolbypassrls	rolcreatedb	rolcreaterole	rolcanlogin
+audit_admin	t	t	t	t	t
+
+table_name	grantee	privilege_type
+
+relname	relrowsecurity	relforcerowsecurity	dono
+aberturas_caixa_origem	f	f	audit_admin
+agencias	f	f	audit_admin
+ajustes_estoque_lote	f	f	audit_admin
+bancos	f	f	audit_admin
+caixas	f	f	audit_admin
+categorias_produtos	f	f	audit_admin
+cliente_contatos	f	f	audit_admin
+cliente_enderecos	f	f	audit_admin
+clientes	f	f	audit_admin
+componentes_produto	f	f	audit_admin
+conferencias_fechamento_caixa	f	f	audit_admin
+configuracoes_formas_pagamento_empresa	f	f	audit_admin
+consumos_kit_venda	f	f	audit_admin
+conta_receber_compensacoes	f	f	audit_admin
+contas_bancarias	f	f	audit_admin
+contas_financeiras	f	f	audit_admin
+contas_pagar	f	f	audit_admin
+contas_receber	f	f	audit_admin
+credito_cliente_eventos	f	f	audit_admin
+devolucao_componentes_financeiros	f	f	audit_admin
+devolucoes_venda	f	f	audit_admin
+empresa_inscricoes_st	f	f	audit_admin
+empresas	f	f	audit_admin
+entradas_mercadoria	f	f	audit_admin
+flyway_schema_history	f	f	audit_admin
+formas_pagamento	f	f	audit_admin
+fornecedores	f	f	audit_admin
+importacoes_produtos	f	f	audit_admin
+itens_devolucao_venda	f	f	audit_admin
+itens_entrada_mercadoria	f	f	audit_admin
+itens_venda	f	f	audit_admin
+lancamentos_financeiros	f	f	audit_admin
+lojas_virtuais	f	f	audit_admin
+marcas	f	f	audit_admin
+movimentacoes_caixa	f	f	audit_admin
+movimentacoes_estoque	f	f	audit_admin
+movimentacoes_financeiras	f	f	audit_admin
+pagamentos	f	f	audit_admin
+pagamentos_conta_pagar	f	f	audit_admin
+produto_auditoria	f	f	audit_admin
+produto_codigo_numeradores	f	f	audit_admin
+produto_fornecedor	f	f	audit_admin
+produto_imagem_limpeza_pendente	f	f	audit_admin
+produtos	f	f	audit_admin
+publicacao_produto_loja	f	f	audit_admin
+recebiveis	f	f	audit_admin
+recolhimentos_cofre	f	f	audit_admin
+recuperacao_limite	f	f	audit_admin
+recuperacao_senha	f	f	audit_admin
+reembolsos_externos_devolucao	f	f	audit_admin
+sessoes_caixa	f	f	audit_admin
+subcategorias_produtos	f	f	audit_admin
+transferencias_financeiras	f	f	audit_admin
+usuario	f	f	audit_admin
+venda_itens_legado_v6	f	f	audit_admin
+vendas	f	f	audit_admin
+
+tabela	conname	definicao
+aberturas_caixa_origem	fk_abertura_origem_cofre	FOREIGN KEY (conta_cofre_id, empresa_id) REFERENCES contas_financeiras(id, empresa_id)
+aberturas_caixa_origem	fk_abertura_origem_financeiro	FOREIGN KEY (movimento_financeiro_id, empresa_id) REFERENCES movimentacoes_financeiras(id, empresa_id)
+aberturas_caixa_origem	fk_abertura_origem_sessao	FOREIGN KEY (sessao_id, empresa_id, caixa_id) REFERENCES sessoes_caixa(id, empresa_id, caixa_id)
+aberturas_caixa_origem	fk_abertura_origem_troco	FOREIGN KEY (sessao_origem_troco_id, empresa_id, caixa_id) REFERENCES sessoes_caixa(id, empresa_id, caixa_id)
+aberturas_caixa_origem	fk_abertura_origem_usuario	FOREIGN KEY (usuario_id, empresa_id) REFERENCES usuario(id, empresa_id)
+ajustes_estoque_lote	ajustes_estoque_lote_usuario_id_fkey	FOREIGN KEY (usuario_id) REFERENCES usuario(id)
+ajustes_estoque_lote	fk_ajuste_lote_usuario_empresa	FOREIGN KEY (usuario_id, empresa_id) REFERENCES usuario(id, empresa_id)
+componentes_produto	componentes_produto_produto_id_empresa_id_fkey	FOREIGN KEY (produto_id, empresa_id) REFERENCES produtos(id, empresa_id)
+componentes_produto	componentes_produto_usuario_id_empresa_id_fkey	FOREIGN KEY (usuario_id, empresa_id) REFERENCES usuario(id, empresa_id)
+conferencias_fechamento_caixa	conferencias_fechamento_caixa_forma_pagamento_id_fkey	FOREIGN KEY (forma_pagamento_id) REFERENCES formas_pagamento(id)
+conferencias_fechamento_caixa	fk_conferencia_config_empresa	FOREIGN KEY (configuracao_forma_pagamento_id, empresa_id) REFERENCES configuracoes_formas_pagamento_empresa(id, empresa_id)
+consumos_kit_venda	consumos_kit_venda_componente_id_empresa_id_fkey	FOREIGN KEY (componente_id, empresa_id) REFERENCES produtos(id, empresa_id)
+consumos_kit_venda	consumos_kit_venda_composicao_id_empresa_id_fkey	FOREIGN KEY (composicao_id, empresa_id) REFERENCES componentes_produto(id, empresa_id)
+consumos_kit_venda	consumos_kit_venda_item_id_venda_id_fkey	FOREIGN KEY (item_id, venda_id) REFERENCES itens_venda(id, venda_id)
+consumos_kit_venda	consumos_kit_venda_venda_id_empresa_id_fkey	FOREIGN KEY (venda_id, empresa_id) REFERENCES vendas(id, empresa_id)
+consumos_kit_venda	fk_consumo_kit_movimento_empresa	FOREIGN KEY (movimento_id, empresa_id) REFERENCES movimentacoes_estoque(id, empresa_id)
+consumos_kit_venda	fk_consumo_kit_reversao_empresa	FOREIGN KEY (reversao_id, empresa_id) REFERENCES movimentacoes_estoque(id, empresa_id)
+conta_receber_compensacoes	fk_cr_comp_componente	FOREIGN KEY (componente_id, empresa_id) REFERENCES devolucao_componentes_financeiros(id, empresa_id)
+conta_receber_compensacoes	fk_cr_comp_devolucao	FOREIGN KEY (devolucao_id, empresa_id) REFERENCES devolucoes_venda(id, empresa_id)
+conta_receber_compensacoes	fk_cr_comp_operador	FOREIGN KEY (operador_id, empresa_id) REFERENCES usuario(id, empresa_id)
+contas_bancarias	fk_conta_bancaria_agencia	FOREIGN KEY (agencia_id) REFERENCES agencias(id)
+contas_financeiras	fk_conta_financeira_bancaria_empresa	FOREIGN KEY (conta_bancaria_id, empresa_id) REFERENCES contas_bancarias(id, empresa_id)
+contas_pagar	fk_conta_pagamento_atual_empresa	FOREIGN KEY (pagamento_atual_id, empresa_id, id) REFERENCES pagamentos_conta_pagar(id, empresa_id, conta_pagar_id)
+contas_pagar	fk_conta_pagar_fornecedor_empresa	FOREIGN KEY (fornecedor_id, empresa_id) REFERENCES fornecedores(id, empresa_id)
+contas_pagar	fk_conta_pagar_mov_fin_empresa	FOREIGN KEY (movimentacao_financeira_id, empresa_id) REFERENCES movimentacoes_financeiras(id, empresa_id)
+contas_receber	fk_conta_receber_venda_empresa	FOREIGN KEY (venda_id, empresa_id) REFERENCES vendas(id, empresa_id)
+credito_cliente_eventos	fk_cred_cli_devolucao	FOREIGN KEY (devolucao_id, empresa_id) REFERENCES devolucoes_venda(id, empresa_id)
+credito_cliente_eventos	fk_cred_cli_evento_origem	FOREIGN KEY (evento_origem_id, empresa_id) REFERENCES credito_cliente_eventos(id, empresa_id)
+credito_cliente_eventos	fk_cred_cli_operador	FOREIGN KEY (operador_id, empresa_id) REFERENCES usuario(id, empresa_id)
+credito_cliente_eventos	fk_cred_cli_venda_destino	FOREIGN KEY (venda_destino_id, empresa_id) REFERENCES vendas(id, empresa_id)
+credito_cliente_eventos	fk_cred_cli_venda_origem	FOREIGN KEY (venda_origem_id, empresa_id) REFERENCES vendas(id, empresa_id)
+devolucao_componentes_financeiros	fk_dev_comp_devolucao	FOREIGN KEY (devolucao_id, empresa_id, chave_requisicao) REFERENCES devolucoes_venda(id, empresa_id, chave_requisicao)
+devolucoes_venda	fk_devolucao_mov_caixa	FOREIGN KEY (movimentacao_caixa_id, empresa_id) REFERENCES movimentacoes_caixa(id, empresa_id)
+devolucoes_venda	fk_devolucao_venda_operador	FOREIGN KEY (usuario_id, empresa_id) REFERENCES usuario(id, empresa_id)
+devolucoes_venda	fk_devolucao_venda_sessao	FOREIGN KEY (sessao_caixa_id, empresa_id) REFERENCES sessoes_caixa(id, empresa_id)
+entradas_mercadoria	fk_entrada_conta_pagar_empresa	FOREIGN KEY (conta_pagar_id, empresa_id) REFERENCES contas_pagar(id, empresa_id)
+entradas_mercadoria	fk_entrada_usuario_cancelamento	FOREIGN KEY (usuario_cancelamento_id, empresa_id) REFERENCES usuario(id, empresa_id)
+entradas_mercadoria	fk_entrada_usuario_confirmacao	FOREIGN KEY (usuario_confirmacao_id, empresa_id) REFERENCES usuario(id, empresa_id)
+entradas_mercadoria	fk_entrada_usuario_vinculo_conta	FOREIGN KEY (usuario_vinculo_conta_id, empresa_id) REFERENCES usuario(id, empresa_id)
+importacoes_produtos	importacoes_produtos_usuario_id_fkey	FOREIGN KEY (usuario_id) REFERENCES usuario(id)
+itens_devolucao_venda	fk_item_devolucao_cabecalho	FOREIGN KEY (devolucao_id, empresa_id, chave_requisicao) REFERENCES devolucoes_venda(id, empresa_id, chave_requisicao)
+itens_devolucao_venda	fk_item_devolucao_mov_estoque	FOREIGN KEY (movimentacao_estoque_id, empresa_id) REFERENCES movimentacoes_estoque(id, empresa_id)
+itens_devolucao_venda	fk_item_devolucao_venda_original	FOREIGN KEY (venda_id, item_venda_id) REFERENCES itens_venda(venda_id, id)
+itens_entrada_mercadoria	fk_item_entrada_cancelamento	FOREIGN KEY (movimentacao_cancelamento_id, empresa_id, produto_id) REFERENCES movimentacoes_estoque(id, empresa_id, produto_id)
+itens_entrada_mercadoria	fk_item_entrada_empresa	FOREIGN KEY (entrada_id, empresa_id) REFERENCES entradas_mercadoria(id, empresa_id)
+itens_entrada_mercadoria	fk_item_entrada_movimento	FOREIGN KEY (movimentacao_estoque_id, empresa_id, produto_id) REFERENCES movimentacoes_estoque(id, empresa_id, produto_id)
+lancamentos_financeiros	fk_lancamento_venda_empresa	FOREIGN KEY (venda_id, empresa_id) REFERENCES vendas(id, empresa_id)
+movimentacoes_caixa	fk_mov_caixa_pagamento_empresa	FOREIGN KEY (pagamento_id, empresa_id) REFERENCES pagamentos(id, empresa_id)
+movimentacoes_caixa	fk_mov_caixa_usuario_empresa	FOREIGN KEY (usuario_id, empresa_id) REFERENCES usuario(id, empresa_id)
+movimentacoes_estoque	fk_mov_estoque_usuario	FOREIGN KEY (usuario_id) REFERENCES usuario(id)
+movimentacoes_estoque	fk_mov_estoque_usuario_empresa	FOREIGN KEY (usuario_id, empresa_id) REFERENCES usuario(id, empresa_id)
+movimentacoes_financeiras	fk_mov_fin_conta_receber_empresa	FOREIGN KEY (conta_receber_id, empresa_id) REFERENCES contas_receber(id, empresa_id)
+movimentacoes_financeiras	fk_mov_fin_pagamento_empresa	FOREIGN KEY (pagamento_id, empresa_id) REFERENCES pagamentos(id, empresa_id)
+movimentacoes_financeiras	fk_mov_fin_recebivel_empresa	FOREIGN KEY (recebivel_id, empresa_id) REFERENCES recebiveis(id, empresa_id)
+movimentacoes_financeiras	fk_mov_fin_transferencia_empresa	FOREIGN KEY (transferencia_id, empresa_id) REFERENCES transferencias_financeiras(id, empresa_id)
+movimentacoes_financeiras	fk_mov_fin_usuario_empresa	FOREIGN KEY (usuario_id, empresa_id) REFERENCES usuario(id, empresa_id)
+movimentacoes_financeiras	fk_mov_fin_usuario_estorno_empresa	FOREIGN KEY (usuario_estorno_id, empresa_id) REFERENCES usuario(id, empresa_id)
+movimentacoes_financeiras	fk_mov_pagamento_pagar_empresa	FOREIGN KEY (pagamento_conta_pagar_id, empresa_id) REFERENCES pagamentos_conta_pagar(id, empresa_id)
+pagamentos	fk_pagamento_usuario_empresa	FOREIGN KEY (usuario_id, empresa_id) REFERENCES usuario(id, empresa_id)
+pagamentos_conta_pagar	fk_pagamento_pagar_estorno_usuario	FOREIGN KEY (usuario_estorno_id, empresa_id) REFERENCES usuario(id, empresa_id)
+pagamentos_conta_pagar	fk_pagamento_pagar_usuario	FOREIGN KEY (usuario_id, empresa_id) REFERENCES usuario(id, empresa_id)
+produto_auditoria	fk_produto_auditoria_usuario_empresa	FOREIGN KEY (usuario_id, empresa_id) REFERENCES usuario(id, empresa_id)
+produto_auditoria	produto_auditoria_produto_id_fkey	FOREIGN KEY (produto_id) REFERENCES produtos(id) ON DELETE CASCADE
+produto_auditoria	produto_auditoria_usuario_id_fkey	FOREIGN KEY (usuario_id) REFERENCES usuario(id)
+produto_fornecedor	fk_produto_fornecedor_vinc_produto	FOREIGN KEY (produto_id, empresa_id) REFERENCES produtos(id, empresa_id)
+produtos	fk_produto_revisor_empresa	FOREIGN KEY (classificacao_online_revisor_id, empresa_id) REFERENCES usuario(id, empresa_id)
+produtos	fk_produto_subcategoria_empresa	FOREIGN KEY (subcategoria_id, categoria_id, empresa_id) REFERENCES subcategorias_produtos(id, categoria_id, empresa_id)
+produtos	fk_produtos_classificacao_online_revisor	FOREIGN KEY (classificacao_online_revisor_id) REFERENCES usuario(id)
+recebiveis	fk_recebivel_cancelamento_usuario_empresa	FOREIGN KEY (usuario_cancelamento_id, empresa_id) REFERENCES usuario(id, empresa_id)
+recebiveis	fk_recebivel_configuracao_empresa	FOREIGN KEY (configuracao_forma_pagamento_id, empresa_id) REFERENCES configuracoes_formas_pagamento_empresa(id, empresa_id)
+recebiveis	fk_recebivel_liquidacao_usuario_empresa	FOREIGN KEY (usuario_liquidacao_id, empresa_id) REFERENCES usuario(id, empresa_id)
+recebiveis	fk_recebivel_pagamento_venda_empresa	FOREIGN KEY (pagamento_id, venda_id, empresa_id) REFERENCES pagamentos(id, venda_id, empresa_id)
+recebiveis	fk_recebivel_venda_empresa	FOREIGN KEY (venda_id, empresa_id) REFERENCES vendas(id, empresa_id)
+recolhimentos_cofre	fk_recolhimento_caixa	FOREIGN KEY (movimento_caixa_id, empresa_id) REFERENCES movimentacoes_caixa(id, empresa_id)
+recolhimentos_cofre	fk_recolhimento_confirmador	FOREIGN KEY (usuario_confirmacao_id, empresa_id) REFERENCES usuario(id, empresa_id)
+recolhimentos_cofre	fk_recolhimento_conta	FOREIGN KEY (conta_id, empresa_id) REFERENCES contas_financeiras(id, empresa_id)
+recolhimentos_cofre	fk_recolhimento_financeiro	FOREIGN KEY (movimento_financeiro_id, empresa_id) REFERENCES movimentacoes_financeiras(id, empresa_id)
+recolhimentos_cofre	fk_recolhimento_sessao	FOREIGN KEY (sessao_id, empresa_id) REFERENCES sessoes_caixa(id, empresa_id)
+recolhimentos_cofre	fk_recolhimento_usuario	FOREIGN KEY (usuario_id, empresa_id) REFERENCES usuario(id, empresa_id)
+recuperacao_senha	fk_recuperacao_usuario	FOREIGN KEY (usuario_id, empresa_id) REFERENCES usuario(id, empresa_id)
+reembolsos_externos_devolucao	fk_reemb_ext_componente	FOREIGN KEY (componente_id, empresa_id) REFERENCES devolucao_componentes_financeiros(id, empresa_id)
+reembolsos_externos_devolucao	fk_reemb_ext_operador_conf	FOREIGN KEY (operador_confirmacao_id, empresa_id) REFERENCES usuario(id, empresa_id)
+reembolsos_externos_devolucao	fk_reemb_ext_operador_sol	FOREIGN KEY (operador_solicitacao_id, empresa_id) REFERENCES usuario(id, empresa_id)
+sessoes_caixa	fk_sessao_abertura_empresa	FOREIGN KEY (usuario_abertura_id, empresa_id) REFERENCES usuario(id, empresa_id)
+sessoes_caixa	fk_sessao_fechamento_empresa	FOREIGN KEY (usuario_fechamento_id, empresa_id) REFERENCES usuario(id, empresa_id)
+transferencias_financeiras	fk_transferencia_estorno_empresa	FOREIGN KEY (usuario_estorno_id, empresa_id) REFERENCES usuario(id, empresa_id)
+transferencias_financeiras	fk_transferencia_usuario_empresa	FOREIGN KEY (usuario_id, empresa_id) REFERENCES usuario(id, empresa_id)
+usuario	fk_usuario_empresa	FOREIGN KEY (empresa_id) REFERENCES empresas(id)
+venda_itens_legado_v6	venda_itens_produto_id_fkey	FOREIGN KEY (produto_id) REFERENCES produtos(id)
+vendas	fk_venda_cliente_empresa	FOREIGN KEY (cliente_id, empresa_id) REFERENCES clientes(id, empresa_id)
+vendas	vendas_cliente_id_fkey	FOREIGN KEY (cliente_id) REFERENCES clientes(id)
+vendas	vendas_usuario_id_fkey	FOREIGN KEY (usuario_id) REFERENCES usuario(id)
+
+origem	conname	destino
+importacoes_produtos	importacoes_produtos_usuario_id_fkey	usuario
+
+relname	tamanho	n_live_tup	n_dead_tup	n_mod_since_analyze	last_autovacuum	last_autoanalyze	last_analyze
+produtos	176 kB	0	0	0	null	null	null
+movimentacoes_estoque	144 kB	0	0	0	null	null	null
+vendas	120 kB	0	0	0	null	null	null
+itens_venda	104 kB	0	0	0	null	null	null
+movimentacoes_financeiras	88 kB	0	0	0	null	null	null
+clientes	88 kB	0	0	0	null	null	null
+flyway_schema_history	80 kB	74	0	74	null	null	null
+consumos_kit_venda	72 kB	0	0	0	null	null	null
+entradas_mercadoria	72 kB	0	0	0	null	null	null
+componentes_produto	72 kB	0	0	0	null	null	null
+usuario	72 kB	0	0	0	null	null	null
+pagamentos	64 kB	0	0	0	null	null	null
+contas_receber	56 kB	0	0	0	null	null	null
+recolhimentos_cofre	56 kB	0	0	0	null	null	null
+devolucoes_venda	56 kB	0	0	0	null	null	null
+pagamentos_conta_pagar	56 kB	0	0	0	null	null	null
+lancamentos_financeiros	56 kB	0	0	0	null	null	null
+formas_pagamento	56 kB	6	0	6	null	null	null
+aberturas_caixa_origem	56 kB	0	0	0	null	null	null
+transferencias_financeiras	56 kB	0	0	0	null	null	null
+sessoes_caixa	48 kB	0	0	0	null	null	null
+configuracoes_formas_pagamento_empresa	48 kB	0	0	0	null	null	null
+fornecedores	48 kB	0	0	0	null	null	null
+movimentacoes_caixa	48 kB	0	0	0	null	null	null
+conferencias_fechamento_caixa	48 kB	0	0	0	null	null	null
+empresas	48 kB	2	0	2	null	null	null
+ajustes_estoque_lote	48 kB	0	0	0	null	null	null
+itens_entrada_mercadoria	48 kB	0	0	0	null	null	null
+publicacao_produto_loja	40 kB	0	0	0	null	null	null
+produto_auditoria	40 kB	0	0	0	null	null	null
+contas_pagar	40 kB	0	0	0	null	null	null
+produto_fornecedor	32 kB	0	0	0	null	null	null
+caixas	32 kB	0	0	0	null	null	null
+contas_financeiras	32 kB	0	0	0	null	null	null
+recebiveis	32 kB	0	0	0	null	null	null
+subcategorias_produtos	32 kB	0	0	0	null	null	null
+devolucao_componentes_financeiros	32 kB	0	0	0	null	null	null
+reembolsos_externos_devolucao	32 kB	0	0	0	null	null	null
+conta_receber_compensacoes	32 kB	0	0	0	null	null	null
+credito_cliente_eventos	32 kB	0	0	0	null	null	null
+lojas_virtuais	32 kB	0	0	0	null	null	null
+produto_imagem_limpeza_pendente	32 kB	0	0	0	null	null	null
+importacoes_produtos	24 kB	0	0	0	null	null	null
+marcas	24 kB	0	0	0	null	null	null
+categorias_produtos	24 kB	0	0	0	null	null	null
+recuperacao_senha	24 kB	0	0	0	null	null	null
+venda_itens_legado_v6	24 kB	0	0	0	null	null	null
+contas_bancarias	24 kB	0	0	0	null	null	null
+itens_devolucao_venda	24 kB	0	0	0	null	null	null
+produto_codigo_numeradores	24 kB	0	0	0	null	null	null
+bancos	16 kB	0	0	0	null	null	null
+empresa_inscricoes_st	16 kB	0	0	0	null	null	null
+recuperacao_limite	16 kB	0	0	0	null	null	null
+agencias	16 kB	0	0	0	null	null	null
+cliente_contatos	8192 bytes	0	0	0	null	null	null
+cliente_enderecos	8192 bytes	0	0	0	null	null	null
+
+relname	indexrelname	idx_scan	tamanho	indisunique	indisprimary	definicao
+aberturas_caixa_origem	aberturas_caixa_origem_movimento_financeiro_id_key	0	8192 bytes	t	f	CREATE UNIQUE INDEX aberturas_caixa_origem_movimento_financeiro_id_key ON audit_schema.aberturas_caixa_origem USING btree (movimento_financeiro_id)
+aberturas_caixa_origem	aberturas_caixa_origem_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX aberturas_caixa_origem_pkey ON audit_schema.aberturas_caixa_origem USING btree (id)
+aberturas_caixa_origem	aberturas_caixa_origem_sessao_id_key	0	8192 bytes	t	f	CREATE UNIQUE INDEX aberturas_caixa_origem_sessao_id_key ON audit_schema.aberturas_caixa_origem USING btree (sessao_id)
+aberturas_caixa_origem	idx_abertura_origem_empresa	0	8192 bytes	f	f	CREATE INDEX idx_abertura_origem_empresa ON audit_schema.aberturas_caixa_origem USING btree (empresa_id, sessao_id)
+aberturas_caixa_origem	uk_abertura_origem_chave	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_abertura_origem_chave ON audit_schema.aberturas_caixa_origem USING btree (empresa_id, chave_requisicao)
+aberturas_caixa_origem	uk_abertura_origem_troco	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_abertura_origem_troco ON audit_schema.aberturas_caixa_origem USING btree (sessao_origem_troco_id)
+agencias	agencias_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX agencias_pkey ON audit_schema.agencias USING btree (id)
+agencias	uk_agencia_banco_numero	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_agencia_banco_numero ON audit_schema.agencias USING btree (banco_id, numero)
+ajustes_estoque_lote	ajustes_estoque_lote_pkey	0	16 kB	t	t	CREATE UNIQUE INDEX ajustes_estoque_lote_pkey ON audit_schema.ajustes_estoque_lote USING btree (id)
+ajustes_estoque_lote	uk_ajuste_lote_empresa_chave	0	16 kB	t	f	CREATE UNIQUE INDEX uk_ajuste_lote_empresa_chave ON audit_schema.ajustes_estoque_lote USING btree (empresa_id, chave_requisicao)
+bancos	bancos_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX bancos_pkey ON audit_schema.bancos USING btree (id)
+bancos	uk_banco_numero	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_banco_numero ON audit_schema.bancos USING btree (numero)
+caixas	caixas_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX caixas_pkey ON audit_schema.caixas USING btree (id)
+caixas	idx_caixa_empresa	0	8192 bytes	f	f	CREATE INDEX idx_caixa_empresa ON audit_schema.caixas USING btree (empresa_id)
+caixas	uk_caixa_empresa_descricao	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_caixa_empresa_descricao ON audit_schema.caixas USING btree (empresa_id, lower(TRIM(BOTH FROM descricao)))
+caixas	uk_caixa_id_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_caixa_id_empresa ON audit_schema.caixas USING btree (id, empresa_id)
+categorias_produtos	categorias_produtos_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX categorias_produtos_pkey ON audit_schema.categorias_produtos USING btree (id)
+categorias_produtos	uk_categoria_produto_id_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_categoria_produto_id_empresa ON audit_schema.categorias_produtos USING btree (id, empresa_id)
+categorias_produtos	uk_categoria_produto_nome_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_categoria_produto_nome_empresa ON audit_schema.categorias_produtos USING btree (empresa_id, lower((nome)::text))
+cliente_contatos	cliente_contatos_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX cliente_contatos_pkey ON audit_schema.cliente_contatos USING btree (cliente_id, ordem)
+cliente_enderecos	cliente_enderecos_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX cliente_enderecos_pkey ON audit_schema.cliente_enderecos USING btree (cliente_id, ordem)
+clientes	clientes_pkey	0	16 kB	t	t	CREATE UNIQUE INDEX clientes_pkey ON audit_schema.clientes USING btree (id)
+clientes	idx_cliente_empresa	0	16 kB	f	f	CREATE INDEX idx_cliente_empresa ON audit_schema.clientes USING btree (empresa_id)
+clientes	idx_cliente_empresa_cpf_cnpj	0	16 kB	f	f	CREATE INDEX idx_cliente_empresa_cpf_cnpj ON audit_schema.clientes USING btree (empresa_id, cpf_cnpj)
+clientes	uk_cliente_empresa_documento_normalizado	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_cliente_empresa_documento_normalizado ON audit_schema.clientes USING btree (empresa_id, regexp_replace((cpf_cnpj)::text, '[^0-9]'::text, ''::text, 'g'::text)) WHERE ((cpf_cnpj IS NOT NULL) AND (regexp_replace((cpf_cnpj)::text, '[^0-9]'::text, ''::text, 'g'::text) <> ''::text))
+clientes	uk_cliente_id_empresa	0	16 kB	t	f	CREATE UNIQUE INDEX uk_cliente_id_empresa ON audit_schema.clientes USING btree (id, empresa_id)
+componentes_produto	componentes_produto_id_empresa_id_key	0	16 kB	t	f	CREATE UNIQUE INDEX componentes_produto_id_empresa_id_key ON audit_schema.componentes_produto USING btree (id, empresa_id)
+componentes_produto	componentes_produto_pkey	0	16 kB	t	t	CREATE UNIQUE INDEX componentes_produto_pkey ON audit_schema.componentes_produto USING btree (id)
+componentes_produto	componentes_produto_produto_id_versao_componente_id_key	0	16 kB	t	f	CREATE UNIQUE INDEX componentes_produto_produto_id_versao_componente_id_key ON audit_schema.componentes_produto USING btree (produto_id, versao, componente_id)
+componentes_produto	idx_componente_produto	0	16 kB	f	f	CREATE INDEX idx_componente_produto ON audit_schema.componentes_produto USING btree (empresa_id, componente_id)
+conferencias_fechamento_caixa	conferencias_fechamento_caixa_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX conferencias_fechamento_caixa_pkey ON audit_schema.conferencias_fechamento_caixa USING btree (id)
+conferencias_fechamento_caixa	idx_conferencia_empresa_sessao	0	8192 bytes	f	f	CREATE INDEX idx_conferencia_empresa_sessao ON audit_schema.conferencias_fechamento_caixa USING btree (empresa_id, sessao_id)
+conferencias_fechamento_caixa	uk_conferencia_configuracao	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_conferencia_configuracao ON audit_schema.conferencias_fechamento_caixa USING btree (sessao_id, configuracao_forma_pagamento_id) WHERE ((escopo)::text = 'CONFIGURACAO'::text)
+conferencias_fechamento_caixa	uk_conferencia_dinheiro	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_conferencia_dinheiro ON audit_schema.conferencias_fechamento_caixa USING btree (sessao_id) WHERE ((escopo)::text = 'DINHEIRO_FISICO'::text)
+conferencias_fechamento_caixa	uk_conferencia_forma	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_conferencia_forma ON audit_schema.conferencias_fechamento_caixa USING btree (sessao_id, forma_pagamento_id) WHERE ((escopo)::text = 'FORMA_PAGAMENTO'::text)
+conferencias_fechamento_caixa	uk_conferencia_total_meios	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_conferencia_total_meios ON audit_schema.conferencias_fechamento_caixa USING btree (sessao_id) WHERE ((escopo)::text = 'TOTAL_MEIOS'::text)
+configuracoes_formas_pagamento_empresa	configuracoes_formas_pagamento_empresa_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX configuracoes_formas_pagamento_empresa_pkey ON audit_schema.configuracoes_formas_pagamento_empresa USING btree (id)
+configuracoes_formas_pagamento_empresa	idx_config_forma_destino	0	8192 bytes	f	f	CREATE INDEX idx_config_forma_destino ON audit_schema.configuracoes_formas_pagamento_empresa USING btree (conta_financeira_destino_id, empresa_id)
+configuracoes_formas_pagamento_empresa	idx_config_forma_empresa_ativo	0	8192 bytes	f	f	CREATE INDEX idx_config_forma_empresa_ativo ON audit_schema.configuracoes_formas_pagamento_empresa USING btree (empresa_id, ativo)
+configuracoes_formas_pagamento_empresa	idx_config_forma_global	0	8192 bytes	f	f	CREATE INDEX idx_config_forma_global ON audit_schema.configuracoes_formas_pagamento_empresa USING btree (forma_pagamento_id, tipo)
+configuracoes_formas_pagamento_empresa	uk_config_forma_empresa_nome	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_config_forma_empresa_nome ON audit_schema.configuracoes_formas_pagamento_empresa USING btree (empresa_id, nome_normalizado)
+configuracoes_formas_pagamento_empresa	uk_config_forma_id_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_config_forma_id_empresa ON audit_schema.configuracoes_formas_pagamento_empresa USING btree (id, empresa_id)
+consumos_kit_venda	consumos_kit_venda_item_id_componente_id_key	0	16 kB	t	f	CREATE UNIQUE INDEX consumos_kit_venda_item_id_componente_id_key ON audit_schema.consumos_kit_venda USING btree (item_id, componente_id)
+consumos_kit_venda	consumos_kit_venda_movimento_id_key	0	16 kB	t	f	CREATE UNIQUE INDEX consumos_kit_venda_movimento_id_key ON audit_schema.consumos_kit_venda USING btree (movimento_id)
+consumos_kit_venda	consumos_kit_venda_pkey	0	16 kB	t	t	CREATE UNIQUE INDEX consumos_kit_venda_pkey ON audit_schema.consumos_kit_venda USING btree (id)
+consumos_kit_venda	consumos_kit_venda_reversao_id_key	0	16 kB	t	f	CREATE UNIQUE INDEX consumos_kit_venda_reversao_id_key ON audit_schema.consumos_kit_venda USING btree (reversao_id)
+conta_receber_compensacoes	conta_receber_compensacoes_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX conta_receber_compensacoes_pkey ON audit_schema.conta_receber_compensacoes USING btree (id)
+conta_receber_compensacoes	idx_cr_comp_conta	0	8192 bytes	f	f	CREATE INDEX idx_cr_comp_conta ON audit_schema.conta_receber_compensacoes USING btree (empresa_id, conta_receber_id, id)
+conta_receber_compensacoes	uk_cr_comp_chave	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_cr_comp_chave ON audit_schema.conta_receber_compensacoes USING btree (empresa_id, chave_requisicao)
+conta_receber_compensacoes	uk_cr_comp_id_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_cr_comp_id_empresa ON audit_schema.conta_receber_compensacoes USING btree (id, empresa_id)
+contas_bancarias	contas_bancarias_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX contas_bancarias_pkey ON audit_schema.contas_bancarias USING btree (id)
+contas_bancarias	uk_conta_bancaria_id_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_conta_bancaria_id_empresa ON audit_schema.contas_bancarias USING btree (id, empresa_id)
+contas_bancarias	uk_conta_empresa_agencia_numero_digito	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_conta_empresa_agencia_numero_digito ON audit_schema.contas_bancarias USING btree (empresa_id, agencia_id, numero, COALESCE(digito, ''::character varying))
+contas_financeiras	contas_financeiras_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX contas_financeiras_pkey ON audit_schema.contas_financeiras USING btree (id)
+contas_financeiras	idx_contas_financeiras_empresa	0	8192 bytes	f	f	CREATE INDEX idx_contas_financeiras_empresa ON audit_schema.contas_financeiras USING btree (empresa_id, id)
+contas_financeiras	uk_conta_financeira_bancaria	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_conta_financeira_bancaria ON audit_schema.contas_financeiras USING btree (conta_bancaria_id)
+contas_financeiras	uk_conta_financeira_id_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_conta_financeira_id_empresa ON audit_schema.contas_financeiras USING btree (id, empresa_id)
+contas_pagar	contas_pagar_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX contas_pagar_pkey ON audit_schema.contas_pagar USING btree (id)
+contas_pagar	idx_conta_pagar_empresa_vencimento	0	8192 bytes	f	f	CREATE INDEX idx_conta_pagar_empresa_vencimento ON audit_schema.contas_pagar USING btree (empresa_id, data_vencimento, id)
+contas_pagar	uk_conta_pagar_id_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_conta_pagar_id_empresa ON audit_schema.contas_pagar USING btree (id, empresa_id)
+contas_pagar	uk_conta_pagar_mov_fin	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_conta_pagar_mov_fin ON audit_schema.contas_pagar USING btree (movimentacao_financeira_id)
+contas_receber	contas_receber_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX contas_receber_pkey ON audit_schema.contas_receber USING btree (id)
+contas_receber	idx_conta_receber_empresa_cliente	0	8192 bytes	f	f	CREATE INDEX idx_conta_receber_empresa_cliente ON audit_schema.contas_receber USING btree (empresa_id, cliente_id, id)
+contas_receber	idx_conta_receber_empresa_status	0	8192 bytes	f	f	CREATE INDEX idx_conta_receber_empresa_status ON audit_schema.contas_receber USING btree (empresa_id, status, id)
+contas_receber	idx_conta_receber_empresa_vencimento	0	8192 bytes	f	f	CREATE INDEX idx_conta_receber_empresa_vencimento ON audit_schema.contas_receber USING btree (empresa_id, data_vencimento, id)
+contas_receber	uk_conta_receber_id_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_conta_receber_id_empresa ON audit_schema.contas_receber USING btree (id, empresa_id)
+contas_receber	uk_conta_receber_venda_parcela	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_conta_receber_venda_parcela ON audit_schema.contas_receber USING btree (empresa_id, venda_id, numero_parcela) WHERE (venda_id IS NOT NULL)
+credito_cliente_eventos	credito_cliente_eventos_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX credito_cliente_eventos_pkey ON audit_schema.credito_cliente_eventos USING btree (id)
+credito_cliente_eventos	idx_cred_cli_cliente	0	8192 bytes	f	f	CREATE INDEX idx_cred_cli_cliente ON audit_schema.credito_cliente_eventos USING btree (empresa_id, cliente_id, data_hora, id)
+credito_cliente_eventos	uk_cred_cli_chave	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_cred_cli_chave ON audit_schema.credito_cliente_eventos USING btree (empresa_id, chave_requisicao)
+credito_cliente_eventos	uk_cred_cli_id_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_cred_cli_id_empresa ON audit_schema.credito_cliente_eventos USING btree (id, empresa_id)
+devolucao_componentes_financeiros	devolucao_componentes_financeiros_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX devolucao_componentes_financeiros_pkey ON audit_schema.devolucao_componentes_financeiros USING btree (id)
+devolucao_componentes_financeiros	idx_dev_comp_devolucao	0	8192 bytes	f	f	CREATE INDEX idx_dev_comp_devolucao ON audit_schema.devolucao_componentes_financeiros USING btree (empresa_id, devolucao_id, id)
+devolucao_componentes_financeiros	uk_dev_comp_devolucao_tipo	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_dev_comp_devolucao_tipo ON audit_schema.devolucao_componentes_financeiros USING btree (devolucao_id, empresa_id, tipo)
+devolucao_componentes_financeiros	uk_dev_comp_id_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_dev_comp_id_empresa ON audit_schema.devolucao_componentes_financeiros USING btree (id, empresa_id)
+devolucoes_venda	devolucoes_venda_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX devolucoes_venda_pkey ON audit_schema.devolucoes_venda USING btree (id)
+devolucoes_venda	idx_devolucao_venda_empresa_data	0	8192 bytes	f	f	CREATE INDEX idx_devolucao_venda_empresa_data ON audit_schema.devolucoes_venda USING btree (empresa_id, data_hora DESC, id DESC)
+devolucoes_venda	idx_devolucao_venda_origem	0	8192 bytes	f	f	CREATE INDEX idx_devolucao_venda_origem ON audit_schema.devolucoes_venda USING btree (empresa_id, venda_id, data_hora, id)
+devolucoes_venda	uk_devolucao_venda_empresa_chave	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_devolucao_venda_empresa_chave ON audit_schema.devolucoes_venda USING btree (empresa_id, chave_requisicao)
+devolucoes_venda	uk_devolucao_venda_id_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_devolucao_venda_id_empresa ON audit_schema.devolucoes_venda USING btree (id, empresa_id)
+devolucoes_venda	uk_devolucao_venda_id_empresa_chave	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_devolucao_venda_id_empresa_chave ON audit_schema.devolucoes_venda USING btree (id, empresa_id, chave_requisicao)
+empresa_inscricoes_st	empresa_inscricoes_st_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX empresa_inscricoes_st_pkey ON audit_schema.empresa_inscricoes_st USING btree (id)
+empresa_inscricoes_st	uk_empresa_inscricao_uf	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_empresa_inscricao_uf ON audit_schema.empresa_inscricoes_st USING btree (empresa_id, uf)
+empresas	empresas_cnpj_key	0	16 kB	t	f	CREATE UNIQUE INDEX empresas_cnpj_key ON audit_schema.empresas USING btree (cnpj)
+empresas	empresas_pkey	0	16 kB	t	t	CREATE UNIQUE INDEX empresas_pkey ON audit_schema.empresas USING btree (id)
+entradas_mercadoria	entradas_mercadoria_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX entradas_mercadoria_pkey ON audit_schema.entradas_mercadoria USING btree (id)
+entradas_mercadoria	idx_entrada_empresa_data	0	8192 bytes	f	f	CREATE INDEX idx_entrada_empresa_data ON audit_schema.entradas_mercadoria USING btree (empresa_id, data_entrada, id)
+entradas_mercadoria	idx_entrada_empresa_fornecedor	0	8192 bytes	f	f	CREATE INDEX idx_entrada_empresa_fornecedor ON audit_schema.entradas_mercadoria USING btree (empresa_id, fornecedor_id)
+entradas_mercadoria	uk_entrada_chave_nfe	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_entrada_chave_nfe ON audit_schema.entradas_mercadoria USING btree (empresa_id, chave_acesso_nfe) WHERE (chave_acesso_nfe IS NOT NULL)
+entradas_mercadoria	uk_entrada_conta_pagar	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_entrada_conta_pagar ON audit_schema.entradas_mercadoria USING btree (conta_pagar_id)
+entradas_mercadoria	uk_entrada_id_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_entrada_id_empresa ON audit_schema.entradas_mercadoria USING btree (id, empresa_id)
+entradas_mercadoria	uk_entrada_nota_manual	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_entrada_nota_manual ON audit_schema.entradas_mercadoria USING btree (empresa_id, fornecedor_id, numero_nota, COALESCE(serie, ''::character varying)) WHERE (numero_nota IS NOT NULL)
+entradas_mercadoria	uk_entrada_requisicao	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_entrada_requisicao ON audit_schema.entradas_mercadoria USING btree (empresa_id, usuario_cadastro_id, chave_requisicao)
+flyway_schema_history	flyway_schema_history_pk	0	16 kB	t	t	CREATE UNIQUE INDEX flyway_schema_history_pk ON audit_schema.flyway_schema_history USING btree (installed_rank)
+flyway_schema_history	flyway_schema_history_s_idx	0	16 kB	f	f	CREATE INDEX flyway_schema_history_s_idx ON audit_schema.flyway_schema_history USING btree (success)
+formas_pagamento	formas_pagamento_pkey	0	16 kB	t	t	CREATE UNIQUE INDEX formas_pagamento_pkey ON audit_schema.formas_pagamento USING btree (id)
+formas_pagamento	uk_forma_descricao_normalizada	0	16 kB	t	f	CREATE UNIQUE INDEX uk_forma_descricao_normalizada ON audit_schema.formas_pagamento USING btree (lower(TRIM(BOTH FROM descricao)))
+formas_pagamento	uk_forma_id_tipo	0	16 kB	t	f	CREATE UNIQUE INDEX uk_forma_id_tipo ON audit_schema.formas_pagamento USING btree (id, tipo)
+fornecedores	fornecedores_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX fornecedores_pkey ON audit_schema.fornecedores USING btree (id)
+fornecedores	idx_fornecedor_empresa	0	8192 bytes	f	f	CREATE INDEX idx_fornecedor_empresa ON audit_schema.fornecedores USING btree (empresa_id)
+fornecedores	idx_fornecedor_empresa_cpf_cnpj	0	8192 bytes	f	f	CREATE INDEX idx_fornecedor_empresa_cpf_cnpj ON audit_schema.fornecedores USING btree (empresa_id, cpf_cnpj)
+fornecedores	uk_fornecedor_empresa_documento_normalizado	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_fornecedor_empresa_documento_normalizado ON audit_schema.fornecedores USING btree (empresa_id, regexp_replace((cpf_cnpj)::text, '[^0-9]'::text, ''::text, 'g'::text)) WHERE ((cpf_cnpj IS NOT NULL) AND (regexp_replace((cpf_cnpj)::text, '[^0-9]'::text, ''::text, 'g'::text) <> ''::text))
+fornecedores	uk_fornecedor_id_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_fornecedor_id_empresa ON audit_schema.fornecedores USING btree (id, empresa_id)
+importacoes_produtos	importacoes_produtos_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX importacoes_produtos_pkey ON audit_schema.importacoes_produtos USING btree (id)
+importacoes_produtos	uk_importacao_produto_empresa_hash	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_importacao_produto_empresa_hash ON audit_schema.importacoes_produtos USING btree (empresa_id, hash_arquivo)
+itens_devolucao_venda	idx_item_devolucao_origem	0	8192 bytes	f	f	CREATE INDEX idx_item_devolucao_origem ON audit_schema.itens_devolucao_venda USING btree (empresa_id, item_venda_id, devolucao_id)
+itens_devolucao_venda	itens_devolucao_venda_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX itens_devolucao_venda_pkey ON audit_schema.itens_devolucao_venda USING btree (id)
+itens_devolucao_venda	uk_item_devolucao_origem	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_item_devolucao_origem ON audit_schema.itens_devolucao_venda USING btree (devolucao_id, empresa_id, item_venda_id)
+itens_entrada_mercadoria	idx_item_entrada_produto_empresa	0	8192 bytes	f	f	CREATE INDEX idx_item_entrada_produto_empresa ON audit_schema.itens_entrada_mercadoria USING btree (empresa_id, produto_id)
+itens_entrada_mercadoria	itens_entrada_mercadoria_movimentacao_cancelamento_id_key	0	8192 bytes	t	f	CREATE UNIQUE INDEX itens_entrada_mercadoria_movimentacao_cancelamento_id_key ON audit_schema.itens_entrada_mercadoria USING btree (movimentacao_cancelamento_id)
+itens_entrada_mercadoria	itens_entrada_mercadoria_movimentacao_estoque_id_key	0	8192 bytes	t	f	CREATE UNIQUE INDEX itens_entrada_mercadoria_movimentacao_estoque_id_key ON audit_schema.itens_entrada_mercadoria USING btree (movimentacao_estoque_id)
+itens_entrada_mercadoria	itens_entrada_mercadoria_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX itens_entrada_mercadoria_pkey ON audit_schema.itens_entrada_mercadoria USING btree (id)
+itens_entrada_mercadoria	uk_item_entrada_ordem	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_item_entrada_ordem ON audit_schema.itens_entrada_mercadoria USING btree (entrada_id, ordem)
+itens_entrada_mercadoria	uk_item_entrada_produto	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_item_entrada_produto ON audit_schema.itens_entrada_mercadoria USING btree (entrada_id, produto_id)
+itens_venda	idx_item_venda_produto	0	16 kB	f	f	CREATE INDEX idx_item_venda_produto ON audit_schema.itens_venda USING btree (produto_id)
+itens_venda	idx_item_venda_venda	0	16 kB	f	f	CREATE INDEX idx_item_venda_venda ON audit_schema.itens_venda USING btree (venda_id)
+itens_venda	itens_venda_pkey	0	16 kB	t	t	CREATE UNIQUE INDEX itens_venda_pkey ON audit_schema.itens_venda USING btree (id)
+itens_venda	uk_item_venda_movimento	0	16 kB	t	f	CREATE UNIQUE INDEX uk_item_venda_movimento ON audit_schema.itens_venda USING btree (movimentacao_estoque_id)
+itens_venda	uk_item_venda_origem	0	16 kB	t	f	CREATE UNIQUE INDEX uk_item_venda_origem ON audit_schema.itens_venda USING btree (id, venda_id)
+itens_venda	uk_item_venda_venda_id	0	16 kB	t	f	CREATE UNIQUE INDEX uk_item_venda_venda_id ON audit_schema.itens_venda USING btree (venda_id, id)
+lancamentos_financeiros	idx_lancamento_empresa_data	0	16 kB	f	f	CREATE INDEX idx_lancamento_empresa_data ON audit_schema.lancamentos_financeiros USING btree (empresa_id, data_hora)
+lancamentos_financeiros	lancamentos_financeiros_pkey	0	16 kB	t	t	CREATE UNIQUE INDEX lancamentos_financeiros_pkey ON audit_schema.lancamentos_financeiros USING btree (id)
+lancamentos_financeiros	lancamentos_financeiros_venda_id_key	0	16 kB	t	f	CREATE UNIQUE INDEX lancamentos_financeiros_venda_id_key ON audit_schema.lancamentos_financeiros USING btree (venda_id)
+lojas_virtuais	idx_loja_virtual_empresa_ativo	0	8192 bytes	f	f	CREATE INDEX idx_loja_virtual_empresa_ativo ON audit_schema.lojas_virtuais USING btree (empresa_id, ativo)
+lojas_virtuais	lojas_virtuais_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX lojas_virtuais_pkey ON audit_schema.lojas_virtuais USING btree (id)
+lojas_virtuais	uk_loja_virtual_id_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_loja_virtual_id_empresa ON audit_schema.lojas_virtuais USING btree (id, empresa_id)
+lojas_virtuais	uk_loja_virtual_public_id	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_loja_virtual_public_id ON audit_schema.lojas_virtuais USING btree (public_id)
+marcas	marcas_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX marcas_pkey ON audit_schema.marcas USING btree (id)
+marcas	uk_marca_id_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_marca_id_empresa ON audit_schema.marcas USING btree (id, empresa_id)
+marcas	uk_marca_nome_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_marca_nome_empresa ON audit_schema.marcas USING btree (empresa_id, lower((nome)::text))
+movimentacoes_caixa	idx_mov_caixa_empresa_sessao	0	8192 bytes	f	f	CREATE INDEX idx_mov_caixa_empresa_sessao ON audit_schema.movimentacoes_caixa USING btree (empresa_id, sessao_id)
+movimentacoes_caixa	movimentacoes_caixa_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX movimentacoes_caixa_pkey ON audit_schema.movimentacoes_caixa USING btree (id)
+movimentacoes_caixa	uk_mov_caixa_id_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_mov_caixa_id_empresa ON audit_schema.movimentacoes_caixa USING btree (id, empresa_id)
+movimentacoes_caixa	uk_mov_caixa_pagamento_tipo	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_mov_caixa_pagamento_tipo ON audit_schema.movimentacoes_caixa USING btree (pagamento_id, tipo)
+movimentacoes_caixa	uk_mov_caixa_requisicao	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_mov_caixa_requisicao ON audit_schema.movimentacoes_caixa USING btree (sessao_id, chave_requisicao)
+movimentacoes_estoque	idx_mov_estoque_data_hora	0	16 kB	f	f	CREATE INDEX idx_mov_estoque_data_hora ON audit_schema.movimentacoes_estoque USING btree (data_hora)
+movimentacoes_estoque	idx_mov_estoque_empresa	0	16 kB	f	f	CREATE INDEX idx_mov_estoque_empresa ON audit_schema.movimentacoes_estoque USING btree (empresa_id)
+movimentacoes_estoque	idx_mov_estoque_empresa_produto	0	16 kB	f	f	CREATE INDEX idx_mov_estoque_empresa_produto ON audit_schema.movimentacoes_estoque USING btree (empresa_id, produto_id)
+movimentacoes_estoque	idx_mov_estoque_empresa_produto_historico	0	16 kB	f	f	CREATE INDEX idx_mov_estoque_empresa_produto_historico ON audit_schema.movimentacoes_estoque USING btree (empresa_id, produto_id, data_hora DESC, id DESC)
+movimentacoes_estoque	idx_mov_estoque_produto	0	16 kB	f	f	CREATE INDEX idx_mov_estoque_produto ON audit_schema.movimentacoes_estoque USING btree (produto_id)
+movimentacoes_estoque	movimentacoes_estoque_pkey	0	16 kB	t	t	CREATE UNIQUE INDEX movimentacoes_estoque_pkey ON audit_schema.movimentacoes_estoque USING btree (id)
+movimentacoes_estoque	uk_mov_estoque_id_empresa	0	16 kB	t	f	CREATE UNIQUE INDEX uk_mov_estoque_id_empresa ON audit_schema.movimentacoes_estoque USING btree (id, empresa_id)
+movimentacoes_estoque	uk_mov_estoque_id_empresa_produto	0	16 kB	t	f	CREATE UNIQUE INDEX uk_mov_estoque_id_empresa_produto ON audit_schema.movimentacoes_estoque USING btree (id, empresa_id, produto_id)
+movimentacoes_financeiras	idx_mov_fin_conta_receber	0	8192 bytes	f	f	CREATE INDEX idx_mov_fin_conta_receber ON audit_schema.movimentacoes_financeiras USING btree (empresa_id, conta_receber_id, id) WHERE (conta_receber_id IS NOT NULL)
+movimentacoes_financeiras	idx_mov_fin_empresa_conta_data	0	8192 bytes	f	f	CREATE INDEX idx_mov_fin_empresa_conta_data ON audit_schema.movimentacoes_financeiras USING btree (empresa_id, conta_financeira_id, data_movimento DESC, id DESC)
+movimentacoes_financeiras	movimentacoes_financeiras_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX movimentacoes_financeiras_pkey ON audit_schema.movimentacoes_financeiras USING btree (id)
+movimentacoes_financeiras	uk_mov_fin_id_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_mov_fin_id_empresa ON audit_schema.movimentacoes_financeiras USING btree (id, empresa_id)
+movimentacoes_financeiras	uk_mov_fin_pagamento	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_mov_fin_pagamento ON audit_schema.movimentacoes_financeiras USING btree (pagamento_id)
+movimentacoes_financeiras	uk_mov_fin_receber_chave	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_mov_fin_receber_chave ON audit_schema.movimentacoes_financeiras USING btree (empresa_id, chave_requisicao) WHERE (chave_requisicao IS NOT NULL)
+movimentacoes_financeiras	uk_mov_fin_recebivel	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_mov_fin_recebivel ON audit_schema.movimentacoes_financeiras USING btree (recebivel_id)
+movimentacoes_financeiras	uk_mov_fin_saldo_inicial	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_mov_fin_saldo_inicial ON audit_schema.movimentacoes_financeiras USING btree (conta_financeira_id) WHERE ((origem)::text = 'SALDO_INICIAL'::text)
+movimentacoes_financeiras	uk_mov_fin_transferencia_tipo	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_mov_fin_transferencia_tipo ON audit_schema.movimentacoes_financeiras USING btree (transferencia_id, tipo) WHERE (transferencia_id IS NOT NULL)
+movimentacoes_financeiras	uk_mov_pagamento_pagar_origem	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_mov_pagamento_pagar_origem ON audit_schema.movimentacoes_financeiras USING btree (pagamento_conta_pagar_id, conta_financeira_id) WHERE (pagamento_conta_pagar_id IS NOT NULL)
+pagamentos	idx_pagamento_config_forma	0	8192 bytes	f	f	CREATE INDEX idx_pagamento_config_forma ON audit_schema.pagamentos USING btree (configuracao_forma_pagamento_id, empresa_id)
+pagamentos	idx_pagamento_empresa_venda	0	8192 bytes	f	f	CREATE INDEX idx_pagamento_empresa_venda ON audit_schema.pagamentos USING btree (empresa_id, venda_id)
+pagamentos	idx_pagamento_forma	0	8192 bytes	f	f	CREATE INDEX idx_pagamento_forma ON audit_schema.pagamentos USING btree (forma_pagamento_id)
+pagamentos	idx_pagamento_snapshot_destino	0	8192 bytes	f	f	CREATE INDEX idx_pagamento_snapshot_destino ON audit_schema.pagamentos USING btree (configuracao_conta_financeira_destino_id, empresa_id)
+pagamentos	pagamentos_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX pagamentos_pkey ON audit_schema.pagamentos USING btree (id)
+pagamentos	uk_pagamento_id_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_pagamento_id_empresa ON audit_schema.pagamentos USING btree (id, empresa_id)
+pagamentos	uk_pagamento_id_venda_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_pagamento_id_venda_empresa ON audit_schema.pagamentos USING btree (id, venda_id, empresa_id)
+pagamentos	uk_pagamento_venda_sequencia	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_pagamento_venda_sequencia ON audit_schema.pagamentos USING btree (venda_id, sequencia)
+pagamentos_conta_pagar	idx_pagamento_pagar_confirmado	0	8192 bytes	f	f	CREATE INDEX idx_pagamento_pagar_confirmado ON audit_schema.pagamentos_conta_pagar USING btree (empresa_id, conta_pagar_id, id DESC) WHERE ((estado)::text = 'CONFIRMADO'::text)
+pagamentos_conta_pagar	idx_pagamento_pagar_historico	0	8192 bytes	f	f	CREATE INDEX idx_pagamento_pagar_historico ON audit_schema.pagamentos_conta_pagar USING btree (empresa_id, conta_pagar_id, data_pagamento DESC, id DESC)
+pagamentos_conta_pagar	pagamentos_conta_pagar_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX pagamentos_conta_pagar_pkey ON audit_schema.pagamentos_conta_pagar USING btree (id)
+pagamentos_conta_pagar	uk_pagamento_pagar_chave	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_pagamento_pagar_chave ON audit_schema.pagamentos_conta_pagar USING btree (empresa_id, chave_requisicao)
+pagamentos_conta_pagar	uk_pagamento_pagar_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_pagamento_pagar_empresa ON audit_schema.pagamentos_conta_pagar USING btree (id, empresa_id)
+pagamentos_conta_pagar	uk_pagamento_pagar_titulo	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_pagamento_pagar_titulo ON audit_schema.pagamentos_conta_pagar USING btree (id, empresa_id, conta_pagar_id)
+produto_auditoria	idx_produto_auditoria_empresa_produto_data	0	16 kB	f	f	CREATE INDEX idx_produto_auditoria_empresa_produto_data ON audit_schema.produto_auditoria USING btree (empresa_id, produto_id, data_hora)
+produto_auditoria	produto_auditoria_pkey	0	16 kB	t	t	CREATE UNIQUE INDEX produto_auditoria_pkey ON audit_schema.produto_auditoria USING btree (id)
+produto_codigo_numeradores	produto_codigo_numeradores_pkey	0	16 kB	t	t	CREATE UNIQUE INDEX produto_codigo_numeradores_pkey ON audit_schema.produto_codigo_numeradores USING btree (empresa_id)
+produto_fornecedor	idx_produto_fornecedor_vinc_empresa	0	8192 bytes	f	f	CREATE INDEX idx_produto_fornecedor_vinc_empresa ON audit_schema.produto_fornecedor USING btree (empresa_id, fornecedor_id)
+produto_fornecedor	produto_fornecedor_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX produto_fornecedor_pkey ON audit_schema.produto_fornecedor USING btree (id)
+produto_fornecedor	uk_produto_fornecedor_vinc_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_produto_fornecedor_vinc_empresa ON audit_schema.produto_fornecedor USING btree (id, empresa_id)
+produto_fornecedor	uk_produto_fornecedor_vinc_par	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_produto_fornecedor_vinc_par ON audit_schema.produto_fornecedor USING btree (produto_id, fornecedor_id)
+produto_imagem_limpeza_pendente	idx_produto_imagem_limpeza_pendente	0	8192 bytes	f	f	CREATE INDEX idx_produto_imagem_limpeza_pendente ON audit_schema.produto_imagem_limpeza_pendente USING btree (proxima_tentativa_em, criada_em)
+produto_imagem_limpeza_pendente	produto_imagem_limpeza_pendente_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX produto_imagem_limpeza_pendente_pkey ON audit_schema.produto_imagem_limpeza_pendente USING btree (id)
+produto_imagem_limpeza_pendente	uk_produto_imagem_limpeza_chave	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_produto_imagem_limpeza_chave ON audit_schema.produto_imagem_limpeza_pendente USING btree (chave_objeto)
+produtos	idx_produto_categoria_empresa	0	16 kB	f	f	CREATE INDEX idx_produto_categoria_empresa ON audit_schema.produtos USING btree (empresa_id, categoria_id)
+produtos	idx_produto_empresa	0	16 kB	f	f	CREATE INDEX idx_produto_empresa ON audit_schema.produtos USING btree (empresa_id)
+produtos	idx_produto_fornecedor_empresa	0	16 kB	f	f	CREATE INDEX idx_produto_fornecedor_empresa ON audit_schema.produtos USING btree (empresa_id, fornecedor_principal_id)
+produtos	idx_produto_marca_empresa	0	16 kB	f	f	CREATE INDEX idx_produto_marca_empresa ON audit_schema.produtos USING btree (empresa_id, marca_id)
+produtos	idx_produto_subcategoria_empresa	0	16 kB	f	f	CREATE INDEX idx_produto_subcategoria_empresa ON audit_schema.produtos USING btree (empresa_id, subcategoria_id)
+produtos	idx_produtos_classificacao_online	0	16 kB	f	f	CREATE INDEX idx_produtos_classificacao_online ON audit_schema.produtos USING btree (empresa_id, classificacao_online)
+produtos	produtos_pkey	0	16 kB	t	t	CREATE UNIQUE INDEX produtos_pkey ON audit_schema.produtos USING btree (id)
+produtos	uk_produto_empresa_codigo_barras	0	16 kB	t	f	CREATE UNIQUE INDEX uk_produto_empresa_codigo_barras ON audit_schema.produtos USING btree (empresa_id, codigo_barras)
+produtos	uk_produto_empresa_codigo_interno	0	16 kB	t	f	CREATE UNIQUE INDEX uk_produto_empresa_codigo_interno ON audit_schema.produtos USING btree (empresa_id, codigo_interno)
+produtos	uk_produto_id_empresa	0	16 kB	t	f	CREATE UNIQUE INDEX uk_produto_id_empresa ON audit_schema.produtos USING btree (id, empresa_id)
+publicacao_produto_loja	idx_publicacao_produto_loja_empresa_loja_publicado	0	8192 bytes	f	f	CREATE INDEX idx_publicacao_produto_loja_empresa_loja_publicado ON audit_schema.publicacao_produto_loja USING btree (empresa_id, loja_id, publicado)
+publicacao_produto_loja	idx_publicacao_produto_loja_empresa_produto	0	8192 bytes	f	f	CREATE INDEX idx_publicacao_produto_loja_empresa_produto ON audit_schema.publicacao_produto_loja USING btree (empresa_id, produto_id)
+publicacao_produto_loja	publicacao_produto_loja_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX publicacao_produto_loja_pkey ON audit_schema.publicacao_produto_loja USING btree (id)
+publicacao_produto_loja	uk_publicacao_produto_loja_par	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_publicacao_produto_loja_par ON audit_schema.publicacao_produto_loja USING btree (loja_id, produto_id)
+publicacao_produto_loja	uk_publicacao_produto_loja_product_ref	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_publicacao_produto_loja_product_ref ON audit_schema.publicacao_produto_loja USING btree (loja_id, product_ref)
+recebiveis	idx_recebiveis_agenda	0	8192 bytes	f	f	CREATE INDEX idx_recebiveis_agenda ON audit_schema.recebiveis USING btree (empresa_id, status, data_prevista_recebimento, configuracao_forma_pagamento_id, tipo)
+recebiveis	recebiveis_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX recebiveis_pkey ON audit_schema.recebiveis USING btree (id)
+recebiveis	uk_recebivel_id_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_recebivel_id_empresa ON audit_schema.recebiveis USING btree (id, empresa_id)
+recebiveis	uk_recebivel_parcela	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_recebivel_parcela ON audit_schema.recebiveis USING btree (empresa_id, pagamento_id, numero_parcela)
+recolhimentos_cofre	idx_recolhimento_empresa_data	0	8192 bytes	f	f	CREATE INDEX idx_recolhimento_empresa_data ON audit_schema.recolhimentos_cofre USING btree (empresa_id, data_criacao DESC, id DESC)
+recolhimentos_cofre	recolhimentos_cofre_movimento_caixa_id_key	0	8192 bytes	t	f	CREATE UNIQUE INDEX recolhimentos_cofre_movimento_caixa_id_key ON audit_schema.recolhimentos_cofre USING btree (movimento_caixa_id)
+recolhimentos_cofre	recolhimentos_cofre_movimento_financeiro_id_key	0	8192 bytes	t	f	CREATE UNIQUE INDEX recolhimentos_cofre_movimento_financeiro_id_key ON audit_schema.recolhimentos_cofre USING btree (movimento_financeiro_id)
+recolhimentos_cofre	recolhimentos_cofre_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX recolhimentos_cofre_pkey ON audit_schema.recolhimentos_cofre USING btree (id)
+recolhimentos_cofre	uk_recolhimento_chave	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_recolhimento_chave ON audit_schema.recolhimentos_cofre USING btree (empresa_id, chave_requisicao)
+recolhimentos_cofre	uk_recolhimento_fechamento	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_recolhimento_fechamento ON audit_schema.recolhimentos_cofre USING btree (sessao_id) WHERE ((tipo)::text = 'FECHAMENTO'::text)
+recuperacao_limite	ix_recuperacao_limite_expira	0	8192 bytes	f	f	CREATE INDEX ix_recuperacao_limite_expira ON audit_schema.recuperacao_limite USING btree (expira_em)
+recuperacao_limite	recuperacao_limite_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX recuperacao_limite_pkey ON audit_schema.recuperacao_limite USING btree (chave)
+recuperacao_senha	ix_recuperacao_expira	0	8192 bytes	f	f	CREATE INDEX ix_recuperacao_expira ON audit_schema.recuperacao_senha USING btree (expira_em)
+recuperacao_senha	recuperacao_senha_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX recuperacao_senha_pkey ON audit_schema.recuperacao_senha USING btree (hash_token)
+recuperacao_senha	uk_recuperacao_vigente	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_recuperacao_vigente ON audit_schema.recuperacao_senha USING btree (usuario_id) WHERE (encerrado_em IS NULL)
+reembolsos_externos_devolucao	idx_reemb_ext_pendentes	0	8192 bytes	f	f	CREATE INDEX idx_reemb_ext_pendentes ON audit_schema.reembolsos_externos_devolucao USING btree (empresa_id, status, id)
+reembolsos_externos_devolucao	reembolsos_externos_devolucao_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX reembolsos_externos_devolucao_pkey ON audit_schema.reembolsos_externos_devolucao USING btree (id)
+reembolsos_externos_devolucao	uk_reemb_ext_id_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_reemb_ext_id_empresa ON audit_schema.reembolsos_externos_devolucao USING btree (id, empresa_id)
+sessoes_caixa	idx_sessao_empresa_caixa	0	8192 bytes	f	f	CREATE INDEX idx_sessao_empresa_caixa ON audit_schema.sessoes_caixa USING btree (empresa_id, caixa_id)
+sessoes_caixa	sessoes_caixa_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX sessoes_caixa_pkey ON audit_schema.sessoes_caixa USING btree (id)
+sessoes_caixa	uk_sessao_caixa_aberta	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_sessao_caixa_aberta ON audit_schema.sessoes_caixa USING btree (caixa_id) WHERE ((status)::text = 'ABERTO'::text)
+sessoes_caixa	uk_sessao_caixa_empresa_caixa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_sessao_caixa_empresa_caixa ON audit_schema.sessoes_caixa USING btree (id, empresa_id, caixa_id)
+sessoes_caixa	uk_sessao_id_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_sessao_id_empresa ON audit_schema.sessoes_caixa USING btree (id, empresa_id)
+subcategorias_produtos	idx_subcategoria_categoria_empresa	0	8192 bytes	f	f	CREATE INDEX idx_subcategoria_categoria_empresa ON audit_schema.subcategorias_produtos USING btree (empresa_id, categoria_id)
+subcategorias_produtos	subcategorias_produtos_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX subcategorias_produtos_pkey ON audit_schema.subcategorias_produtos USING btree (id)
+subcategorias_produtos	uk_subcategoria_id_categoria_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_subcategoria_id_categoria_empresa ON audit_schema.subcategorias_produtos USING btree (id, categoria_id, empresa_id)
+subcategorias_produtos	uk_subcategoria_produto_nome_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_subcategoria_produto_nome_empresa ON audit_schema.subcategorias_produtos USING btree (empresa_id, lower((nome)::text))
+transferencias_financeiras	idx_transferencia_destino	0	8192 bytes	f	f	CREATE INDEX idx_transferencia_destino ON audit_schema.transferencias_financeiras USING btree (conta_destino_id, empresa_id)
+transferencias_financeiras	idx_transferencia_empresa_data	0	8192 bytes	f	f	CREATE INDEX idx_transferencia_empresa_data ON audit_schema.transferencias_financeiras USING btree (empresa_id, data_movimento DESC, id DESC)
+transferencias_financeiras	idx_transferencia_origem	0	8192 bytes	f	f	CREATE INDEX idx_transferencia_origem ON audit_schema.transferencias_financeiras USING btree (conta_origem_id, empresa_id)
+transferencias_financeiras	transferencias_financeiras_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX transferencias_financeiras_pkey ON audit_schema.transferencias_financeiras USING btree (id)
+transferencias_financeiras	uk_transferencia_empresa_chave	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_transferencia_empresa_chave ON audit_schema.transferencias_financeiras USING btree (empresa_id, chave_requisicao)
+transferencias_financeiras	uk_transferencia_id_empresa	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_transferencia_id_empresa ON audit_schema.transferencias_financeiras USING btree (id, empresa_id)
+usuario	uk_usuario_cpf_normalizado	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_usuario_cpf_normalizado ON audit_schema.usuario USING btree (regexp_replace((cpf)::text, '\D'::text, ''::text, 'g'::text)) WHERE ((cpf IS NOT NULL) AND (regexp_replace((cpf)::text, '\D'::text, ''::text, 'g'::text) <> ''::text))
+usuario	uk_usuario_empresa_email	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_usuario_empresa_email ON audit_schema.usuario USING btree (empresa_id, lower(TRIM(BOTH FROM email))) WHERE ((email IS NOT NULL) AND (TRIM(BOTH FROM email) <> ''::text))
+usuario	uk_usuario_empresa_login	0	8192 bytes	t	f	CREATE UNIQUE INDEX uk_usuario_empresa_login ON audit_schema.usuario USING btree (empresa_id, lower(TRIM(BOTH FROM login))) WHERE ((login IS NOT NULL) AND (TRIM(BOTH FROM login) <> ''::text))
+usuario	uk_usuario_id_empresa	0	16 kB	t	f	CREATE UNIQUE INDEX uk_usuario_id_empresa ON audit_schema.usuario USING btree (id, empresa_id)
+usuario	usuario_pkey	0	16 kB	t	t	CREATE UNIQUE INDEX usuario_pkey ON audit_schema.usuario USING btree (id)
+venda_itens_legado_v6	venda_itens_movimentacao_estoque_id_key	0	8192 bytes	t	f	CREATE UNIQUE INDEX venda_itens_movimentacao_estoque_id_key ON audit_schema.venda_itens_legado_v6 USING btree (movimentacao_estoque_id)
+venda_itens_legado_v6	venda_itens_pkey	0	8192 bytes	t	t	CREATE UNIQUE INDEX venda_itens_pkey ON audit_schema.venda_itens_legado_v6 USING btree (venda_id, ordem)
+venda_itens_legado_v6	venda_itens_venda_id_produto_id_key	0	8192 bytes	t	f	CREATE UNIQUE INDEX venda_itens_venda_id_produto_id_key ON audit_schema.venda_itens_legado_v6 USING btree (venda_id, produto_id)
+vendas	idx_venda_config_forma	0	16 kB	f	f	CREATE INDEX idx_venda_config_forma ON audit_schema.vendas USING btree (configuracao_forma_pagamento_id, empresa_id)
+vendas	idx_venda_empresa_data	0	16 kB	f	f	CREATE INDEX idx_venda_empresa_data ON audit_schema.vendas USING btree (empresa_id, data_hora)
+vendas	idx_venda_empresa_faturamento	0	8192 bytes	f	f	CREATE INDEX idx_venda_empresa_faturamento ON audit_schema.vendas USING btree (empresa_id, data_faturamento, id) WHERE (((status)::text = 'FATURADA'::text) AND (data_faturamento IS NOT NULL))
+vendas	idx_venda_empresa_sessao	0	16 kB	f	f	CREATE INDEX idx_venda_empresa_sessao ON audit_schema.vendas USING btree (empresa_id, sessao_caixa_id)
+vendas	uk_venda_id_empresa	0	16 kB	t	f	CREATE UNIQUE INDEX uk_venda_id_empresa ON audit_schema.vendas USING btree (id, empresa_id)
+vendas	uk_venda_requisicao	0	16 kB	t	f	CREATE UNIQUE INDEX uk_venda_requisicao ON audit_schema.vendas USING btree (empresa_id, usuario_id, chave_requisicao)
+vendas	vendas_pkey	0	16 kB	t	t	CREATE UNIQUE INDEX vendas_pkey ON audit_schema.vendas USING btree (id)
+
+vinculo	inconsistencias
+venda_usuario	0
+venda_cliente	0
+estoque_produto	0
+estoque_usuario	0
+lancamento_venda	0
+ajuste_lote_usuario	0
+auditoria_produto	0
+auditoria_usuario	0
+kit_movimento	0
+kit_reversao	0
+produto_revisor	0
+
+extname

@@ -1,0 +1,53 @@
+{
+    "environment":  {
+                        "data":  "synthetic",
+                        "base":  "06582d0d7b6a87d39d7722e1b96a2df66532996b",
+                        "stockRows":  200002,
+                        "samples":  7,
+                        "platform":  "Windows x64",
+                        "postgres":  "17.6",
+                        "warmup":  1
+                    },
+    "queryCounts":  {
+                        "transfersAfter":  [
+                                               2,
+                                               2,
+                                               2
+                                           ],
+                        "clientsBefore":  [
+                                              23,
+                                              53,
+                                              203
+                                          ],
+                        "clientsAfter":  [
+                                             5,
+                                             5,
+                                             5
+                                         ],
+                        "sizes":  [
+                                      10,
+                                      25,
+                                      100
+                                  ],
+                        "transfersBefore":  [
+                                                24,
+                                                54,
+                                                204
+                                            ]
+                    },
+    "stock":  {
+                  "indexBytes":  9969664,
+                  "before":  {
+                                 "minMs":  45.362,
+                                 "maxMs":  61.499,
+                                 "medianMs":  50.760,
+                                 "sharedHitBlocks":  82381
+                             },
+                  "after":  {
+                                "minMs":  0.025,
+                                "maxMs":  0.052,
+                                "medianMs":  0.038,
+                                "sharedHitBlocks":  15
+                            }
+              }
+}
