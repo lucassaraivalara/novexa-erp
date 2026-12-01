@@ -107,7 +107,7 @@ class KitProdutoPostgresTest extends KitProdutoHttpTest {
         } finally { jdbc.execute("drop trigger pausa_stock59 on pagamentos");jdbc.execute("drop function pausa_stock59()"); }
     }
 
-    @Test void schemaAtualV59Validado() { flyway.validate();assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("59"); }
+    @Test void schemaAtualV82Validado() { flyway.validate();assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("82"); }
     @AfterAll static void limparSchema() throws Exception {
         try(var c=DriverManager.getConnection(URL,"postgres","synthetic-test-password");var s=c.createStatement()){s.execute("drop schema if exists "+SCHEMA+" cascade");}
     }

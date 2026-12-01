@@ -31,7 +31,7 @@ public class TransferenciaFinanceiraService {
         if (dataInicial != null && dataFinal != null && dataInicial.isAfter(dataFinal))
             throw br.com.novexa.erp.util.Paginacao.invalida("Periodo invalido.");
 
-        return br.com.novexa.erp.dto.PaginaResponseDTO.de(transferencias.listarPagina(empresaId, contaOrigemId, contaDestinoId, status, dataInicial, dataFinal, pageable), TransferenciaFinanceiraResponseDTO::de);
+        return br.com.novexa.erp.dto.PaginaResponseDTO.de(transferencias.listarPagina(empresaId, contaOrigemId, contaDestinoId, status, dataInicial, dataFinal, pageable), java.util.function.Function.identity());
     }
 
 

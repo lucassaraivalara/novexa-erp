@@ -175,6 +175,7 @@ public class ClienteEntity {
     private String instrucoesEntrega;
 
     @jakarta.persistence.ElementCollection
+    @org.hibernate.annotations.BatchSize(size = 100)
     @jakarta.persistence.CollectionTable(name = "cliente_enderecos", joinColumns = @JoinColumn(name = "cliente_id"))
     @jakarta.persistence.OrderColumn(name = "ordem")
     private java.util.List<br.com.novexa.erp.entity.ClienteEndereco> enderecos = new java.util.ArrayList<>();
@@ -183,6 +184,7 @@ public class ClienteEntity {
     public void setEnderecos(java.util.List<br.com.novexa.erp.entity.ClienteEndereco> valor) { this.enderecos.clear(); if (valor != null) this.enderecos.addAll(valor); }
 
     @jakarta.persistence.ElementCollection
+    @org.hibernate.annotations.BatchSize(size = 100)
     @jakarta.persistence.CollectionTable(name = "cliente_contatos", joinColumns = @JoinColumn(name = "cliente_id"))
     @jakarta.persistence.OrderColumn(name = "ordem")
     private java.util.List<br.com.novexa.erp.entity.ClienteContato> contatos = new java.util.ArrayList<>();

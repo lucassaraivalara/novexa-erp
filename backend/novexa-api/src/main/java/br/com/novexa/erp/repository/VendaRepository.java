@@ -6,7 +6,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
-import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -118,8 +117,4 @@ public interface VendaRepository extends JpaRepository<VendaEntity, Long> {
     @Query("select p from ProdutoEntity p where p.empresa.id = :empresaId and p.id in :ids order by p.id")
     List<ProdutoEntity> bloquearProdutos(@Param("empresaId") Long empresaId, @Param("ids") List<Long> ids);
 
-    @Transactional
-    @Modifying
-    @Query("update VendaEntity v set v.status = :status where v.id = :id")
-    void updateStatus(@Param("id") Long id, @Param("status") StatusVenda status);
 }
