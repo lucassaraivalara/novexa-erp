@@ -2,11 +2,11 @@
 
 ## Resumo executivo e estado
 
-Implementação na branch isolada `feat/postgres-audit`, sobre `06582d0d7b6a87d39d7722e1b96a2df66532996b`. HEAD, main e origin/main foram conferidos após fetch e eram idênticos. A documentação anterior ainda registrava consolidação Git pendente; essa descrição foi superada pelo Git consultado, sem mudar o manifesto produtivo V81.
+Implementação original na branch isolada `feat/postgres-audit`, sobre `06582d0d7b6a87d39d7722e1b96a2df66532996b`. A revisão independente foi concluída em `integration/postgres-audit-v82`, baseada na main oficial; o histórico e a worktree originais do Codex foram preservados.
 
-Foram reproduzidos N+1 em Clientes/Transferências e vínculos entre empresas aceitos pelo schema V81. A implementação reduz SQL por página, reforça onze FKs e adiciona um índice medido para o histórico de estoque. Nenhuma migration aplicada foi editada. V54/V64–V70 continuam ausentes. Imagens, Object Storage, dados e configurações produtivas foram preservados. Não houve deploy, push ou merge.
+Foram reproduzidos N+1 em Clientes/Transferências e vínculos entre empresas aceitos pelo schema V81. A implementação reduz SQL por página, reforça onze FKs e adiciona um índice medido para o histórico de estoque. Nenhuma migration aplicada foi editada. V54/V64–V70 continuam ausentes. Imagens, Object Storage, dados e configurações produtivas foram preservados. Não houve deploy, push ou merge na main.
 
-Estado: implementação testada no escopo PostgreSQL e entregue para revisão com ressalva global, detalhada ao final. Esta auditoria não certifica dimensionamento, ACLs, ausência de dados inválidos ou performance do banco produtivo.
+Estado: revisão técnica e validação independente concluídas. A candidata local não alterou a versão produtiva V81. Os testes direcionados passaram; a única falha global foi reproduzida no baseline oficial e na candidata. Compatibilidade dos dados e custo/locks de V82 em ambiente representativo não foram verificados, portanto o parecer é **NO-GO para publicação**, não por defeito funcional conhecido, mas por gates produtivos ainda sem evidência autorizada.
 
 ## Método, fontes e limites
 
@@ -14,6 +14,7 @@ Estado: implementação testada no escopo PostgreSQL e entregue para revisão co
 - AGENTS, SYSTEM_CONTEXT, índice, CURRENT_STATE, arquitetura, roadmap, workflow, regras financeiras, estoque, paginação e procedimento de produção. O código/schema atual prevaleceu como evidência de implementação.
 - Inventário dos 47 arquivos de repository, 85 arquivos no diretório de entidades e cadeia de 73 migrations até V81. Revisão aprofundada dos caminhos de Venda/faturamento/cancelamento, Estoque/Entrada/Kit, pagamentos/recebíveis/Contas a Pagar/Transferências, autenticação, Clientes e consultas nativas de análise/agenda. Inventário não equivale a medir todas as consultas existentes.
 - PostgreSQL **17.6**, binários oficiais EDB para Windows x64, cluster novo em `127.0.0.1:55483`, banco `novexa_postgres_audit`, dados exclusivamente sintéticos e schemas UUID descartáveis. Hibernate `validate`, Flyway real, sem `repair`, `clean` ou `outOfOrder`. Java 21.0.12.1, Spring Boot 3.5.4, Maven 3.9.16.
+- Revisão independente adicional em container local `postgres:17.6` (linux/amd64), loopback `127.0.0.1:55491`, com volume anônimo criado pelo Docker e contendo somente dados sintéticos; nenhuma conexão produtiva foi usada. A matriz foi executada por classe/fork para liberar pools de teste; a primeira execução agrupada atingiu o limite local de 100 conexões, não um defeito da aplicação.
 - O PostgreSQL 18.6 instalado foi iniciado inicialmente em 55482, mas as validações relatadas usam 17.6. Não se usaram dumps ou credenciais de produção. O cluster local possui roles administrativas apenas para provisionamento/testes; seus grants não representam Supabase.
 - Sem acesso a `pg_stat_statements`, tráfego, recursos/limites, ACLs, bloat, estatísticas ou logs produtivos. Nenhum ganho de faturamento, egress ou capacidade concorrente foi inferido das fixtures.
 
@@ -166,4 +167,66 @@ A única falha final é `LojaVirtualRedeTest.fluxoAdministrativoPorRedeComTenant
 
 **Parecer:** incremento apto à revisão técnica do Copilot. Integração condicionada à avaliação/aceite da falha global preexistente, revisão das FKs/locks e reconferência da reserva V82; não há parecer de prontidão produtiva. RLS, roles, itens de venda e tuning dependente de métricas ficam como propostas separadas, não como funcionalidades implementadas.
 
-Após aprovação aplicável, Copilot deve revisar `git diff 06582d0d...feat/postgres-audit`, integrar os commits em ordem e repetir a validação da composição final no PostgreSQL descartável. Se main avançar ou V82 for reservada por outra frente, reconciliar pelo integrador antes da incorporação; não renumerar/reparar histórico aplicado. O futuro rollout exige o preflight e a janela de DDL descritos acima. Esta entrega não executa integração nem publicação.
+O encaminhamento acima era o status original da entrega Codex e foi superado pela revisão independente descrita a seguir.
+
+## Revisão independente e integração local (01/12/2026)
+
+### Base e integridade do Git
+
+- Base oficial conferida novamente: `main`, `origin/main` e `release/0.2.0-v81` em `06582d0d7b6a87d39d7722e1b96a2df66532996b`.
+- Candidata: branch isolada `integration/postgres-audit-v82`, herdando sem reescrita os três commits do Codex e adicionando somente revisão/documentação e a remoção de um comentário temporário de reserva da V82.
+- Original preservada em `feat/postgres-audit` / worktree `novexa-erp-postgres-audit`, HEAD `97f65b32`; alterações locais prévias na skill e `skills-lock.json` não foram tocadas.
+- Nenhum commit foi enviado, nenhum merge foi feito na main, nenhuma worktree de agente foi modificada, e não houve deploy nem consulta/escrita em banco produtivo.
+- V82 reconfirmada como única migration V82 nas branches/worktrees registradas; V54 e V64–V70 continuam ausentes e nenhuma migration aplicada foi editada.
+
+### Parecer de implementação
+
+Não foi encontrado defeito funcional comprovado nas mudanças do Codex:
+
+- Clientes mantém os campos/coleções do DTO e a paginação no banco; batch substitui o N+1, sem coleção em fetch join nem paginação em memória.
+- Transferências projeta os campos existentes diretamente no repository; filtros, ordenação, paginação, nomes e estornador opcional permanecem. A busca no código confirmou que `VendaRepository.updateStatus` removido não tinha consumidores.
+- A V82 adiciona onze referências compostas tenant, preserva `NULL` em cliente/revisor/reversão e a cascata preexistente de auditoria de Produto. Testes cobrem INSERT/UPDATE entre empresas, validação de legado, rollback e timeouts.
+- O índice novo do histórico de estoque corresponde ao plano/consulta medidos na fixture. A revisão não adicionou índices extras: algumas FKs compostas não têm índice child-side com o par completo, embora existam índices por empresa ou unicidade simples e os endpoints atuais de Cliente/Produto/Usuário usem inativação lógica. Isso não demonstra regressão no caminho normal; uma exclusão física futura pode exigir consulta mais cara.
+- Contratos, regras financeiras, locks transacionais, upload de imagens e Object Storage não foram alterados. O teste global da candidata também passou em `OracleObjectStorageServiceTest` e `ProdutoImagemProcessadorTest`.
+
+### Evidências reproduzidas
+
+**PostgreSQL 17.6 isolado**
+
+| Escopo | Casos | Passaram | Falhas | Erros | Skips | Resultado |
+|---|---:|---:|---:|---:|---:|---|
+| 13 classes PostgreSQL, execução isolada por classe | 514 | 511 | 0 | 0 | 3 | PASS, exit code 0 |
+| `TaxaEntregaConcorrenciaPostgresTest` suplementar | 143 | 143 | 0 | 0 | 0 | PASS, exit code 0 |
+| `PostgresAuditMigrationTest`, após revisão final da V82 | 17 | 17 | 0 | 0 | 0 | PASS, exit code 0 |
+
+Os três skips são: (1–2) cenários de concorrência herdados/desabilitados em `KitProdutoPostgresTest`, exercitados na suíte PostgreSQL `TaxaEntregaConcorrenciaPostgresTest`; e (3) `navegadorHttpRealPostgresDescartavel`, que exige opt-in `novexa.test.multiorigem.browser`. O teste opcional de navegador não foi executado; não é contado como aprovação.
+
+A primeira execução agrupada das 13 classes atingiu `max_connections=100` no PostgreSQL local durante o fechamento de contextos de teste e terminou com nove erros de conexão. Sem alterar `max_connections` nem o código, a matriz foi repetida com `-DforkCount=1 -DreuseForks=false`; todos os 514 casos terminaram com os resultados acima. Os testes suplementares e a migration final também passaram em processos isolados.
+
+**Suíte global**
+
+| Execução | Comando | Casos | Passaram | Falhas | Erros | Skips | Exit code |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Baseline oficial | `mvnw -B test` em `06582d0d` | 3.225 | 1.855 | 1 | 136 | 1.233 | 1 |
+| Candidata integrada | `mvnw -B verify` | 3.235 | 1.991 | 1 | 0 | 1.243 | 1 |
+
+Os 136 erros do baseline foram reproduzidos integralmente em três classes H2: `BuscaPaginadaHttpTest` (121), `PaginacaoHttpTest` (11) e `ProdutoAuditoriaServiceTest` (4). Em todos, SQL de fixture inseria Produto sem `classificacao_online`; desde V81 a coluna é NOT NULL, enquanto o schema H2 criado por Hibernate não fornece o DEFAULT da migration Flyway. Os commits da auditoria corrigem as fixtures com `AUTOMATICA`, sem mudar regra, entidade ou migration histórica; na candidata, as três classes passaram e a suíte global ficou com zero erros.
+
+A falha remanescente é `LojaVirtualRedeTest.fluxoAdministrativoPorRedeComTenantELoteParcial:52`, com a mesma asserção (“esperava `true`, recebeu `false`”) reproduzida isoladamente no baseline e na candidata. O teste, a regra e os arquivos relacionados não foram alterados pela auditoria; é uma falha preexistente fora do escopo. `verify` permanece vermelho, e isso é reportado explicitamente.
+
+**Empacotamento final:** `mvnw -B -DskipTests package`, exit code 0. JAR local [novexa-api-0.1.0-rc.1.jar](../../backend/novexa-api/target/novexa-api-0.1.0-rc.1.jar), SHA-256 `dcfbca19c528d7a86de8ac4a045897bd4ce095cead5b4ed266eacca554e1dd85`. Este empacotamento não substitui a suíte global, cujo exit code permanece 1 pela falha conhecida.
+
+### V82: riscos e condições para publicação
+
+- A migration é aditiva e transacional; seu teste de 17 casos confirmou banco novo, evolução V81→V82, violações tenant, referências opcionais, cascata, timeout e rollback de dados incompatíveis.
+- A migration usa `lock_timeout=5s` e `statement_timeout=60s`. Um timeout ou legado inválido aborta a transação e impede o avanço do Flyway; não corrigir dados automaticamente nem executar `repair`.
+- O índice é `CREATE INDEX` convencional. As medições e volumes locais são sintéticos; não comprovam duração, bloqueio de escrita, espaço ou compatibilidade de dados produtivos. O `auditoria_postgres_readonly.sql` e os preflights da migration estão preparados, mas **não foram executados contra produção**.
+- RLS/roles e a ausência de `empresa_id` em `itens_venda` são limites anteriores, não alterações ou bloqueios novos desta candidata.
+
+### Rollback e parecer
+
+1. Antes de uma futura janela autorizada, confirmar backup restaurável e executar somente os diagnósticos read-only em ambiente autorizado; todas as contagens de vínculos tenant incompatíveis devem ser zero. Medir a validação de FKs e a criação do índice em base representativa; definir a janela de escrita antes da aplicação.
+2. Aplicar V82 somente com esses gates aprovados. Se o Flyway falhar, a transação da migration deve permanecer revertida; interromper e investigar, sem `repair` ou reparo de dados.
+3. Após migration concluída, uma falha da aplicação pode ser revertida para o backend anterior mantendo V82 e o índice aditivo. Não executar downgrade de Flyway nem remover imagens/estruturas; preservar o backup e a configuração anterior.
+
+**Parecer:** GO para integração e manutenção da candidata local. **NO-GO para publicação da V82** até o preflight autorizado de dados e a qualificação de duração/locks em ambiente representativo. A falha global em `LojaVirtualRedeTest` não foi causada por esta auditoria nem é a razão do NO-GO.

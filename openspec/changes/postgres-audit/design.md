@@ -2,7 +2,7 @@
 
 ## Context
 
-Base conferida em 01/12/2026: HEAD, main e origin/main em `06582d0d7b6a87d39d7722e1b96a2df66532996b`, após fetch. Worktree exclusivo `novexa-erp-postgres-audit`, branch `feat/postgres-audit`. Instalação prévia da skill e skills-lock.json preservados. Documentos de arquitetura ainda descrevem a consolidação Git como pendente; o Git atual comprova sua conclusão, sem implicar mudança em produção.
+Base conferida em 01/12/2026: `main`, `origin/main` e `release/0.2.0-v81` em `06582d0d7b6a87d39d7722e1b96a2df66532996b`. A branch/worktree original do Codex `feat/postgres-audit` está preservada em `97f65b32`; a revisão e integração local estão em `integration/postgres-audit-v82`, com histórico original como ancestral. A regularização Git foi concluída e não alterou a versão produtiva V81.
 
 PostgreSQL 17.6 descartável, loopback 55483; builds próprios do worktree. Skill `supabase-postgres-best-practices` e referências query, conn, security, schema, lock, data e monitor consultadas. Nenhum diagnóstico depende de conexão produtiva.
 
@@ -17,12 +17,12 @@ PostgreSQL 17.6 descartável, loopback 55483; builds próprios do worktree. Skil
 
 ## Migration Plan
 
-Reserva local única **V82**, responsável Codex, branch `feat/postgres-audit`, objetivo integridade tenant e índice comprovado. Antes da criação foram conferidos origin/main, branches Git e arquivos V8x dos worktrees registrados; nenhuma V82 foi encontrada. Não há confirmação de ambientes externos: Copilot deve reconferir a reserva imediatamente antes da integração. V54 e V64-V70 permanecem ausentes; nenhuma migration histórica será alterada.
+Reserva local única **V82**, responsável Codex, branch original `feat/postgres-audit`, objetivo integridade tenant e índice comprovado. A revisão reconfirmou V82 como a única migration nova de versão 82 nas branches/worktrees registradas; não há colisão local conhecida. V54 e V64-V70 permanecem ausentes; nenhuma migration histórica foi alterada ou reintroduzida.
 
-Testar banco novo, V81 com dados sintéticos, dados inválidos, rollback e validação Flyway/Hibernate. DDL transacional com timeouts locais limitados; criação de índice convencional exige janela de escrita no futuro rollout. Sem execução operacional nesta tarefa.
+Testados banco novo, V81 com dados sintéticos, dados inválidos, rollback e validação Flyway/Hibernate em PostgreSQL 17.6 descartável. DDL transacional usa timeouts de 5 s para lock e 60 s para statement; a criação do índice é convencional e exige janela de escrita. Os dados produtivos e o custo/lock em volume representativo não foram verificados; V82 não foi executada em produção.
 
 ## Risks / Approval Required
 
 - Não inventariamos ACLs, autovacuum, limites ou latências produtivas; conclusões sobre eles são condicionais.
 - Itens de venda sem empresa própria exigiriam mudança de modelagem para FK tenant completa. RLS, triggers, nova coluna tenant, troca de identidade/precisão/data e alterações de regras ficam para aprovação separada.
-- Publicação da V82 depende de preflight de dados, tempo/lock e reserva pelo integrador. Nenhum reparo automático de inconsistências.
+- Publicação da V82 permanece NO-GO até preflight somente leitura autorizado, compatibilidade dos dados e avaliação de duração/locks em ambiente representativo. Nenhum reparo automático de inconsistências.

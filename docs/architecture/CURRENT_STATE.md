@@ -1,8 +1,12 @@
-## Auditoria PostgreSQL, branch isolada (01/12/2026)
+## Auditoria PostgreSQL, revisão e integração local (01/12/2026)
 
-Implementação em `feat/postgres-audit`, sobre `06582d0d`, igual à main/origin/main conferida após fetch. As notas históricas abaixo sobre consolidação Git pendente foram superadas por essa verificação. A produção continua no manifesto V81 descrito abaixo.
+Base oficial: `main`/`origin/main` em `06582d0d7b6a87d39d7722e1b96a2df66532996b`; a branch `release/0.2.0-v81` permanece preservada nesse commit. A revisão foi integrada localmente em `integration/postgres-audit-v82`, preservando a branch/worktree do Codex `feat/postgres-audit` em `97f65b32`. Nenhum push, merge na main, deploy ou acesso a dados produtivos foi feito.
 
-Clientes usa batch nas coleções e Transferências usa projeção DTO: páginas de 25 itens caíram de 53/54 para 5/2 SQL em PostgreSQL 17.6 descartável. V82 candidata reforça onze vínculos tenant e indexa o histórico por empresa/produto/data/id, preservando regras, locks, nulabilidade e cascata anterior. Banco novo, V81 válida, rollback de legado inválido e timeout de lock validados; 299 testes de persistência/comercial e 215 financeiros/configuração local passaram, com três skips preexistentes no total. Global final: 3.235 casos, uma falha preexistente em LojaVirtualRedeTest, zero erros e 1.243 skips; os 136 erros de fixtures do baseline foram corrigidos. Empacotamento aprovado. [Relatório e parecer condicionado](../audits/postgres-audit-2026-12-01.md). Não integrada nem publicada; reserva e preflight V82 dependem de reconferência pelo Copilot. Nenhum dado/configuração produtivo ou código de imagens/Object Storage foi alterado.
+Listagem de Clientes preserva coleções do DTO com batch; Transferências usa projeção DTO. Em PostgreSQL 17.6 descartável, páginas de 25 itens passaram de 53/54 para 5/2 SQL. V82 candidata adiciona onze FKs tenant e o índice do histórico de estoque, sem alterar migrations anteriores ou regras de negócio. Foram aprovados 511/514 testes PostgreSQL direcionados, com três skips identificados; os dois casos concorrentes herdados foram exercitados separadamente na suíte PostgreSQL de vendas. A suíte global reproduziu 3.225 testes no baseline (1 falha, 136 erros, 1.233 skips) e 3.235 na candidata (1 falha, zero erros, 1.243 skips). Os 136 erros eram fixtures H2 que omitiam `classificacao_online`, NOT NULL desde V81; a candidata os corrige explicitamente com `AUTOMATICA`.
+
+`LojaVirtualRedeTest.fluxoAdministrativoPorRedeComTenantELoteParcial:52` falha com a mesma asserção no baseline e na candidata; não é regressão desta auditoria. Empacotamento local aprovado; JAR `target/novexa-api-0.1.0-rc.1.jar`, SHA-256 `dcfbca19c528d7a86de8ac4a045897bd4ce095cead5b4ed266eacca554e1dd85`. Parecer: sem defeito funcional comprovado que impeça a integração local; **NO-GO para publicação** enquanto a compatibilidade dos dados e o custo/lock de V82 não forem verificados em ambiente autorizado e representativo. V82 não foi aplicada em produção. [Relatório, evidências e plano de rollback](../audits/postgres-audit-2026-12-01.md).
+
+Nenhum código de upload de imagens/Object Storage, dado ou configuração produtiva foi alterado. O estado produtivo continua em V81, conforme o manifesto abaixo.
 
 ## Upload híbrido de imagens — produção (30/11/2026)
 
@@ -16,7 +20,7 @@ O catálogo público foi consultado com o `publicId` configurado para a loja e o
 
 Rollback preservado: imagem anterior `novexa-api:v81-c6a4409`, deployment Vercel anterior `dpl_6ZCNGe7gmcN57xcTnAGSMDozQkid` e configuração Nginx anterior arquivada. O backup PostgreSQL vigente permaneceu disponível; não se fez downgrade nem restore.
 
-Consolidação Git ainda pendente: `dbaf015` existe no repositório auxiliar da candidata, não na base principal nem em branch publicada no GitHub. Até aprovação/importação, `main` não deve ser assumida como base oficial. Histórico de execução em [producao.md](../deploy/producao.md).
+Nota histórica do snapshot de 30/11: a consolidação Git ainda constava como pendente e `dbaf015` era a referência da candidata publicada. A regularização foi concluída em 01/12; `main` e `origin/main` estão em `06582d0d7b6a87d39d7722e1b96a2df66532996b`. A próxima tarefa deve usar essa base oficial, não a fotografia Git anterior. Histórico produtivo em [producao.md](../deploy/producao.md).
 
 ## Hotfix frontend emergencial — preservado, não implantado (30/11/2026)
 

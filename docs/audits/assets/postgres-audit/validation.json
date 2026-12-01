@@ -150,6 +150,100 @@
                         "tests":  3235,
                         "command":  "mvn -B verify"
                     },
+    "independentReview":  {
+                              "date":  "2026-12-01",
+                              "base":  "06582d0d7b6a87d39d7722e1b96a2df66532996b",
+                              "branch":  "integration/postgres-audit-v82",
+                              "codexHeadPreserved":  "97f65b32fff9b011572853980a931319c19dabf3",
+                              "postgresEnvironment":  {
+                                                          "version":  "17.6",
+                                                          "image":  "postgres:17.6",
+                                                          "architecture":  "linux/amd64",
+                                                          "endpoint":  "127.0.0.1:55491",
+                                                          "data":  "synthetic only"
+                                                      },
+                              "postgresSuites":  {
+                                                     "command":  "mvnw.cmd -B -DforkCount=1 -DreuseForks=false -Dtest=<13 suites PostgreSQL> test",
+                                                     "exitCode":  0,
+                                                     "tests":  514,
+                                                     "passed":  511,
+                                                     "failures":  0,
+                                                     "errors":  0,
+                                                     "skipped":  3,
+                                                     "initialCombinedAttempt":  {
+                                                                                    "exitCode":  1,
+                                                                                    "errors":  9,
+                                                                                    "cause":  "PostgreSQL local max_connections=100 esgotado por contextos de testes mantidos no mesmo fork; matriz passou ao isolar forks, sem alterar max_connections ou código"
+                                                                                }
+                                                 },
+                              "concurrencySupplement":  {
+                                                            "suite":  "TaxaEntregaConcorrenciaPostgresTest",
+                                                            "exitCode":  0,
+                                                            "tests":  143,
+                                                            "passed":  143,
+                                                            "failures":  0,
+                                                            "errors":  0,
+                                                            "skipped":  0
+                                                        },
+                              "migrationAfterReviewComment":  {
+                                                                 "suite":  "PostgresAuditMigrationTest",
+                                                                 "exitCode":  0,
+                                                                 "tests":  17,
+                                                                 "passed":  17,
+                                                                 "failures":  0,
+                                                                 "errors":  0,
+                                                                 "skipped":  0
+                                                             },
+                              "baselineGlobal":  {
+                                                     "command":  "mvnw.cmd -B test",
+                                                     "exitCode":  1,
+                                                     "tests":  3225,
+                                                     "passed":  1855,
+                                                     "failures":  1,
+                                                     "errors":  136,
+                                                     "skipped":  1233,
+                                                     "errorClasses":  {
+                                                                          "BuscaPaginadaHttpTest":  121,
+                                                                          "PaginacaoHttpTest":  11,
+                                                                          "ProdutoAuditoriaServiceTest":  4
+                                                                      },
+                                                     "errorCause":  "SQL de fixtures H2 omitia classificacao_online, NOT NULL desde V81; o schema Hibernate de teste não aplica o DEFAULT da migration Flyway"
+                                                 },
+                              "candidateGlobal":  {
+                                                      "command":  "mvnw.cmd -B verify",
+                                                      "exitCode":  1,
+                                                      "tests":  3235,
+                                                      "passed":  1991,
+                                                      "failures":  1,
+                                                      "errors":  0,
+                                                      "skipped":  1243,
+                                                      "newFailure":  {
+                                                                         "suite":  "LojaVirtualRedeTest",
+                                                                         "test":  "fluxoAdministrativoPorRedeComTenantELoteParcial",
+                                                                         "line":  52,
+                                                                         "sameFailureOnBaseline":  true,
+                                                                         "message":  "Esperava true, recebeu false"
+                                                                     }
+                                                  },
+                              "skips":  {
+                                            "disabledConcurrencyCases":  "Os dois cenários de fechamento concorrente herdados em KitProdutoPostgresTest foram executados na suíte PostgreSQL TaxaEntregaConcorrenciaPostgresTest",
+                                            "browserCase":  "navegadorHttpRealPostgresDescartavel não executado: propriedade opt-in novexa.test.multiorigem.browser ausente"
+                                        },
+                              "finalPackage":  {
+                                                   "command":  "mvnw.cmd -B -DskipTests package",
+                                                   "exitCode":  0,
+                                                   "jar":  "backend/novexa-api/target/novexa-api-0.1.0-rc.1.jar",
+                                                   "jarSha256":  "dcfbca19c528d7a86de8ac4a045897bd4ce095cead5b4ed266eacca554e1dd85"
+                                               },
+                              "reviewOnlyCodeChange":  "Removido comentário temporário de reserva da V82; sem alteração funcional",
+                              "productionDataPreflight":  "not run",
+                              "v82AppliedInProduction":  false,
+                              "publicationVerdict":  "NO-GO",
+                              "publicationGatesPending":  [
+                                                              "preflight somente leitura autorizado para compatibilidade dos dados",
+                                                              "medição representativa de duração e locks da validação de FKs e CREATE INDEX convencional"
+                                                          ]
+                          },
     "intermediateGlobal":  {
                                "limitation":  "An execution-only override disabled the scheduler and invalidated its default-enabled test. Final run removed that override.",
                                "skipped":  1243,

@@ -1,12 +1,12 @@
-## Auditoria de PostgreSQL, etapa de revisão (01/12/2026)
+## Auditoria PostgreSQL — revisão e candidata local (01/12/2026)
 
-Auditoria implementada na branch `feat/postgres-audit`, baseada na main oficial `06582d0d` conferida no remoto. Ganhos locais de consultas e reforço tenant V82 validados em PostgreSQL 17.6; integração, reserva final e janela de DDL ficam com Copilot. RLS/roles, modelagem de tenant em itens de venda e tuning produtivo dependem de proposta/evidência própria. [Resultados, testes e limites](../audits/postgres-audit-2026-12-01.md). Notas de consolidação Git abaixo são históricas; o manifesto produtivo V81 permanece preservado.
+A implementação do Codex foi preservada em `feat/postgres-audit`; a revisão independente está isolada em `integration/postgres-audit-v82`, sobre a base oficial `main`/`origin/main` `06582d0d7b6a87d39d7722e1b96a2df66532996b`. A V82 foi reconfirmada sem colisão nas branches/worktrees registradas, validada em PostgreSQL 17.6 descartável e não foi aplicada em produção. Os testes direcionados passaram (511/514, três skips identificados), os 136 erros de fixtures H2 do baseline foram corrigidos e a única falha global foi reproduzida também na base oficial. **NO-GO para publicação** até verificar compatibilidade dos dados e janela/custo de locks em ambiente autorizado e representativo. RLS/roles, modelagem de tenant em itens de venda e tuning produtivo não fazem parte deste incremento. [Resultados, limites e plano de rollback](../audits/postgres-audit-2026-12-01.md).
 
 ## Estado da produção e base de continuidade — 30/11/2026
 
 A release-base 0.2.0 foi estendida em produção até Flyway V81, incluindo a correção de upload híbrido. Backend integrado `de9d6e87`; frontend publicado a partir de `dbaf015`. O usuário realizou teste prático após a publicação e confirmou o upload. Permanece pendente investigar a consulta do catálogo público que retornou zero produtos elegíveis; não alterar dados ou regras de publicação. Consulte [CURRENT_STATE.md](CURRENT_STATE.md) e [histórico de publicação](../deploy/producao.md) antes de planejar a próxima etapa.
 
-A próxima base recomendada é `dbaf015`, após importação com histórico preservado e aprovação da consolidação Git. Essa base ainda não está no repositório principal nem no GitHub; manter trabalhos paralelos existentes sem incorporá-los implicitamente.
+A base oficial de continuidade é `main`/`origin/main` e `release/0.2.0-v81`, commit `06582d0d7b6a87d39d7722e1b96a2df66532996b`. A integração PostgreSQL continua em branch local separada, sem push, merge na main ou deploy. O estado produtivo permanece V81; a pendência do catálogo público com zero produtos elegíveis permanece independente e não foi alterada. Consulte [CURRENT_STATE.md](CURRENT_STATE.md) e o [histórico de publicação](../deploy/producao.md) antes de planejar a próxima etapa.
 
 ## Unidade comercial — produção (V79, incluída na V81)
 

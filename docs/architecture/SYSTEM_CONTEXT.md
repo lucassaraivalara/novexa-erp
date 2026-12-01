@@ -1,3 +1,7 @@
+## Auditoria PostgreSQL — revisão independente (01/12/2026)
+
+A base oficial de desenvolvimento é `main`/`origin/main` em `06582d0d7b6a87d39d7722e1b96a2df66532996b`; `release/0.2.0-v81` permanece preservada nesse commit. A revisão independente da auditoria PostgreSQL está na branch local isolada `integration/postgres-audit-v82`; a branch/worktree original do Codex `feat/postgres-audit` (`97f65b32`) foi preservada sem alterações. V82 é apenas candidata local, não foi aplicada em produção. Foram reproduzidos 511/514 testes PostgreSQL direcionados, o baseline global (136 erros de fixtures H2) e a candidata global (zero erros e a mesma falha preexistente em `LojaVirtualRedeTest:52`). Parecer de publicação: NO-GO até preflight autorizado de dados e qualificação representativa de locks/duração. [Evidências](../audits/postgres-audit-2026-12-01.md).
+
 ## Produção e continuidade — 30/11/2026
 
 A release-base 0.2.0 está em produção com Flyway V81 e upload híbrido de imagens. Backend integrado `de9d6e87ecb0ccfeb0facacd7fd293d3bb5a437f`, imagem ARM64 `novexa-api:hybrid-upload-f94584df` (Image ID qualificado `sha256:0103e90d6b54f5b9c6ef350e31aa1d3fe81612f4b85455d27cc75c94a3cc941b`); frontend `dbaf015092252a9d5606a962bba129fc79a0e645`, deployment Vercel `dpl_DwfYXw6Huzryy6beM9dKEw7pjA1u` READY no alias `https://novexa-erp.vercel.app`.
@@ -6,7 +10,7 @@ O navegador envia WebP quando a codificação é válida e o resultado cabe em 2
 
 Rollback preservado: imagem anterior `novexa-api:v81-c6a4409`, deployment Vercel anterior `dpl_6ZCNGe7gmcN57xcTnAGSMDozQkid` e configuração anterior do Nginx arquivada; sem downgrade do banco. Continua pendente investigar o catálogo que retornou zero produtos elegíveis, embora o JSON `{"produtos":[...]}` tenha sido interpretado corretamente. Não alterar dados ou regras de publicação. Evidências em [CURRENT_STATE.md](CURRENT_STATE.md) e [producao.md](../deploy/producao.md).
 
-A consolidação para o repositório principal/GitHub ainda aguarda aprovação. Snapshot Git: `main` local `6d299eb`, 1 commit à frente e 28 atrás de `origin/main` (`33ef688`), com alterações locais; a candidata permanece no repositório auxiliar, branch `copilot/product-image-upload-integration-20261130`, HEAD `dbaf015`, e seu `origin` aponta para um bundle local indisponível. A base recomendada depois da importação íntegra é `dbaf015`; não iniciar novas tarefas a partir de `main` sem reconciliar a divergência e as alterações locais. Reconfirmar o estado antes de qualquer operação Git.
+Nota histórica do snapshot de 30/11: a consolidação ainda aparecia pendente, com `main` local em `6d299eb` e candidata `dbaf015` em repositório auxiliar. A regularização foi concluída em 01/12: `main`/`origin/main` e `release/0.2.0-v81` estão alinhadas em `06582d0d7b6a87d39d7722e1b96a2df66532996b`. Use essa base oficial para novas tarefas e mantenha a branch local de integração PostgreSQL separada até aprovação de publicação.
 
 ## Atualização financeira 23C/23D/23D.1
 

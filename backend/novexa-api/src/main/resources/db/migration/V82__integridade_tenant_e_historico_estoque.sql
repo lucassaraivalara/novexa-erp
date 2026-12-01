@@ -1,4 +1,4 @@
--- Reserva local: postgres-audit/design.md. Reconfirmar V82 com o integrador.
+-- Reforça a integridade tenant dos vínculos existentes sem reparar dados históricos.
 -- Transacional: qualquer inconsistência/timeout aborta tudo, sem reparar dados.
 -- Índice convencional: planejar janela de escrita antes de futura publicação.
 SET LOCAL lock_timeout = '5s';
