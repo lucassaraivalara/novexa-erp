@@ -1,3 +1,13 @@
+## Produção e continuidade — 30/11/2026
+
+A release-base 0.2.0 está em produção com Flyway V81 e upload híbrido de imagens. Backend integrado `de9d6e87ecb0ccfeb0facacd7fd293d3bb5a437f`, imagem ARM64 `novexa-api:hybrid-upload-f94584df` (Image ID qualificado `sha256:0103e90d6b54f5b9c6ef350e31aa1d3fe81612f4b85455d27cc75c94a3cc941b`); frontend `dbaf015092252a9d5606a962bba129fc79a0e645`, deployment Vercel `dpl_DwfYXw6Huzryy6beM9dKEw7pjA1u` READY no alias `https://novexa-erp.vercel.app`.
+
+O navegador envia WebP quando a codificação é válida e o resultado cabe em 2 MiB; caso contrário, JPG/JPEG/PNG original segue para conversão no backend. O backend aceita arquivos de até 10 MiB, requisições multipart de até 11 MiB e armazena WebP final de até 2 MiB. Nginx limita a rota de imagem a `client_max_body_size 11m`. Flyway validou 73 migrations com V81 atualizada; 52 testes backend de integração, 16 frontend e build de produção passaram. O usuário realizou teste prático após a publicação e confirmou o upload.
+
+Rollback preservado: imagem anterior `novexa-api:v81-c6a4409`, deployment Vercel anterior `dpl_6ZCNGe7gmcN57xcTnAGSMDozQkid` e configuração anterior do Nginx arquivada; sem downgrade do banco. Continua pendente investigar o catálogo que retornou zero produtos elegíveis, embora o JSON `{"produtos":[...]}` tenha sido interpretado corretamente. Não alterar dados ou regras de publicação. Evidências em [CURRENT_STATE.md](CURRENT_STATE.md) e [producao.md](../deploy/producao.md).
+
+A consolidação para o repositório principal/GitHub ainda aguarda aprovação. Snapshot Git: `main` local `6d299eb`, 1 commit à frente e 28 atrás de `origin/main` (`33ef688`), com alterações locais; a candidata permanece no repositório auxiliar, branch `copilot/product-image-upload-integration-20261130`, HEAD `dbaf015`, e seu `origin` aponta para um bundle local indisponível. A base recomendada depois da importação íntegra é `dbaf015`; não iniciar novas tarefas a partir de `main` sem reconciliar a divergência e as alterações locais. Reconfirmar o estado antes de qualquer operação Git.
+
 ## Atualização financeira 23C/23D/23D.1
 
 V63 acrescenta pagamentos parciais ao agregado V62 e mantém principal separado de desembolso. Consultar [financeiro.md](financeiro.md) e [release](../audits/publicacao-sprint23cd-contas-pagar.md) para estado produtivo e pendências; notas anteriores de baixa exclusivamente integral são históricas.

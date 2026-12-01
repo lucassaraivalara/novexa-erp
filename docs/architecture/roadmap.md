@@ -1,6 +1,12 @@
-## Unidade comercial em vez de modalidade de venda (integrada em branch local)
+## Estado da produção e base de continuidade — 30/11/2026
 
-Integrada por fast-forward na branch isolada `integration/modalidade-venda-unitaria`, a partir de `0a745ac`, commit `bc49c8a`. V79 foi validada em PostgreSQL 17.6 descartavel, com Hibernate validate/readiness UP. Testes direcionados passaram; aguarda homologacao consolidada e aprovacao para integracao compartilhada. Nao publicada.
+A release-base 0.2.0 foi estendida em produção até Flyway V81, incluindo a correção de upload híbrido. Backend integrado `de9d6e87`; frontend publicado a partir de `dbaf015`. O usuário realizou teste prático após a publicação e confirmou o upload. Permanece pendente investigar a consulta do catálogo público que retornou zero produtos elegíveis; não alterar dados ou regras de publicação. Consulte [CURRENT_STATE.md](CURRENT_STATE.md) e [histórico de publicação](../deploy/producao.md) antes de planejar a próxima etapa.
+
+A próxima base recomendada é `dbaf015`, após importação com histórico preservado e aprovação da consolidação Git. Essa base ainda não está no repositório principal nem no GitHub; manter trabalhos paralelos existentes sem incorporá-los implicitamente.
+
+## Unidade comercial — produção (V79, incluída na V81)
+
+V79 foi validada em PostgreSQL 17.6 e integra a sequência produtiva atual, cujo schema está na V81. Unidade comercial determina a regra de quantidade; a elegibilidade da Loja Virtual permanece independente. Detalhes e histórico em [CURRENT_STATE.md](CURRENT_STATE.md) e [produtos.md](produtos.md).
 
 ## Fechamento 23C/23D/23D.1 — 05/11/2026
 
@@ -202,8 +208,8 @@ O Novexa ERP será desenvolvido utilizando uma arquitetura preparada para ambien
 A primeira implantação será realizada em ambiente local, permitindo validação do produto com clientes reais sem dependência de internet.
 
 A arquitetura deverá permitir futura migração para infraestrutura em nuvem mantendo a organização dos módulos e da aplicação.
-## Release 0.2.0 publicada (25/11/2026)
+## Release-base 0.2.0 — registro de 25/11/2026
 
-A versao 0.2.0 foi publicada a partir do commit funcional `d26a5c819c6ff61534f445bd9fcdbfdaf5b471b7`, com Flyway V78. Minha Loja e modalidade de venda estao disponiveis. Recuperacao de senha segue desativada ate qualificacao do provedor de email; devolucoes permanecem bloqueadas por flags comerciais/fiscais. A refatoracao da modalidade esta em branch local isolada para homologacao, sem publicar V79.
+A release-base 0.2.0 foi publicada a partir do commit funcional `d26a5c819c6ff61534f445bd9fcdbfdaf5b471b7`, inicialmente com Flyway V78. O registro é histórico e foi estendido posteriormente até V81; ver publicação de 30/11/2026 acima.
 
-V79 permanece somente na branch local de homologacao. A integracao compartilhada, a publicacao da migration e o rollout em producao dependem de aprovacao posterior.
+As restrições comerciais/fiscais de devoluções e a recuperação de senha permanecem conforme o estado atual documentado; este registro de versão-base não deve ser usado como estado produtivo vigente.

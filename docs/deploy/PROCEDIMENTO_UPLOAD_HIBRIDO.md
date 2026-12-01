@@ -1,11 +1,15 @@
 # Publicação coordenada do upload híbrido de imagens
 
+## Situação da execução — 30/11/2026
+
+A publicação foi concluída. Consulte [producao.md](./producao.md) para os identificadores efetivos, verificações, catálogo e rollback. Os passos abaixo registram a sequência aprovada antes do deploy; não os repita automaticamente.
+
 ## Estado e contrato de referência
 
-Esta é uma preparação local; nenhum deploy, alteração de CORS ou dado produtivo foi realizado.
+Este procedimento foi preparado antes da publicação. Backend, Nginx e frontend foram publicados em 30/11/2026; não houve alteração de CORS nem gravação de dados de produto pelo agente.
 
-- Hotfix frontend compatível com o backend atual: commit `61ef141ecf5700d0a0ef1848449127f4ded524de`.
-- Candidata híbrida: branch `copilot/product-image-upload-hybrid-20261130`, commit `826fb36eba63c319c19eebff6ad6cabf310ccac3`, baseada no hotfix. Está integrada para qualificação na branch isolada `copilot/product-image-upload-integration-20261130`; isso não significa publicação.
+- Hotfix frontend `61ef141ecf5700d0a0ef1848449127f4ded524de`: preservado como alternativa emergencial; não é a versão produtiva atual.
+- Release híbrida publicada: branch de integração `copilot/product-image-upload-integration-20261130`, merge `de9d6e87ecb0ccfeb0facacd7fd293d3bb5a437f` (frontend `826fb36`, backend `f94584df`), HEAD documental `dbaf015092252a9d5606a962bba129fc79a0e645`.
 - Backend final qualificado: commit `f94584df7318fde7029d428210864fa924117f4b`, baseado em `2e28510f`; **CONTRACT READY** confirmado pelo responsável.
 - Contrato observado: `POST /produtos/{id}/imagem`, autenticado, multipart no campo `arquivo`; JPG/JPEG/PNG até 10 MiB para conversão server-side, WebP de entrada e WebP final de armazenamento limitados a 2 MiB.
 
@@ -16,9 +20,9 @@ A candidata codifica WebP no navegador quando o encoder produz uma imagem válid
 1. **Backend primeiro:** usar o commit `f94584df` qualificado pelo Argon (107 testes aprovados, JNI Linux ARM64 validada na Oracle, concorrência e proteções de segurança). Ele não introduz migrations; manter V81.
 2. Construir/identificar JAR e imagem ARM64 a partir desse commit. Registrar SHA-256 do JAR, arquitetura, referência do commit e identificação/digest da imagem. Usar o procedimento Oracle existente em [PROCEDIMENTO_PUBLICACAO_V80.md](./PROCEDIMENTO_PUBLICACAO_V80.md) e [producao.md](./producao.md); preservar a imagem atual, Compose, variáveis e configuração Nginx para rollback.
 3. Publicar o backend retrocompatível e confirmar readiness/liveness HTTP 200, autenticação e API. Não alterar CORS produtivo.
-4. Antes de liberar o frontend híbrido, ajustar o bloco `server` Nginx para `client_max_body_size 11m;`, validar com `nginx -t`, guardar a configuração anterior e recarregar Nginx. Essa configuração é necessária para requests multipart de até 11 MiB; ela ainda não foi aplicada em produção.
-5. Publicar na Vercel a candidata frontend exata `826fb36`. Preservar projeto, variáveis e deployment anterior. Não usar Preview contra a API produtiva: a origem Preview não está autorizada no CORS.
-6. Fazer validação controlada nos dispositivos reais, com produto sintético: JPG/JPEG/PNG acima de 2 MiB e abaixo de 10 MiB, WebP até 2 MiB, prévia, persistência após releitura, mensagens de falha e retry sem duplicidade. Não usar produto de cliente.
+4. O limite `client_max_body_size 11m;` foi aplicado somente à rota de imagem, validado com `nginx -t` e recarregado após preservar a configuração anterior.
+5. A candidata frontend baseada em `826fb36`, integrada no HEAD documental `dbaf015`, foi publicada na Vercel Production. O deployment anterior permanece preservado. Preview não foi usada contra a API produtiva.
+6. Após a publicação, o usuário confirmou o funcionamento do upload. Não usar produto real para repetir o teste; a leitura pública posterior encontrou catálogo vazio, portanto não permitiu verificar uma imagem pública existente.
 
 ## Rollback
 

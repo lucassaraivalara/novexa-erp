@@ -1,6 +1,10 @@
-## Unidade comercial no contrato da Loja Virtual (desenvolvimento isolado)
+## Upload híbrido de imagens — produção (30/11/2026)
 
-O catalogo publico de produtos ERP inclui `unidadeMedida` como dado comercial de origem. A elegibilidade de publicacao nao depende de uma classificacao de quantidade. PDV determina quantidade permitida a partir da unidade; a validacao publica da sacola continua aceitando quantidades inteiras. A mudanca foi integrada localmente em `integration/modalidade-venda-unitaria` (`bc49c8a`) e aguarda homologacao; V79 ainda nao foi aplicada em producao.
+O frontend converte imagens para WebP quando possível e pode enviar JPG/JPEG/PNG originais para conversão no backend. O backend valida formatos e dimensões, mantém o objeto final WebP até 2 MiB e armazena no OCI privado; o banco guarda somente a referência. Contrato e limites em [produtos.md](produtos.md); release e rollback em [producao.md](../deploy/producao.md).
+
+## Unidade comercial no contrato da Loja Virtual — produção
+
+O catálogo público inclui `unidadeMedida` como dado comercial de origem. A elegibilidade de publicação não depende da regra de quantidade. O PDV determina a precisão pela unidade; a validação pública da sacola continua aceitando inteiros positivos. V79 integra a sequência produtiva atual até V81; detalhes em [produtos.md](produtos.md).
 
 ## Baixas parciais — V63
 
@@ -46,7 +50,7 @@ Complemento local V59: `Empresa.controlaEstoque` condiciona as novas baixas junt
 
 ## Execucao em producao
 
-Perfil `prod` isola configuracao local, valida propriedades criticas, preserva Hibernate validate/Flyway e usa pool limitado por instancia. A API publica somente probes de health sem detalhes; JWT/perfis/tenant continuam na cadeia existente. Request ID em MDC/header e logs JSON permitem correlacao sem payload/PII. Estrategia atual: Vercel (frontend) -> Oracle Cloud VM Ubuntu (Nginx/HTTPS -> Docker/Compose, Java 21 non-root, PORT dinamica e shutdown graceful) -> Supabase (PostgreSQL/Storage). Render abandonado; sem banco local. Procedimento, limites e checklist em [producao.md](../deploy/producao.md); preparacao nao equivale a deploy homologado.
+Perfil `prod` isola configuracao local, valida propriedades criticas, preserva Hibernate validate/Flyway e usa pool limitado por instancia. A API publica somente probes de health sem detalhes; JWT/perfis/tenant continuam na cadeia existente. Request ID em MDC/header e logs JSON permitem correlacao sem payload/PII. Arquitetura efetivamente publicada: Vercel -> Oracle Cloud VM (Nginx/HTTPS -> Docker/Compose, Java 21 non-root) -> Supabase (PostgreSQL) e OCI Object Storage para imagens. Estado, versões e rollback em [producao.md](../deploy/producao.md).
 
 ## Categorias e subcategorias de Produtos
 

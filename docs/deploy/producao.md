@@ -1,10 +1,25 @@
+# Publicação do Novexa: Oracle Cloud VM / Docker
+
+## Publicação 30/11/2026 — upload híbrido de imagens
+
+Publicação concluída a partir da candidata isolada `copilot/product-image-upload-integration-20261130`. O backend em produção corresponde ao merge `de9d6e87ecb0ccfeb0facacd7fd293d3bb5a437f` (pais `826fb36` e `f94584df`); o frontend foi implantado a partir do HEAD documental `dbaf015092252a9d5606a962bba129fc79a0e645`, único commit posterior ao merge e limitado à documentação.
+
+- **Backend:** imagem `novexa-api:hybrid-upload-f94584df`, Linux ARM64; ID qualificado `sha256:0103e90d6b54f5b9c6ef350e31aa1d3fe81612f4b85455d27cc75c94a3cc941b`; ID importado na Oracle `sha256:c5594eea05ac3386ad063bf267636f8a42ea06f081ba407ce186faf41f1ecd42` após `docker load`, com camadas e configuração conferidas; SHA-256 do JAR `2e5acfe3c83db8f57350b2ee05fd49f5043559439d989083c66fa66b9c52861d`.
+- **Flyway:** 73 migrations validadas; schema V81 atualizado; nenhuma migration executada nesta publicação. O backup vigente `novexa-postgres-20261130T060002Z-a73d9dcc.dump` estava disponível, com SHA-256 `a5463e86b405a59bace9ecee58ab257979c328ed1f1bd661cc1d9966eb61ef80`; arquivo e sidecar conferidos, sem restore completo.
+- **Saúde:** readiness/liveness HTTP 200; container healthy e zero reinícios. Na verificação final: CPU 0,07%, memória 1,071 GiB/2 GiB e zero entradas ERROR recentes.
+- **Nginx:** `client_max_body_size 11m` limitado à rota de upload; `nginx -t` aprovado e serviço ativo. Configuração anterior preservada em `/var/backups/novexa-nginx/novexa-api.pre-hybrid-upload-20261130`, SHA-256 `1b5097304050922a891dd6a2af4b6b725dc4988b4d786d3d4366605cad5492e5`.
+- **Frontend:** Vercel deployment `dpl_DwfYXw6Huzryy6beM9dKEw7pjA1u`, READY, alias `https://novexa-erp.vercel.app`; build de produção aprovado e bundle aponta para a API produtiva. O deployment anterior `dpl_6ZCNGe7gmcN57xcTnAGSMDozQkid` continua READY.
+- **Validação:** qualificação ARM64 e testes direcionados aprovados (52 backend de integração e 16 frontend; build de produção aprovado). CORS e probes responderam corretamente. Após a publicação, o usuário realizou teste prático e confirmou o sucesso do upload. Nenhum produto foi alterado nem arquivo de teste gravado no bucket pelo agente.
+- **Catálogo público — pendência:** resposta HTTP 200 com ETag, cache público e 304 condicional. O JSON tem a estrutura correta `{"produtos":[...]}`, confirmada também pelo DTO `CatalogoPublicoLojaDTO`; a lista retornou zero itens. A consulta usou o `publicId` configurado e o endpoint correspondente; portanto, zero não decorreu de leitura do campo errado. Sem produto elegível não houve URL de imagem para verificar. Investigar a causa sem alterar dados ou regras de publicação.
+- **Rollback:** imagem anterior `novexa-api:v81-c6a4409` preservada; frontend pode voltar ao deployment anterior; configuração Nginx anterior arquivada. Sem downgrade do banco. O procedimento de publicação está em [PROCEDIMENTO_UPLOAD_HIBRIDO.md](PROCEDIMENTO_UPLOAD_HIBRIDO.md).
+
+**Consolidação Git pendente de aprovação:** os commits `de9d6e87` e `dbaf015` ainda não estão em branch publicada no GitHub; o repositório auxiliar da candidata não tem remote `origin` acessível. A base recomendada para as próximas tarefas, após importação preservando ancestrais, é `dbaf015`. A `main` local está divergente e contém alterações locais não consolidadas; não usá-la como base implícita.
+
 ## Publicação 23C/23D/23D.1 — 05/11/2026
 
 Backend funcional `1d29b44`, imagem `sha256:7ccc3ee323b08383c2b1411b0c4a6990673c3c43a3e3c904b4c7020838541951`, V63/checksum `-1070743001`, probes UP, zero reinícios. Aos seis Compose anteriores soma-se `/home/ubuntu/novexa-sprint23cd-20261105/compose.sprint23cd.yml` (target63). Backup completo restaurado, V62→V63 e Hibernate validate qualificados; dados anteriores preservados. Recuperação: imagem compatível fixada `novexa-api:sprint23cd-v63-recovery-20261105`; não usar binário V62 após parciais nem reverter schema/restaurar automaticamente. Smoke autenticado pendente. [Evidências, frontend e estado final](../audits/publicacao-sprint23cd-contas-pagar.md). Procedimentos abaixo são históricos e não substituem a composição vigente.
 
-# Publicacao do Novexa: Oracle Cloud VM / Docker
-
-## Versão vigente — guardrails 19D, 27/10/2026
+## Publicação anterior — guardrails 19D, 27/10/2026
 
 Backend `dafff828ba66db3c7dc022ff9cf9664263d507b9`, imagem `sha256:0f8ebbf6c87f3a0c16983d6df17ebae62a6e6a365216b013b7603b4102cbfa79`, apenas filtro HTTP alterado. Compose original mais `/home/ubuntu/novexa-release19d-20261027/compose.guardrails19d.yml`; Flyway V59, nenhuma migration aplicada. Health/probes UP. Recuperação direta para a imagem 19B abaixo, arquivada e íntegra; não restaurar banco para esta mudança. Frontend permanece funcionalmente 19B. Smoke autenticado pendente de sessão disponível. [Registro 19D](../audits/publicacao-performance-custos-tarefa19d.md).
 
@@ -12,9 +27,9 @@ Backend `dafff828ba66db3c7dc022ff9cf9664263d507b9`, imagem `sha256:0f8ebbf6c87f3
 
 Preservar `TZ=America/Sao_Paulo` no Compose e `-Duser.timezone=America/Sao_Paulo` nas opções da JVM da imagem. O bootstrap também fixa a zona antes do Spring iniciar; o startup registra `Horário oficial Novexa: America/Sao_Paulo; zona JVM: America/Sao_Paulo`. Conexões da aplicação executam `SET TIME ZONE 'America/Sao_Paulo'` somente na própria sessão; nenhuma alteração global no PostgreSQL é necessária. Não alterar timestamps históricos durante deploy. O relógio operacional explícito continua correto mesmo quando a máquina usa outra zona. Uma alteração de `JAVA_TOOL_OPTIONS` substitui os defaults completos e deve preservar a opção de timezone. Esta documentação não comprova o runtime da VM; confirmar o log no deploy manual.
 
-Perfil implementado: `prod`, Java 21 / Spring Boot 3.5.4, PostgreSQL e migrations Flyway versionadas no repositorio. Este guia prepara a publicacao; nao comprova deploy nem homologacao do piloto. Frontend, regras financeiras e migrations existentes nao sao alterados.
+Perfil implementado: `prod`, Java 21 / Spring Boot 3.5.4, PostgreSQL e migrations Flyway versionadas no repositorio. As instruções operacionais gerais abaixo não substituem o registro da publicação vigente acima.
 
-Estrategia atual: **Vercel (React/Vite) -> Oracle Cloud VM Ubuntu (Nginx/HTTPS -> Docker/Spring Boot) -> Supabase (PostgreSQL + Storage)**. Render foi abandonado; `2b6a027` e `bc1ca42` sao historico, nao instrucoes atuais. Cloud Run tambem nao e destino desta etapa. Uma VM, um backend, sem PostgreSQL local, Redis, Kubernetes ou nova automacao CI/CD.
+Estrategia atual: **Vercel (React/Vite) -> Oracle Cloud VM Ubuntu (Nginx/HTTPS -> Docker/Spring Boot) -> Supabase (PostgreSQL e Storage legado) + OCI Object Storage (novas imagens)**. Render foi abandonado; `2b6a027` e `bc1ca42` sao historico, nao instrucoes atuais. Cloud Run tambem nao e destino desta etapa. Uma VM, um backend, sem PostgreSQL local, Redis, Kubernetes ou nova automacao CI/CD.
 
 ## Configuracao e secrets
 
