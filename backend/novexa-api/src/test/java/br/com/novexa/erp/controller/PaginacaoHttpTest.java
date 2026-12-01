@@ -50,7 +50,7 @@ class PaginacaoHttpTest {
                 jdbc.update("insert into clientes(id,empresa_id,nome,nome_fantasia,tipo_pessoa,ativo,data_cadastro,telefone) values (?,?,?,?,'FISICA',?,CURRENT_TIMESTAMP,?)", id, empresa, nome, "Fantasia " + i, i != 3, "Telefone " + i);
                 jdbc.update("update clientes set cpf_cnpj=? where id=?", "Documento" + i, id);
                 jdbc.update("insert into cliente_enderecos(cliente_id,ordem,logradouro,cidade,uf,principal,entrega) values (?,0,'Rua','Cidade',?, ?,false)", id, i == 1 ? "SP" : i == 2 ? "RJ" : "MG", i != 2);
-                jdbc.update("insert into produtos(id,empresa_id,nome,codigo_interno,codigo_barras,unidade_medida,preco_custo,preco_venda,estoque_atual,estoque_minimo,controla_estoque,composto,composicao_versao,ativo,data_cadastro) values (?,?,?,?,?,'UN',0,?, ?,5,true,false,0,?,CURRENT_TIMESTAMP)", id, empresa, nome, "COD" + i, "BARRA" + i, i * 10, i == 1 ? 0 : i == 2 ? 3 : 10, i != 3);
+                jdbc.update("insert into produtos(id,empresa_id,nome,codigo_interno,codigo_barras,unidade_medida,preco_custo,preco_venda,estoque_atual,estoque_minimo,controla_estoque,composto,composicao_versao,ativo,classificacao_online,data_cadastro) values (?,?,?,?,?,'UN',0,?, ?,5,true,false,0,?,'AUTOMATICA',CURRENT_TIMESTAMP)", id, empresa, nome, "COD" + i, "BARRA" + i, i * 10, i == 1 ? 0 : i == 2 ? 3 : 10, i != 3);
                 // SQL direto não executa o inicializador de VendaEntity.valorPrazo.
                 jdbc.update("insert into vendas(id,empresa_id,usuario_id,cliente_id,data_hora,status,subtotal,desconto,total,valor_prazo,taxa_entrega) values (?,?,?,?,cast(? as timestamp),?, ?,0,?,0,0)", id, empresa, empresa, id, timestamp, i == 3 ? "CANCELADA" : "ABERTA", i * 10, i * 10);
                 jdbc.update("insert into contas_pagar(id,empresa_id,descricao,documento,categoria,data_emissao,data_vencimento,valor,status,principal_quitado) values (?,?,? ,? ,?,cast(? as date),cast(? as date),?,'ABERTA',0)", id, empresa, nome, "DOC" + i, i == 3 ? "Outra" : "Operacao", dia, dia, i * 10);
@@ -129,8 +129,8 @@ class PaginacaoHttpTest {
     }
 
     @Test void filtroEstoqueNegativoIsoladoPorEmpresa() throws Exception {
-        jdbc.update("insert into produtos(id,empresa_id,nome,codigo_interno,codigo_barras,unidade_medida,preco_custo,preco_venda,estoque_atual,estoque_minimo,controla_estoque,composto,composicao_versao,ativo,data_cadastro) values (10014,1001,'Negativo','COD4','BARRA4','UN',0,10,-2,5,true,false,0,true,CURRENT_TIMESTAMP)");
-        jdbc.update("insert into produtos(id,empresa_id,nome,codigo_interno,codigo_barras,unidade_medida,preco_custo,preco_venda,estoque_atual,estoque_minimo,controla_estoque,composto,composicao_versao,ativo,data_cadastro) values (10024,1002,'Negativo externo','COD4','BARRA4','UN',0,10,-1,5,true,false,0,true,CURRENT_TIMESTAMP)");
+        jdbc.update("insert into produtos(id,empresa_id,nome,codigo_interno,codigo_barras,unidade_medida,preco_custo,preco_venda,estoque_atual,estoque_minimo,controla_estoque,composto,composicao_versao,ativo,classificacao_online,data_cadastro) values (10014,1001,'Negativo','COD4','BARRA4','UN',0,10,-2,5,true,false,0,true,'AUTOMATICA',CURRENT_TIMESTAMP)");
+        jdbc.update("insert into produtos(id,empresa_id,nome,codigo_interno,codigo_barras,unidade_medida,preco_custo,preco_venda,estoque_atual,estoque_minimo,controla_estoque,composto,composicao_versao,ativo,classificacao_online,data_cadastro) values (10024,1002,'Negativo externo','COD4','BARRA4','UN',0,10,-1,5,true,false,0,true,'AUTOMATICA',CURRENT_TIMESTAMP)");
 
         assertThat(ids(consultar("/produtos?situacaoEstoque=negativo"))).containsExactly(10014L);
         assertThat(ids(consultar("/produtos?situacaoEstoque=zerado"))).containsExactly(10011L);

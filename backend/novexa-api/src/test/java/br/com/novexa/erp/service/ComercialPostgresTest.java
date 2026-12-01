@@ -28,6 +28,8 @@ class ComercialPostgresTest extends VendaServiceTest {
     @Autowired ProdutoService produtoService;
     @org.springframework.test.context.bean.override.mockito.MockitoBean
     br.com.novexa.erp.storage.ArquivoStorageService armazenamento;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    ProdutoImagemLimpezaService limpezaImagens;
 
     @DynamicPropertySource static void postgres(DynamicPropertyRegistry p) {
         p.add("spring.datasource.url", () -> URL + (URL.contains("?") ? "&" : "?") + "currentSchema=" + SCHEMA);

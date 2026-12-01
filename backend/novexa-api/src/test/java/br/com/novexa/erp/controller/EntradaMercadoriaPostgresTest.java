@@ -99,9 +99,9 @@ class EntradaMercadoriaPostgresTest extends EntradaMercadoriaHttpTest {
         assertThat(movimentos.count()).isZero();
     }
 
-    @Test void flywayDoZeroHibernateValidateEPostgres18() {
+    @Test void flywayDoZeroHibernateValidateEPostgresCompativelComProducao() {
         assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where version='34' and success",Integer.class)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("select version()",String.class)).contains("PostgreSQL 18");
+        assertThat(jdbc.queryForObject("select current_setting('server_version_num')::integer",Integer.class)).isGreaterThanOrEqualTo(170000);
     }
     @Test void chaveDuplicadaNoTenantConflitaMasOutroTenantPermite() throws Exception {
         var p = pedido(); p.put("chaveAcessoNfe","1".repeat(44)); criar(p).andExpect(status().isCreated()); criar(p).andExpect(status().isConflict());

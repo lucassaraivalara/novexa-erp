@@ -40,7 +40,7 @@ class ProdutoAuditoriaServiceTest {
     void preparar() {
         jdbc.update("insert into empresas(id,razao_social,modo_recebimento_financeiro,modo_conferencia_fechamento,exigir_valores_informados_no_fechamento,permitir_venda_estoque_negativo) values (7001,'Auditoria','CONTROLADO','POR_FORMA_PAGAMENTO',true,false)");
         jdbc.update("insert into usuario(id,empresa_id,nome_usuario,perfil,ativo) values (7001,7001,'Operador Auditoria','ADMIN',true)");
-        jdbc.update("insert into produtos(id,empresa_id,nome,unidade_medida,preco_custo,preco_venda,estoque_atual,estoque_minimo,controla_estoque,composto,composicao_versao,ativo,data_cadastro) values (7001,7001,'Produto Auditoria','UN',1,10,0,0,true,false,0,true,CURRENT_TIMESTAMP)");
+        jdbc.update("insert into produtos(id,empresa_id,nome,unidade_medida,preco_custo,preco_venda,estoque_atual,estoque_minimo,controla_estoque,composto,composicao_versao,ativo,classificacao_online,data_cadastro) values (7001,7001,'Produto Auditoria','UN',1,10,0,0,true,false,0,true,'AUTOMATICA',CURRENT_TIMESTAMP)");
 
         EmpresaEntity empresa = new EmpresaEntity();
         empresa.setId(7001L);
