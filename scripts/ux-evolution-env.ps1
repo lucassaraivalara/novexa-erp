@@ -98,32 +98,34 @@ $rng.GetBytes($jwtBytes)
 $rng.Dispose()
 $jwtSecret = [Convert]::ToBase64String($jwtBytes)
 
-$backendCommand = @"
-Set-Location '$backendDir'
-`$env:SPRING_PROFILES_ACTIVE='local'
-`$env:SPRING_DATASOURCE_URL='jdbc:postgresql://localhost:5432/$database'
-`$env:LOCAL_DB_USERNAME='postgres'
-`$env:LOCAL_DB_PASSWORD=[Environment]::GetEnvironmentVariable('DB_PASSWORD','Process')
-`$env:SERVER_PORT='$backendPort'
-`$env:LOCAL_JWT_SECRET='$jwtSecret'
-`$env:OCI_CONFIG_FILE='$dummyOciConfig'
-`$env:OCI_REGION='us-ashburn-1'
-`$env:OCI_NAMESPACE='novexa-ux-local'
-`$env:OCI_BUCKET='novexa-ux-local-$Agent'
-`$env:SUPABASE_URL='http://127.0.0.1:9'
-`$env:SUPABASE_BUCKET='local'
-.\mvnw.cmd spring-boot:run
-"@
+$backendRunner = Join-Path $runtimeDir "$Agent-backend.ps1"
+@(
+    "Set-Location '$backendDir'"
+    "`$env:SPRING_PROFILES_ACTIVE='local'"
+    "`$env:SPRING_DATASOURCE_URL='jdbc:postgresql://localhost:5432/$database'"
+    "`$env:LOCAL_DB_USERNAME='postgres'"
+    "`$env:LOCAL_DB_PASSWORD=[Environment]::GetEnvironmentVariable('DB_PASSWORD','Process')"
+    "`$env:SERVER_PORT='$backendPort'"
+    "`$env:LOCAL_JWT_SECRET='$jwtSecret'"
+    "`$env:OCI_CONFIG_FILE='$dummyOciConfig'"
+    "`$env:OCI_REGION='us-ashburn-1'"
+    "`$env:OCI_NAMESPACE='novexa-ux-local'"
+    "`$env:OCI_BUCKET='novexa-ux-local-$Agent'"
+    "`$env:SUPABASE_URL='http://127.0.0.1:9'"
+    "`$env:SUPABASE_BUCKET='local'"
+    ".\mvnw.cmd spring-boot:run"
+) | Set-Content -Path $backendRunner -Encoding UTF8
 
-$backendProcess = Start-Process -FilePath "powershell.exe" -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", $backendCommand) -WorkingDirectory $backendDir -PassThru
+$backendProcess = Start-Process -FilePath "powershell.exe" -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $backendRunner) -WorkingDirectory $backendDir -PassThru
 Set-Content -Path $backendPidFile -Value $backendProcess.Id -NoNewline
 
-$frontendCommand = @"
-Set-Location '$frontendDir'
-`$env:VITE_API_URL='http://127.0.0.1:$backendPort'
-npx vite --host 127.0.0.1 --port $frontendPort
-"@
-$frontendProcess = Start-Process -FilePath "powershell.exe" -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", $frontendCommand) -WorkingDirectory $frontendDir -PassThru
+$frontendRunner = Join-Path $runtimeDir "$Agent-frontend.ps1"
+@(
+    "Set-Location '$frontendDir'"
+    "`$env:VITE_API_URL='http://127.0.0.1:$backendPort'"
+    "npx vite --host 127.0.0.1 --port $frontendPort"
+) | Set-Content -Path $frontendRunner -Encoding UTF8
+$frontendProcess = Start-Process -FilePath "powershell.exe" -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $frontendRunner) -WorkingDirectory $frontendDir -PassThru
 Set-Content -Path $frontendPidFile -Value $frontendProcess.Id -NoNewline
 
 Write-Output "Started $Agent backend on http://127.0.0.1:$backendPort"
