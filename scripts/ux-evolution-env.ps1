@@ -91,6 +91,15 @@ $backendPort = $backendPortByAgent[$Agent]
 $frontendPort = $frontendPortByAgent[$Agent]
 $database = $databaseByAgent[$Agent]
 $dummyOciConfig = Join-Path $runtimeDir "$Agent-oci-config-not-used"
+$imageDirectory = Join-Path $runtimeDir "storage\$Agent"
+$frontendOrigin = "http://127.0.0.1:$frontendPort"
+
+foreach ($port in @($backendPort, $frontendPort)) {
+    $listeners = @(Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue)
+    if ($listeners.Count -gt 0) {
+        throw "Port $port is already in use; refusing to bind another environment to it."
+    }
+}
 
 $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
 $jwtBytes = New-Object byte[] 48
@@ -107,6 +116,9 @@ $backendRunner = Join-Path $runtimeDir "$Agent-backend.ps1"
     "`$env:LOCAL_DB_PASSWORD=[Environment]::GetEnvironmentVariable('DB_PASSWORD','Process')"
     "`$env:SERVER_PORT='$backendPort'"
     "`$env:LOCAL_JWT_SECRET='$jwtSecret'"
+    "`$env:LOCAL_CORS_ALLOWED_ORIGINS='$frontendOrigin'"
+    "`$env:LOCAL_API_PUBLIC_BASE_URL='http://127.0.0.1:$backendPort'"
+    "`$env:LOCAL_IMAGE_STORAGE_DIR='$imageDirectory'"
     "`$env:OCI_CONFIG_FILE='$dummyOciConfig'"
     "`$env:OCI_REGION='us-ashburn-1'"
     "`$env:OCI_NAMESPACE='novexa-ux-local'"
@@ -123,7 +135,7 @@ $frontendRunner = Join-Path $runtimeDir "$Agent-frontend.ps1"
 @(
     "Set-Location '$frontendDir'"
     "`$env:VITE_API_URL='http://127.0.0.1:$backendPort'"
-    "npx vite --host 127.0.0.1 --port $frontendPort"
+    "npx vite --host 127.0.0.1 --port $frontendPort --strictPort"
 ) | Set-Content -Path $frontendRunner -Encoding UTF8
 $frontendProcess = Start-Process -FilePath "powershell.exe" -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $frontendRunner) -WorkingDirectory $frontendDir -PassThru
 Set-Content -Path $frontendPidFile -Value $frontendProcess.Id -NoNewline

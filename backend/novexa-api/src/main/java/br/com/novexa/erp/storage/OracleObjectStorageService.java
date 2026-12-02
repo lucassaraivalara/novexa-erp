@@ -9,6 +9,7 @@ import com.oracle.bmc.objectstorage.requests.PutObjectRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -18,6 +19,7 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 @Service
+@Profile("!local")
 public class OracleObjectStorageService implements ArquivoStorageService {
     private static final int LIMITE_BYTES = 2 * 1024 * 1024;
     private static final Pattern CHAVE_OCI = Pattern.compile(
