@@ -1,5 +1,4 @@
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
-import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import DarkModeRoundedIcon from "@mui/icons-material/DarkModeRounded";
 import LightModeRoundedIcon from "@mui/icons-material/LightModeRounded";
@@ -12,21 +11,21 @@ import {
     Box,
     Divider,
     IconButton,
-    ListItemIcon,
-    ListItemText,
-    Menu,
-    MenuItem,
     Stack,
+    ToggleButton,
+    ToggleButtonGroup,
     Toolbar,
     Tooltip,
     Typography,
     useTheme,
 } from "@mui/material";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ehRotaConfiguracao, obterBreadcrumbDaPagina } from "../../routes/navigation";
+import { listarSessoesAbertas } from "../../services/caixaService";
 import { useThemeMode, type ThemeChoice } from "../../theme/ThemeModeContext";
 import { obterTokensSemanticos } from "../../theme/tokens";
+import type { SessaoCaixaAberta } from "../../types/caixa";
 import { obterSessao, removerSessao } from "../../utils/auth/sessao";
 import { layoutTokens } from "./layoutTokens";
 
@@ -34,11 +33,17 @@ interface AppHeaderProps {
     aoAbrirMenuMobile?: () => void;
 }
 
-const opcoesTema: { value: ThemeChoice; label: string; icone: typeof LightModeRoundedIcon }[] = [
-    { value: "light", label: "Tema claro", icone: LightModeRoundedIcon },
-    { value: "dark", label: "Tema escuro", icone: DarkModeRoundedIcon },
-    { value: "auto", label: "Tema automático", icone: SettingsBrightnessRoundedIcon },
+const opcoesTema: { value: ThemeChoice; ariaLabel: string; tooltip: string; icone: typeof LightModeRoundedIcon }[] = [
+    { value: "light", ariaLabel: "Tema claro", tooltip: "Tema claro", icone: LightModeRoundedIcon },
+    { value: "dark", ariaLabel: "Tema escuro", tooltip: "Tema escuro", icone: DarkModeRoundedIcon },
+    { value: "auto", ariaLabel: "Tema automático", tooltip: "Tema automático (sistema)", icone: SettingsBrightnessRoundedIcon },
 ];
+
+type EstadoCaixaHeader =
+    | { tipo: "indisponivel" }
+    | { tipo: "fechado" }
+    | { tipo: "proprio"; sessao: SessaoCaixaAberta }
+    | { tipo: "outros"; sessoes: SessaoCaixaAberta[] };
 
 function AppHeader({ aoAbrirMenuMobile }: AppHeaderProps) {
     const location = useLocation();
@@ -48,8 +53,49 @@ function AppHeader({ aoAbrirMenuMobile }: AppHeaderProps) {
     const { choice, setChoice } = useThemeMode();
 
     const sessao = obterSessao();
+    const usuarioId = sessao?.id;
+    const tokenPresente = Boolean(sessao?.token);
     const [logomarcaComErro, setLogomarcaComErro] = useState(false);
-    const [menuTemaAnchor, setMenuTemaAnchor] = useState<HTMLElement | null>(null);
+    const [estadoCaixa, setEstadoCaixa] = useState<EstadoCaixaHeader>({ tipo: "indisponivel" });
+
+    useEffect(() => {
+        if (!tokenPresente) return;
+        const controller = new AbortController();
+
+        const atualizarSessoes = () => {
+            listarSessoesAbertas(controller.signal)
+                .then((abertas) => {
+                    if (controller.signal.aborted) return;
+                    if (!Array.isArray(abertas)) {
+                        setEstadoCaixa({ tipo: "indisponivel" });
+                        return;
+                    }
+                    const minha =
+                        usuarioId !== undefined
+                            ? abertas.find((s) => s.operadorAbertura?.id === usuarioId)
+                            : undefined;
+                    if (minha) {
+                        setEstadoCaixa({ tipo: "proprio", sessao: minha });
+                    } else if (abertas.length > 0) {
+                        setEstadoCaixa({ tipo: "outros", sessoes: abertas });
+                    } else {
+                        setEstadoCaixa({ tipo: "fechado" });
+                    }
+                })
+                .catch(() => {
+                    if (!controller.signal.aborted) {
+                        setEstadoCaixa({ tipo: "indisponivel" });
+                    }
+                });
+        };
+
+        atualizarSessoes();
+        window.addEventListener("novexa:caixa-atualizado", atualizarSessoes);
+        return () => {
+            controller.abort();
+            window.removeEventListener("novexa:caixa-atualizado", atualizarSessoes);
+        };
+    }, [location.pathname, tokenPresente, usuarioId]);
 
     const nomeUsuario = sessao?.nomeUsuario ?? "Usuário";
     const nomeEmpresa =
@@ -71,12 +117,43 @@ function AppHeader({ aoAbrirMenuMobile }: AppHeaderProps) {
         navigate("/login", { replace: true });
     }
 
-    const IconeTemaAtual =
-        choice === "auto"
-            ? SettingsBrightnessRoundedIcon
-            : theme.palette.mode === "dark"
-              ? DarkModeRoundedIcon
-              : LightModeRoundedIcon;
+    const caixaPill = (() => {
+        if (estadoCaixa.tipo === "proprio") {
+            return {
+                label: `Caixa #${estadoCaixa.sessao.caixaId}`,
+                tooltip: `Seu caixa aberto: ${estadoCaixa.sessao.descricaoCaixa}`,
+                dotColor: theme.palette.success.main,
+                bgcolor: tokens.success.light,
+                color: theme.palette.mode === "dark" ? tokens.success.main : tokens.success.dark,
+            };
+        }
+        if (estadoCaixa.tipo === "outros") {
+            const resumoOperadores = estadoCaixa.sessoes
+                .map((s) => `${s.descricaoCaixa} (${s.operadorAbertura?.nome ?? "Outro operador"})`)
+                .join(", ");
+            return {
+                label: "Caixa ocupado",
+                tooltip: `Aberto por outro operador: ${resumoOperadores}. Clique para gerenciar caixas.`,
+                dotColor: theme.palette.warning.main,
+                bgcolor: tokens.warning.light,
+                color: theme.palette.mode === "dark" ? tokens.warning.main : tokens.warning.dark,
+            };
+        }
+        if (estadoCaixa.tipo === "fechado") {
+            return {
+                label: "Caixa fechado",
+                tooltip: "Nenhum caixa aberto no momento. Clique para abrir.",
+                dotColor: theme.palette.text.disabled,
+                bgcolor: tokens.bg.subtle,
+                color: theme.palette.text.secondary,
+            };
+        }
+        return null;
+    })();
+
+    const alternarTemaMobile = () => {
+        setChoice(theme.palette.mode === "dark" ? "light" : "dark");
+    };
 
     return (
         <AppBar
@@ -96,7 +173,7 @@ function AppHeader({ aoAbrirMenuMobile }: AppHeaderProps) {
             <Toolbar
                 sx={{
                     minHeight: `${layoutTokens.header.altura}px !important`,
-                    gap: { xs: 1, sm: 1.25 },
+                    gap: { xs: 0.75, sm: 1.25 },
                     px: layoutTokens.header.paddingX,
                 }}
             >
@@ -194,7 +271,7 @@ function AppHeader({ aoAbrirMenuMobile }: AppHeaderProps) {
                     </Stack>
                 </Box>
 
-                {/* Contexto da empresa, usuário, tema e sair */}
+                {/* Status do caixa + empresa/usuário + troca de tema 1-clique + sair */}
                 <Box
                     sx={{
                         display: "flex",
@@ -203,12 +280,55 @@ function AppHeader({ aoAbrirMenuMobile }: AppHeaderProps) {
                         flexShrink: 0,
                     }}
                 >
+                    {caixaPill && (
+                        <Tooltip title={caixaPill.tooltip}>
+                            <Box
+                                component={Link}
+                                to="/financeiro/caixas"
+                                aria-label={caixaPill.tooltip}
+                                sx={{
+                                    display: { xs: "none", sm: "inline-flex" },
+                                    alignItems: "center",
+                                    gap: 0.75,
+                                    px: 1.125,
+                                    height: 28,
+                                    borderRadius: "999px",
+                                    bgcolor: caixaPill.bgcolor,
+                                    color: caixaPill.color,
+                                    border: "1px solid",
+                                    borderColor: "divider",
+                                    fontSize: "12px",
+                                    fontWeight: 600,
+                                    fontVariantNumeric: "tabular-nums",
+                                    textDecoration: "none",
+                                    whiteSpace: "nowrap",
+                                    transition: "filter 140ms ease, border-color 140ms ease",
+                                    "@media (prefers-reduced-motion: reduce)": { transition: "none" },
+                                    "&:hover": { borderColor: "primary.main" },
+                                }}
+                            >
+                                <Box
+                                    component="span"
+                                    aria-hidden="true"
+                                    sx={{
+                                        width: 7,
+                                        height: 7,
+                                        borderRadius: "50%",
+                                        bgcolor: caixaPill.dotColor,
+                                        flexShrink: 0,
+                                    }}
+                                />
+                                <span>{caixaPill.label}</span>
+                            </Box>
+                        </Tooltip>
+                    )}
+
                     <Box
                         sx={{
                             display: { xs: "none", md: "flex" },
                             alignItems: "center",
                             gap: 1,
-                            maxWidth: 280,
+                            maxWidth: 260,
                             minWidth: 0,
                         }}
                     >
@@ -217,6 +337,8 @@ function AppHeader({ aoAbrirMenuMobile }: AppHeaderProps) {
                                 component="img"
                                 src={logomarcaEmpresa}
                                 alt={nomeEmpresa}
+                                width={28}
+                                height={28}
                                 onError={() => setLogomarcaComErro(true)}
                                 sx={{
                                     height: 28,
@@ -228,7 +350,7 @@ function AppHeader({ aoAbrirMenuMobile }: AppHeaderProps) {
                                 }}
                             />
                         )}
-                        <Box sx={{ minWidth: 0, maxWidth: 220, textAlign: "right" }}>
+                        <Box sx={{ minWidth: 0, maxWidth: 210, textAlign: "right" }}>
                             <TextoTruncado texto={nomeEmpresa} secundario />
                             <TextoTruncado texto={nomeUsuario} />
                         </Box>
@@ -255,46 +377,60 @@ function AppHeader({ aoAbrirMenuMobile }: AppHeaderProps) {
                         sx={{ display: { xs: "none", sm: "block" }, height: 22, my: "auto" }}
                     />
 
-                    <Tooltip title="Aparência (tema)">
+                    {/* Troca de tema em 1 clique no desktop/tablet (Claro / Escuro / Auto) */}
+                    <ToggleButtonGroup
+                        exclusive
+                        size="small"
+                        value={choice}
+                        onChange={(_, value: ThemeChoice | null) => value && setChoice(value)}
+                        aria-label="Seleção de tema"
+                        sx={{
+                            display: { xs: "none", sm: "inline-flex" },
+                            bgcolor: tokens.bg.subtle,
+                            p: "2px",
+                            borderRadius: `${layoutTokens.radius.button}px`,
+                            border: "1px solid",
+                            borderColor: "divider",
+                            "& .MuiToggleButton-root": {
+                                border: 0,
+                                borderRadius: "4px !important",
+                                width: 28,
+                                height: 26,
+                                p: 0,
+                                color: "text.secondary",
+                                "&.Mui-selected": {
+                                    bgcolor: "background.paper",
+                                    color: "primary.main",
+                                },
+                            },
+                        }}
+                    >
+                        {opcoesTema.map(({ value, ariaLabel, tooltip, icone: Icone }) => (
+                            <ToggleButton key={value} value={value} aria-label={ariaLabel}>
+                                <Tooltip title={tooltip}>
+                                    <Box sx={{ display: "grid", placeItems: "center", width: "100%", height: "100%" }}>
+                                        <Icone sx={{ fontSize: 16 }} />
+                                    </Box>
+                                </Tooltip>
+                            </ToggleButton>
+                        ))}
+                    </ToggleButtonGroup>
+
+                    {/* Troca direta de tema em 1 clique no mobile */}
+                    <Tooltip title={theme.palette.mode === "dark" ? "Mudar para tema claro" : "Mudar para tema escuro"}>
                         <IconButton
-                            aria-label="Aparência (tema)"
-                            aria-haspopup="menu"
-                            aria-expanded={Boolean(menuTemaAnchor)}
-                            onClick={(event) => setMenuTemaAnchor(event.currentTarget)}
+                            aria-label={theme.palette.mode === "dark" ? "Tema claro" : "Tema escuro"}
+                            onClick={alternarTemaMobile}
                             size="small"
-                            sx={{ color: "text.secondary" }}
+                            sx={{ display: { xs: "inline-flex", sm: "none" }, color: "text.secondary" }}
                         >
-                            <IconeTemaAtual fontSize="small" />
+                            {theme.palette.mode === "dark" ? (
+                                <LightModeRoundedIcon fontSize="small" />
+                            ) : (
+                                <DarkModeRoundedIcon fontSize="small" />
+                            )}
                         </IconButton>
                     </Tooltip>
-
-                    <Menu
-                        anchorEl={menuTemaAnchor}
-                        open={Boolean(menuTemaAnchor)}
-                        onClose={() => setMenuTemaAnchor(null)}
-                        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-                        transformOrigin={{ vertical: "top", horizontal: "right" }}
-                    >
-                        {opcoesTema.map(({ value, label, icone: Icone }) => (
-                            <MenuItem
-                                key={value}
-                                selected={choice === value}
-                                onClick={() => {
-                                    setChoice(value);
-                                    setMenuTemaAnchor(null);
-                                }}
-                                sx={{ minWidth: 170, fontSize: "13.5px" }}
-                            >
-                                <ListItemIcon>
-                                    <Icone fontSize="small" />
-                                </ListItemIcon>
-                                <ListItemText primary={label} />
-                                {choice === value && (
-                                    <CheckRoundedIcon fontSize="small" sx={{ ml: 1, color: "primary.main" }} />
-                                )}
-                            </MenuItem>
-                        ))}
-                    </Menu>
 
                     <Tooltip title="Sair">
                         <IconButton

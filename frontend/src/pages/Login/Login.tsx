@@ -25,6 +25,7 @@ import {
     Typography,
     useTheme,
 } from "@mui/material";
+import { NovexaBrand } from "../../components/ui/NovexaBrand";
 import { realizarLogin } from "../../services/authService";
 import { disponibilidadeRecuperacao } from "../../services/recuperacaoSenhaService";
 import { useThemeMode } from "../../theme/ThemeModeContext";
@@ -40,63 +41,8 @@ const pilares = [
     "Gestão multiusuário com rastreabilidade da operação diária",
 ];
 
-function SimboloNovexa({ tamanho = 36 }: { tamanho?: number }) {
-    return (
-        <Box
-            role="img"
-            aria-label="Símbolo N Novexa"
-            sx={{
-                width: tamanho,
-                height: tamanho,
-                flex: `0 0 ${tamanho}px`,
-                borderRadius: "8px",
-                bgcolor: "primary.main",
-                display: "grid",
-                placeItems: "center",
-                color: "primary.contrastText",
-                fontWeight: 800,
-                fontSize: Math.round(tamanho * 0.56),
-                lineHeight: 1,
-                userSelect: "none",
-            }}
-        >
-            N
-        </Box>
-    );
-}
-
 function Marca({ clara = false }: { clara?: boolean }) {
-    return (
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
-            <SimboloNovexa tamanho={38} />
-            <Box>
-                <Typography
-                    component="span"
-                    sx={{
-                        display: "block",
-                        fontSize: "20px",
-                        fontWeight: 800,
-                        lineHeight: 1.1,
-                        color: clara ? "#F1F5F9" : "text.primary",
-                    }}
-                >
-                    NOVEXA
-                </Typography>
-                <Typography
-                    component="span"
-                    sx={{
-                        display: "block",
-                        mt: 0.25,
-                        fontSize: "11px",
-                        fontWeight: 600,
-                        color: clara ? "#7AD8C4" : "primary.main",
-                    }}
-                >
-                    ERP &amp; PDV
-                </Typography>
-            </Box>
-        </Stack>
-    );
+    return <NovexaBrand tone={clara ? "dark" : "light"} subtitle="ERP & PDV" symbolSize={38} />;
 }
 
 function Login() {

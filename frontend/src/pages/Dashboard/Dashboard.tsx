@@ -1,7 +1,6 @@
 import AddShoppingCartRoundedIcon from "@mui/icons-material/AddShoppingCartRounded";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
-import ConfirmationNumberOutlinedIcon from "@mui/icons-material/ConfirmationNumberOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
 import PeopleAltRoundedIcon from "@mui/icons-material/PeopleAltRounded";
@@ -17,6 +16,7 @@ import {
     Box,
     Button,
     ButtonBase,
+    Divider,
     Paper,
     Skeleton,
     Stack,
@@ -128,7 +128,7 @@ export default function Dashboard() {
             <PageHeader
                 titulo={`${saudacao}, ${nomeUsuario}`}
                 descricao={`Movimento de hoje · ${hoje}`}
-                acoesSecundarias={
+                acaoPrincipal={
                     <Button
                         size="small"
                         variant="outlined"
@@ -137,17 +137,6 @@ export default function Dashboard() {
                         startIcon={<RefreshRoundedIcon fontSize="small" />}
                     >
                         Atualizar
-                    </Button>
-                }
-                acaoPrincipal={
-                    <Button
-                        size="small"
-                        variant="contained"
-                        component={Link}
-                        to="/pdv"
-                        startIcon={<AddShoppingCartRoundedIcon fontSize="small" />}
-                    >
-                        Abrir PDV
                     </Button>
                 }
             />
@@ -170,70 +159,167 @@ export default function Dashboard() {
             ) : (
                 resumo && (
                     <>
-                        {/* Indicadores principais unificados com KpiCard */}
+                        {/* Hierarquia clara: Indicador principal de faturamento + 3 contadores operacionais */}
                         <Box
                             sx={{
                                 display: "grid",
                                 gap: 1.5,
+                                alignItems: "stretch",
                                 gridTemplateColumns: {
-                                    xs: "repeat(2, minmax(0, 1fr))",
-                                    sm: "repeat(3, minmax(0, 1fr))",
-                                    lg: "repeat(6, minmax(0, 1fr))",
+                                    xs: "minmax(0, 1fr)",
+                                    lg: "minmax(340px, 1.35fr) minmax(0, 1.65fr)",
                                 },
                             }}
                         >
-                            <KpiCard
-                                variante="compact"
-                                titulo="Faturamento hoje"
-                                valor={moedaVenda(resumo.faturamentoHoje)}
-                                detalhe="Vendas faturadas"
-                                icone={<PaymentsOutlinedIcon />}
-                                tone="success"
-                            />
-                            <KpiCard
-                                variante="compact"
-                                titulo="Vendas hoje"
-                                valor={resumo.quantidadeVendasHoje}
-                                detalhe="Vendas faturadas"
-                                icone={<PointOfSaleRoundedIcon />}
-                                tone="info"
-                            />
-                            <KpiCard
-                                variante="compact"
-                                titulo="Caixas abertos"
-                                valor={resumo.sessoesCaixaAbertas.length}
-                                detalhe={
-                                    resumo.sessoesCaixaAbertas.length === 1
-                                        ? "Sessão em andamento"
-                                        : "Sessões em andamento"
-                                }
-                                icone={<StorefrontRoundedIcon />}
-                                tone={resumo.sessoesCaixaAbertas.length > 0 ? "success" : "neutral"}
-                            />
-                            <KpiCard
-                                variante="compact"
-                                titulo="Ticket médio hoje"
-                                valor={moedaVenda(resumo.ticketMedioHoje)}
-                                detalhe="Média por venda"
-                                icone={<ConfirmationNumberOutlinedIcon />}
-                                tone="info"
-                            />
-                            <KpiCard
-                                variante="compact"
-                                titulo="Estoque baixo"
-                                valor={resumo.quantidadeProdutosEstoqueBaixo}
-                                detalhe="Produtos no mínimo ou abaixo"
-                                icone={<WarehouseRoundedIcon />}
-                                tone={resumo.quantidadeProdutosEstoqueBaixo > 0 ? "warning" : "neutral"}
-                            />
-                            <KpiCard
-                                variante="compact"
-                                titulo="Clientes ativos"
-                                valor={resumo.quantidadeClientesAtivos}
-                                detalhe="Cadastros disponíveis"
-                                icone={<PeopleAltRoundedIcon />}
-                                tone="primary"
-                            />
+                            <Paper
+                                variant="outlined"
+                                sx={{
+                                    p: { xs: 1.75, md: 2 },
+                                    minWidth: 0,
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    justifyContent: "space-between",
+                                    gap: 1.5,
+                                    bgcolor: theme.palette.mode === "dark" ? "#112826" : tokens.primary.light,
+                                    borderColor: theme.palette.mode === "dark" ? "#1F4B45" : "#C4E3DA",
+                                    boxShadow: "none",
+                                }}
+                            >
+                                <Stack direction="row" sx={{ alignItems: "flex-start", justifyContent: "space-between", gap: 1.5 }}>
+                                    <Box sx={{ minWidth: 0 }}>
+                                        <Typography
+                                            variant="body2"
+                                            sx={{
+                                                fontSize: "13px",
+                                                fontWeight: 600,
+                                                color: theme.palette.mode === "dark" ? tokens.primary.main : tokens.primary.dark,
+                                            }}
+                                        >
+                                            Faturamento hoje
+                                        </Typography>
+                                        <Typography
+                                            sx={{
+                                                mt: 0.5,
+                                                fontSize: { xs: "26px", sm: "30px" },
+                                                fontWeight: 700,
+                                                lineHeight: 1.15,
+                                                color: "text.primary",
+                                                fontVariantNumeric: "tabular-nums",
+                                            }}
+                                        >
+                                            {moedaVenda(resumo.faturamentoHoje)}
+                                        </Typography>
+                                    </Box>
+                                    <Box
+                                        aria-hidden="true"
+                                        sx={{
+                                            display: "grid",
+                                            placeItems: "center",
+                                            width: 36,
+                                            height: 36,
+                                            flexShrink: 0,
+                                            borderRadius: "8px",
+                                            bgcolor: theme.palette.mode === "dark" ? "rgba(77, 208, 181, .16)" : "#FFFFFF",
+                                            color: theme.palette.mode === "dark" ? tokens.primary.main : tokens.primary.dark,
+                                            border: "1px solid",
+                                            borderColor: theme.palette.mode === "dark" ? "rgba(77, 208, 181, .28)" : "#C4E3DA",
+                                            "& > svg": { fontSize: 20 },
+                                        }}
+                                    >
+                                        <PaymentsOutlinedIcon />
+                                    </Box>
+                                </Stack>
+
+                                <Divider sx={{ borderColor: theme.palette.mode === "dark" ? "rgba(77, 208, 181, .18)" : "#C4E3DA" }} />
+
+                                <Stack
+                                    direction="row"
+                                    divider={
+                                        <Divider
+                                            orientation="vertical"
+                                            flexItem
+                                            sx={{ borderColor: theme.palette.mode === "dark" ? "rgba(77, 208, 181, .18)" : "#C4E3DA" }}
+                                        />
+                                    }
+                                    spacing={2}
+                                    sx={{ alignItems: "center" }}
+                                >
+                                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                                        <Typography variant="caption" color="text.secondary" sx={{ display: "block", fontWeight: 600 }}>
+                                            Vendas hoje
+                                        </Typography>
+                                        <Typography
+                                            sx={{
+                                                fontSize: "17px",
+                                                fontWeight: 700,
+                                                color: "text.primary",
+                                                fontVariantNumeric: "tabular-nums",
+                                                lineHeight: 1.3,
+                                            }}
+                                        >
+                                            {resumo.quantidadeVendasHoje}
+                                        </Typography>
+                                    </Box>
+                                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                                        <Typography variant="caption" color="text.secondary" sx={{ display: "block", fontWeight: 600 }}>
+                                            Ticket médio hoje
+                                        </Typography>
+                                        <Typography
+                                            sx={{
+                                                fontSize: "17px",
+                                                fontWeight: 700,
+                                                color: "text.primary",
+                                                fontVariantNumeric: "tabular-nums",
+                                                lineHeight: 1.3,
+                                            }}
+                                        >
+                                            {moedaVenda(resumo.ticketMedioHoje)}
+                                        </Typography>
+                                    </Box>
+                                </Stack>
+                            </Paper>
+
+                            <Box
+                                sx={{
+                                    display: "grid",
+                                    gap: 1.5,
+                                    gridTemplateColumns: {
+                                        xs: "repeat(2, minmax(0, 1fr))",
+                                        sm: "repeat(3, minmax(0, 1fr))",
+                                    },
+                                }}
+                            >
+                                <KpiCard
+                                    variante="compact"
+                                    titulo="Caixas abertos"
+                                    valor={resumo.sessoesCaixaAbertas.length}
+                                    detalhe={
+                                        resumo.sessoesCaixaAbertas.length === 1
+                                            ? "Sessão em andamento"
+                                            : "Sessões em andamento"
+                                    }
+                                    icone={<StorefrontRoundedIcon />}
+                                    tone={resumo.sessoesCaixaAbertas.length > 0 ? "success" : "neutral"}
+                                />
+                                <KpiCard
+                                    variante="compact"
+                                    titulo="Estoque baixo"
+                                    valor={resumo.quantidadeProdutosEstoqueBaixo}
+                                    detalhe="No mínimo ou abaixo"
+                                    icone={<WarehouseRoundedIcon />}
+                                    tone={resumo.quantidadeProdutosEstoqueBaixo > 0 ? "warning" : "neutral"}
+                                />
+                                <Box sx={{ gridColumn: { xs: "span 2", sm: "auto" }, minWidth: 0 }}>
+                                    <KpiCard
+                                        variante="compact"
+                                        titulo="Clientes ativos"
+                                        valor={resumo.quantidadeClientesAtivos}
+                                        detalhe="Cadastros disponíveis"
+                                        icone={<PeopleAltRoundedIcon />}
+                                        tone="primary"
+                                    />
+                                </Box>
+                            </Box>
                         </Box>
 
                         {/* Bloco operacional: Caixa + Ações rápidas */}
@@ -244,7 +330,8 @@ export default function Dashboard() {
                                 alignItems: "stretch",
                                 gridTemplateColumns: {
                                     xs: "minmax(0, 1fr)",
-                                    md: "minmax(0, 1.85fr) minmax(280px, 1fr)",
+                                    md: "minmax(0, 1.3fr) minmax(350px, 1fr)",
+                                    lg: "minmax(0, 1.75fr) minmax(330px, 1fr)",
                                 },
                             }}
                         >
@@ -395,7 +482,7 @@ export default function Dashboard() {
                                     <QuickAction
                                         to="/pdv"
                                         titulo="Nova venda"
-                                        descricao="Abrir PDV"
+                                        descricao="Iniciar venda no balcão"
                                         icone={<AddShoppingCartRoundedIcon />}
                                         tone="success"
                                     />
@@ -432,7 +519,8 @@ export default function Dashboard() {
                                 alignItems: "stretch",
                                 gridTemplateColumns: {
                                     xs: "minmax(0, 1fr)",
-                                    md: "minmax(0, 1.85fr) minmax(280px, 1fr)",
+                                    md: "minmax(0, 1.3fr) minmax(350px, 1fr)",
+                                    lg: "minmax(0, 1.75fr) minmax(330px, 1fr)",
                                 },
                             }}
                         >
@@ -726,10 +814,11 @@ function QuickAction({
                 sx={{
                     display: "flex",
                     width: "100%",
+                    minWidth: 0,
                     minHeight: 64,
                     alignItems: "center",
-                    gap: 1,
-                    p: 1.125,
+                    gap: 0.875,
+                    p: 1,
                     boxShadow: "none",
                     transition: "background-color 140ms ease, border-color 140ms ease",
                     "@media (prefers-reduced-motion: reduce)": { transition: "none" },
@@ -738,7 +827,7 @@ function QuickAction({
             >
                 <ToneBadge tone={tone}>{icone}</ToneBadge>
                 <Box sx={{ minWidth: 0, flex: 1 }}>
-                    <Typography sx={{ fontSize: "12.5px", lineHeight: 1.25, fontWeight: 600, color: "text.primary" }}>
+                    <Typography sx={{ fontSize: { xs: "12px", lg: "12.5px" }, lineHeight: 1.25, fontWeight: 600, color: "text.primary" }}>
                         {titulo}
                     </Typography>
                     <Typography
@@ -763,15 +852,23 @@ function DashboardSkeleton() {
                     display: "grid",
                     gap: 1.5,
                     gridTemplateColumns: {
-                        xs: "repeat(2, minmax(0, 1fr))",
-                        sm: "repeat(3, minmax(0, 1fr))",
-                        lg: "repeat(6, minmax(0, 1fr))",
+                        xs: "minmax(0, 1fr)",
+                        lg: "minmax(340px, 1.35fr) minmax(0, 1.65fr)",
                     },
                 }}
             >
-                {Array.from({ length: 6 }, (_, index) => (
-                    <Skeleton key={index} variant="rounded" height={112} />
-                ))}
+                <Skeleton variant="rounded" height={124} />
+                <Box
+                    sx={{
+                        display: "grid",
+                        gap: 1.5,
+                        gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, minmax(0, 1fr))" },
+                    }}
+                >
+                    {Array.from({ length: 3 }, (_, index) => (
+                        <Skeleton key={index} variant="rounded" height={124} />
+                    ))}
+                </Box>
             </Box>
             <Box
                 sx={{
