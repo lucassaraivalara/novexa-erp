@@ -97,18 +97,18 @@
 
 | Cenário | Antes (Etapa 03.2) | Depois (Piloto V0 — Etapa 05.1) |
 |---|---|---|
-| Login Claro (`1440×900`) | `../etapa-03.2-auditoria-argon/screenshots/01-login-light-1440.png` | [login-light-1440.png](./screenshots/login-light-1440.png) |
-| Login Escuro (`1440×900`) | `../etapa-03.2-auditoria-argon/screenshots/02-login-dark-1440.png` | [login-dark-1440.png](./screenshots/login-dark-1440.png) |
-| Login Mobile (`390×844` Claro / Escuro) | `../etapa-03.2-auditoria-argon/screenshots/03-login-mobile-390.png` | [login-light-390.png](./screenshots/login-light-390.png) · [login-dark-390.png](./screenshots/login-dark-390.png) |
+| Login Claro (`1440×900`) | [01b-login-light-1440.png](../etapa-03.2-auditoria-argon/screenshots/01b-login-light-1440.png) | [login-light-1440.png](./screenshots/login-light-1440.png) |
+| Login Escuro (`1440×900`) | [01-login-desktop-1440.png](../etapa-03.2-auditoria-argon/screenshots/01-login-desktop-1440.png) | [login-dark-1440.png](./screenshots/login-dark-1440.png) |
+| Login Mobile (`390×844` Claro / Escuro) | [03-login-mobile-390-fullpage.png](../etapa-03.2-auditoria-argon/screenshots/03-login-mobile-390-fullpage.png) | [login-light-390.png](./screenshots/login-light-390.png) · [login-dark-390.png](./screenshots/login-dark-390.png) |
 | Login `1366×768` e `1024×768` | — | [login-light-1366.png](./screenshots/login-light-1366.png) · [login-light-1024.png](./screenshots/login-light-1024.png) |
-| Dashboard ADMIN Claro (`1440×900`) | `../etapa-03.2-auditoria-argon/screenshots/04-dashboard-admin-1440.png` | [dashboard-admin-light-1440.png](./screenshots/dashboard-admin-light-1440.png) |
-| Dashboard ADMIN Escuro (`1440×900`) | `../etapa-03.2-auditoria-argon/screenshots/05-dashboard-admin-dark-1440.png` | [dashboard-admin-dark-1440.png](./screenshots/dashboard-admin-dark-1440.png) |
-| Dashboard ADMIN `1366×768` (Claro / Escuro) | `../etapa-03.2-auditoria-argon/screenshots/06-dashboard-admin-1366.png` | [dashboard-admin-light-1366.png](./screenshots/dashboard-admin-light-1366.png) · [dashboard-admin-dark-1366.png](./screenshots/dashboard-admin-dark-1366.png) |
-| Dashboard ADMIN `1024×768` | `../etapa-03.2-auditoria-argon/screenshots/07-dashboard-admin-1024.png` | [dashboard-admin-light-1024.png](./screenshots/dashboard-admin-light-1024.png) |
-| Dashboard ADMIN Mobile (`390×844` + Drawer) | `../etapa-03.2-auditoria-argon/screenshots/08-dashboard-admin-390.png` | [dashboard-admin-light-390.png](./screenshots/dashboard-admin-light-390.png) · [dashboard-admin-dark-390.png](./screenshots/dashboard-admin-dark-390.png) · [dashboard-admin-light-390-drawer.png](./screenshots/dashboard-admin-light-390-drawer.png) |
-| Sidebar Recolhida (`64px`) | — | [dashboard-admin-light-1440-recolhida.png](./screenshots/dashboard-admin-light-1440-recolhida.png) |
-| Dashboard OPERADOR (`1440×900` — `"Seu caixa aberto"`) | `../etapa-03.2-auditoria-argon/screenshots/59-operador-dashboard-1440.png` | [dashboard-operador-light-1440.png](./screenshots/dashboard-operador-light-1440.png) |
-| Módulos impactados (`1366×768`) | — | [Produtos Claro](./screenshots/modulo-produtos-light-1366.png) · [Produtos Escuro](./screenshots/modulo-produtos-dark-1366.png) · [Contas a Receber](./screenshots/modulo-contas-receber-light-1366.png) · [Caixas](./screenshots/modulo-caixas-light-1366.png) · [Configurações](./screenshots/modulo-configuracoes-light-1366.png) |
+| Dashboard ADMIN Claro (`1440×900`) | [05-dashboard-admin-light-1440.png](../etapa-03.2-auditoria-argon/screenshots/05-dashboard-admin-light-1440.png) | [dashboard-admin-light-1440.png](./screenshots/dashboard-admin-light-1440.png) |
+| Dashboard ADMIN Escuro (`1440×900`) | [42-dashboard-dark-1440.png](../etapa-03.2-auditoria-argon/screenshots/42-dashboard-dark-1440.png) | [dashboard-admin-dark-1440.png](./screenshots/dashboard-admin-dark-1440.png) |
+| Dashboard ADMIN `1366×768` (Claro / Escuro) | [45-notebook-1366x768-dashboard.png](../etapa-03.2-auditoria-argon/screenshots/45-notebook-1366x768-dashboard.png) | [dashboard-admin-light-1366.png](./screenshots/dashboard-admin-light-1366.png) · [dashboard-admin-dark-1366.png](./screenshots/dashboard-admin-dark-1366.png) |
+| Dashboard ADMIN `1024×768` | [49-tablet-1024x768-dashboard.png](../etapa-03.2-auditoria-argon/screenshots/49-tablet-1024x768-dashboard.png) | [dashboard-admin-light-1024.png](./screenshots/dashboard-admin-light-1024.png) |
+| Dashboard ADMIN Mobile (`390×844` + Drawer) | [52-mobile-390x844-dashboard.png](../etapa-03.2-auditoria-argon/screenshots/52-mobile-390x844-dashboard.png) · [52b-mobile-390x844-menu-aberto.png](../etapa-03.2-auditoria-argon/screenshots/52b-mobile-390x844-menu-aberto.png) | [dashboard-admin-light-390.png](./screenshots/dashboard-admin-light-390.png) · [dashboard-admin-dark-390.png](./screenshots/dashboard-admin-dark-390.png) · [dashboard-admin-light-390-drawer.png](./screenshots/dashboard-admin-light-390-drawer.png) |
+| Sidebar Recolhida (`64px`) | [27b-contas-receber-1440-menu-recolhido.png](../etapa-03.2-auditoria-argon/screenshots/27b-contas-receber-1440-menu-recolhido.png) | [dashboard-admin-light-1440-recolhida.png](./screenshots/dashboard-admin-light-1440-recolhida.png) |
+| Dashboard OPERADOR (`1440×900` — `"Seu caixa aberto"`) | [57-operador-dashboard-1440.png](../etapa-03.2-auditoria-argon/screenshots/57-operador-dashboard-1440.png) | [dashboard-operador-light-1440.png](./screenshots/dashboard-operador-light-1440.png) |
+| Módulos impactados (`1366×768`) | [43b-produtos-dark-1440.png](../etapa-03.2-auditoria-argon/screenshots/43b-produtos-dark-1440.png) | [Produtos Claro](./screenshots/modulo-produtos-light-1366.png) · [Produtos Escuro](./screenshots/modulo-produtos-dark-1366.png) · [Contas a Receber](./screenshots/modulo-contas-receber-light-1366.png) · [Caixas](./screenshots/modulo-caixas-light-1366.png) · [Configurações](./screenshots/modulo-configuracoes-light-1366.png) |
 
 ---
 
