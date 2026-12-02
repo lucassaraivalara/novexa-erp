@@ -42,11 +42,54 @@ Os agentes nao devem editar simultaneamente os mesmos arquivos sem registrar a r
 
 Todos os bancos foram criados localmente no PostgreSQL 18 e iniciados com Flyway ate V82. O Hibernate permanece em `validate`.
 
-Usuario sintetico:
+Usuarios sinteticos:
 
-- CPF e senha ficam fora do Git em `C:\Users\lucas\.copilot\session-state\196d3d34-215a-447a-9035-3acbe1440835\files\novexa-ux-test.env`.
-- Cada banco possui a mesma empresa sintetica e usuario sintetico, sem dados reais.
-- O login central foi validado contra `POST /auth/login`.
+- CPF, senha e perfis ficam fora do Git em `C:\Users\lucas\.copilot\session-state\196d3d34-215a-447a-9035-3acbe1440835\files\novexa-ux-test.env`.
+- Cada banco possui uma empresa sintetica e um usuario `ADMIN` e um usuario `OPERADOR`, sem dados reais.
+- Os logins dos quatro bancos foram provisionados sem credenciais no Git.
+- O login do Codex e do Argon foi validado para ambos os perfis contra `POST /auth/login`.
+
+## Como abrir os agentes
+
+### Codex
+
+Abra exatamente a worktree:
+
+```powershell
+code "C:\Users\lucas\IdeaProjects\novexa-erp-ux-evolution\codex"
+```
+
+No terminal integrado:
+
+```powershell
+cd "C:\Users\lucas\IdeaProjects\novexa-erp-ux-evolution\codex"
+codex
+```
+
+### Argon / Antigravity
+
+Na interface do Antigravity, use Abrir Pasta/Folder e selecione:
+`C:\Users\lucas\IdeaProjects\novexa-erp-ux-evolution\argon`.
+Confirme que o terminal integrado esta nessa pasta antes de executar comandos.
+
+### Copilot
+
+Abra exatamente a worktree:
+
+```powershell
+code "C:\Users\lucas\IdeaProjects\novexa-erp-ux-evolution\copilot"
+```
+
+## Como iniciar ou encerrar os ambientes
+
+```powershell
+Set-Location "C:\Users\lucas\IdeaProjects\novexa-erp-ux-evolution\integration"
+.\scripts\ux-evolution-env.ps1 -Action start -Agent codex
+.\scripts\ux-evolution-env.ps1 -Action status -Agent codex
+.\scripts\ux-evolution-env.ps1 -Action stop -Agent codex
+```
+
+Troque `codex` por `argon`, `copilot` ou `integration`.
 
 ## Inicializacao
 
