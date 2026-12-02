@@ -208,7 +208,7 @@ for (const alvo of ["Resumo", "Listagem"]) test(`erro de ${alvo} permanece no pr
         const falho = alvo === "Resumo" ? resumoBloco : listaBloco, normal = alvo === "Resumo" ? listaBloco : resumoBloco;
         await falho.getByRole("alert").waitFor(); assert.equal(await page.getByRole("alert").count(), 1);
         assert.equal(await normal.getByRole("alert").count(), 0);
-        if (alvo === "Resumo") await normal.getByRole("cell", { name: estado.conta.descricao, exact: true }).waitFor();
+        if (alvo === "Resumo") await normal.getByRole("cell", { name: new RegExp(estado.conta.descricao) }).waitFor();
         else await normal.getByText("Total em aberto", { exact: true }).waitFor();
         const outroPath = `${base}/${alvo === "Resumo" ? "pagina" : "resumo"}`, antes = chamadas(estado, outroPath).length;
         estado[`falha${alvo}`] = false;

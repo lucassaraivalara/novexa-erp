@@ -63,7 +63,7 @@ for(const theme of ['light','dark'])for(const mobile of [false,true])test(`modal
     assert.ok(await modal.evaluate(el=>el.scrollWidth<=el.clientWidth));
     await page.screenshot({path:`node_modules/encargos-${theme}-${mobile?'mobile':'desktop'}.png`,fullPage:true,animations:'disabled'});
     await modal.getByRole('button',{name:'Confirmar pagamento'}).click();await expect(modal).toHaveCount(0);
-    assert.equal(chamadas.length,1);assert.deepEqual(chamadas[0],{chaveRequisicao:chamadas[0].chaveRequisicao,dataPagamento:chamadas[0].dataPagamento,valorPago:'660.88',juros:'15.88',multa:'0.00',desconto:'0.00',origens:[{contaFinanceiraId:10,valor:'660.88'}]});
+    assert.equal(chamadas.length,1);assert.deepEqual(chamadas[0],{principalQuitado:'645.00',chaveRequisicao:chamadas[0].chaveRequisicao,dataPagamento:chamadas[0].dataPagamento,valorPago:'660.88',juros:'15.88',multa:'0.00',desconto:'0.00',origens:[{contaFinanceiraId:10,valor:'660.88'}]});
     await page.getByRole('button',{name:'Consultar conta',exact:true}).click();
     await expect(page.getByText(/Juros:.*15,88/)).toBeVisible();await expect(page.getByText(/Total pago:.*660,88/)).toBeVisible();assert.deepEqual(erros,[]);
 });

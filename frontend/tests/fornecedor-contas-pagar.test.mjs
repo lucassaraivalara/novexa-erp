@@ -98,6 +98,7 @@ test("Contas a Pagar filtra fornecedor no backend por autocomplete remoto, sem c
     });
     try {
         await page.goto(url);
+        await page.getByRole("button", { name: /Mais filtros/ }).click();
         await page.getByRole("combobox", { name: "Fornecedor" }).click();
         await page.getByRole("option", { name: "Aço Sul" }).click();
         await esperar(() => consultas.some((p) => p.get("fornecedor") === "1"));

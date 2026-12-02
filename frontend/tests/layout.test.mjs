@@ -69,7 +69,7 @@ test("Sidebar organiza seis dominios compartilhados pela faixa compacta", () => 
     assert.equal(await nav.getByRole("link",{name:"Vender (ícone)",exact:true}).getAttribute("href"),"/pdv");
     assert.equal(await nav.getByRole("region").count(),0);
     await nav.getByRole("button",{name:"Cadastros",exact:true}).click();
-    assert.deepEqual(await nav.getByRole("region").getByRole("link").allTextContents(),["Produtos","Clientes","Fornecedores"]);
+    assert.deepEqual(await nav.getByRole("region").getByRole("link").allTextContents(),["Produtos","Minha Loja Virtual","Clientes","Fornecedores"]);
     const active = nav.getByRole("link",{name:"Clientes",exact:true});
     assert.equal(await active.getAttribute("aria-current"),"page");
     assert.equal(await nav.getByRole("button",{name:/Novo Cliente/}).count(),0);
@@ -232,15 +232,17 @@ test("Produtos e Estoque preservam abas contextuais reais", () => withLayout(asy
 }));
 
 test("Cabecalhos de pagina e atalhos usam a nomenclatura da navegacao", async () => {
-    for (const [file,title] of [["Financeiro/Recebiveis","Recebimentos de cartão"],["Financeiro/ContasFinanceiras","Contas e saldos"],["Financeiro/FormasPagamento","Formas de pagamento"],["Vendas/CentralVendas","Central de Vendas"]]) {
+    for (const [file,title] of [["Financeiro/Recebiveis","Recebimentos de cartão"],["Financeiro/ContasFinanceiras","Contas Financeiras"],["Financeiro/FormasPagamento","Formas de pagamento"],["Vendas/CentralVendas","Central de Vendas"]]) {
         const source = await readFile(new URL(`../src/pages/${file}.tsx`,import.meta.url),"utf8");
-        assert.ok(source.includes(`titulo="${title}"`));
+        const tituloDireto = source.includes(`titulo="${title}"`);
+        const tituloCondicional = file === "Vendas/CentralVendas" && source.includes(`titulo={analise ? "Análise de vendas" : "${title}"}`);
+        assert.ok(tituloDireto || tituloCondicional);
     }
     for (const file of ["Dashboard/Dashboard","Vendas/CentralVendas"]) {
         const source = await readFile(new URL(`../src/pages/${file}.tsx`,import.meta.url),"utf8");
         assert.match(source,/to="\/pdv"/);
-        assert.match(source,/>Vender<\/Button>/);
         assert.match(source,/startIcon={<AddShoppingCartRoundedIcon/);
+        assert.match(source,file === "Dashboard/Dashboard" ? />Vender<\/Button>/ : />Nova venda<\/Button>/);
     }
 });
 

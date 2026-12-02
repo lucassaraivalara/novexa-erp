@@ -84,6 +84,7 @@ async function abrir(operacional = false, opcoes = {}) {
                     totalPages: estado.paginasRecebiveis?.length ?? 1 };
             }
         }
+        else if (u.pathname === "/devolucoes") data = { items: [], page: Number(params.page), size: Number(params.size), totalItems: 0, totalPages: 0 };
         else if (u.pathname === "/clientes/buscar") {
             if (params.termo === "antiga") await new Promise(r => setTimeout(r, 1000));
             data = params.termo === "historico" ? [cliente(9, "Cliente historico", false)]
@@ -208,7 +209,7 @@ for (const cenario of [
             for (const forma of cenario.formas) assert.ok(await resumo.getByText(forma, { exact: true }).isVisible());
             if (!cenario.pagamentos.length) assert.equal(await dialog.getByRole("heading", { name: "Pagamentos", exact: true }).count(), 0);
             if (cenario.contas) assert.equal(await dialog.getByRole("link", { name: "Ver em Contas a Receber" }).count(), cenario.contas.length);
-            assert.deepEqual(estado.requests.map(r => r.path), ["/vendas", "/vendas/30", "/vendas/30/pagamentos"]);
+            assert.deepEqual(estado.requests.map(r => r.path), ["/vendas", "/vendas/30", "/vendas/30/pagamentos", "/devolucoes"]);
         } finally { await page.close(); }
     });
 }
