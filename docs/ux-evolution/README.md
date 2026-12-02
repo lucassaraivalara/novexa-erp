@@ -1,5 +1,7 @@
 # Evolucao UX/UI do Novexa ERP
 
+> **Estado vigente:** esta linha do tempo preserva o corte histórico da Etapa 03.0.2. A atualização corrente de etapas, aprovações, tarefas e integração está registrada em **Atualização COORD-02** abaixo.
+
 ## Base e alcance
 
 - Base oficial: `ce74133dacef2cc3b2614a586c2dd82d0264d891`
@@ -288,3 +290,39 @@ ambiente; nao forneca endpoints externos.
 A interface do Argon foi homologada com Playwright e dados sintéticos, incluindo login ADMIN/OPERADOR, dashboard, produtos, estoque, financeiro, PDV e leitura local das seis imagens WebP. Foi registrada a venda sintética #4, de R$ 3,40, paga pela forma configurada de cartão; a seleção de dinheiro não foi comprovada. Os serviços Argon foram encerrados. As branches Codex, Argon e Copilot foram sincronizadas localmente por fast-forward até b0c2d01a.
 
 Veja o relatório detalhado em [etapa-03.0.2-transicao-homologacao.md](./etapa-03.0.2-transicao-homologacao.md). Argon está liberado para iniciar sua primeira auditoria UX/UI após aprovação. Nenhuma auditoria ou melhoria visual foi iniciada nesta etapa.
+
+## Atualização COORD-02 — 02/12/2026
+
+### Estado das entregas
+
+| Etapa | Entrega / responsável | Implementação | Aprovação | Integração |
+|---|---|---|---|---|
+| 03.2 e 04.1 | Auditoria UX/UI e direção visual — Argon | Concluídas no commit 1dc92a6d | Direção visual aprovada; conforme relatórios do Argon | Pendente |
+| 03.3 | Auditoria técnica — Codex 01 | Concluída no commit d3168442 | Diagnóstico concluído | Pendente |
+| 04.2 | Saneamento e infraestrutura de testes — Codex 01 | Concluída nos commits fdc46a39, 37b00d18 e 8517b5ff | Aprovada com ressalvas, conforme COORD-02 | Pendente |
+| 04.3 | Correção monetária TEC-013 — Codex 01 | Concluída no commit 6a8e5f61 | Aprovada, conforme COORD-02; verificações direcionadas documentadas | Pendente |
+| 05.1 e 05.1.1 | Piloto V0 e revisão crítica — Argon | Concluídas nos commits 22cec569, 1eebf456 e 12b69652 | Relatórios concluídos | Pendente |
+| 05.1.2 | Refinamento e recuperação da identidade Novexa — Argon | Código em 9320ec1b; relatório/evidências em 24745f2a | Aprovação visual do proprietário; build, lint e verificações direcionadas relatadas como aprovadas | Pendente |
+| 05.1.3 | Hierarquia visual dos submenus da Sidebar — Argon | Solicitada; alterações locais sem commit em Sidebar, navegação e tokens | Aguardando conclusão e aprovação | Pendente |
+| Primeira baseline conjunta | Coordenação | Ainda não realizada | Exige autorização explícita | Não integrada |
+
+As aprovações acima não significam integração. As branches dos agentes permanecem derivadas de b0c2d01a; a branch central estava em 1f1b3c93 no início da COORD-02. A aprovação visual 05.1.2 e os gates técnicos reportados pelo agente são estados distintos da homologação combinada.
+
+### Roadmap atualizado
+
+1. **Concluídas nos branches dos agentes:** 03.2, 03.3, 04.1, 04.2, 04.3, 05.1, 05.1.1 e 05.1.2.
+2. **Em andamento no Argon:** 05.1.3, exclusivamente hierarquia visual dos submenus da Sidebar. Não iniciar outra frente visual em paralelo.
+3. **Aguardando integração:** lotes Codex 01 e Argon, seguidos pela documentação compartilhada e homologação combinada.
+4. **Próxima baseline:** somente após 05.1.3 concluída e aprovada, integração autorizada, resolução dos testes incompatíveis, execução integral da suíte e revisão do conjunto.
+5. **Depois da baseline:** sincronização fast-forward individual das worktrees, após revisão de estado limpo e plano aprovado de backup. Release e publicação continuam fora deste roadmap sem autorização específica.
+
+### Critérios para aprovar a próxima baseline
+
+- Integração feita apenas em integration/ux-evolution e autorizada pelo proprietário.
+- Commits Codex e Argon finais revisados, com a correção TEC-013 preservada.
+- Etapa 05.1.3 concluída e aprovada; documentação e decisões atualizadas.
+- Reconciliar manualmente README.md e achados.md, tocados tanto pela integração quanto pelo Codex, preservando o histórico e atualizando os estados sem descartar evidências.
+- Testes legados reconciliados sem remover cobertura ou enfraquecer o isolamento do runner.
+- Execução integral dos testes após a composição, mais build, lint e homologação funcional/visual conjunta.
+- Pendências de segurança, NPM e versão frontend de produção explicitadas com estado, responsável e decisão; nenhuma delas será tratada como resolvida por esta atualização documental.
+- Novo SHA registrado como baseline compartilhada somente após todos os gates e aprovações acima.

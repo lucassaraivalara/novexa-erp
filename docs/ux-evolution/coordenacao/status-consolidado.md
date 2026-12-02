@@ -1,0 +1,279 @@
+# Novexa ERP — Status consolidado da coordenação técnica
+
+> Este documento preserva integralmente o levantamento inicial COORD-01. Para o estado vigente após COORD-02, consulte o adendo mais recente ao final; ele substitui snapshots anteriores sem apagar seu histórico.
+
+**Sessão:** Codex 02 - Coordenador Técnico
+**Data da inspeção:** 02/12/2026
+**Worktree:** integration — branch integration/ux-evolution
+**Escopo COORD-01:** recuperação somente de leitura do estado Git, documentação, branches UX e ambientes locais. Nenhum merge, rebase, cherry-pick, fetch, push, deploy, teste de suíte ou acesso a banco produtivo foi realizado. A única criação autorizada naquele levantamento foi este relatório.
+
+## 1. Resumo executivo
+
+- A integração está limpa em 1f1b3c93013135d1f37d2d302136187b05d894b7 (1f1b3c93), commit documental da Etapa 03.0.2.
+- Codex, Argon e Copilot partiram do mesmo ancestral b0c2d01a6544fbae2f07dd99b922b2f26c7622e5 (b0c2d01a). O Codex tem cinco commits exclusivos; o Argon tem três commits exclusivos e alterações locais da Etapa 05.1.2 sem commit; o Copilot segue limpo em b0c2d01a.
+- O remoto foi consultado por ls-remote, sem fetch. origin/main está em ce74133dacef2cc3b2614a586c2dd82d0264d891 (ce74133d), igual à main local. Nenhuma branch UX (integration/ux-evolution, feat/ux-development, audit/ux-review, chore/ux-quality) existe no remoto.
+- A produção documentada está com backend 4e21908b e PostgreSQL 17.6/Flyway V82. O frontend funcional está documentado no commit 06582d0d; a implantação frontend posterior à sincronização da main não foi confirmada. main não foi usada como sinônimo de produção.
+- Só o ambiente Argon está ativo: frontend 5175 HTTP 200 e backend 8082/actuator/health HTTP 200. Os outros seis ports de agente estão sem resposta. PostgreSQL local aceita conexões. Nenhum serviço foi encerrado.
+- A primeira integração deve aguardar a conclusão, aprovação e commit da Etapa 05.1.2. Recomenda-se integrar primeiro o lote técnico do Codex e depois o pacote final do Argon, um lote por vez, validando a composição entre eles.
+
+## 2. Repositórios e worktrees
+
+O Git compartilhado lista **36 worktrees**, incluindo as quatro da evolução UX, o checkout original e worktrees de release/auditoria. Há uma entrada temporária destacada marcada como prunable porque seu gitdir aponta para local inexistente. Ela não foi removida. As demais worktrees fora da frente UX não tiveram seu estado local auditado.
+
+| Ambiente | Caminho | Branch / HEAD | Estado local observado |
+|---|---|---|---|
+| Integração | ...\novexa-erp-ux-evolution\integration | integration/ux-evolution — 1f1b3c93 | Limpa; sem staged, unstaged ou untracked |
+| Codex 01 | ...\novexa-erp-ux-evolution\codex | feat/ux-development — 6a8e5f61 | Sem mudanças rastreadas; diretórios de evidências não rastreados em seis áreas de docs/audits/assets/ |
+| Argon | ...\novexa-erp-ux-evolution\argon | audit/ux-review — 1eebf456 | Seis arquivos rastreados modificados e dois caminhos não rastreados; nada staged |
+| Copilot | ...\novexa-erp-ux-evolution\copilot | chore/ux-quality — b0c2d01a | Limpa; agente suspenso |
+| Checkout original preservado | C:\Users\lucas\IdeaProjects\novexa-erp | preserve/main-local-20261130 — 6d299eb6 | Muito alterado: 470 entradas de status, incluindo staged, unstaged e untracked; está 1 commit à frente e 78 atrás de origin/main. Não usar nem limpar |
+| Main/release V82 | ...\novexa-erp\.worktrees\regularize-main-0.2.0-v81 | main — ce74133d | HEAD confirmado; não foi alterado |
+| Auditoria PostgreSQL | C:\Users\lucas\IdeaProjects\novexa-erp-postgres-audit | feat/postgres-audit — 97f65b32 | Worktree registrada; não foi alterada |
+
+As quatro branches UX não têm upstream configurado. O Codex mantém screenshots locais não rastreados sob docs/audits/assets/loja-virtual-redesign/, sprint20g4/, sprint22/, sprint23b/, sprint23c/ e sprint23d/. O Argon tem alterações locais em AppHeader.tsx, Sidebar.tsx, Dashboard.tsx, Login.tsx, theme/tokens.ts e no README do Piloto V0; os caminhos não rastreados são frontend/src/components/ui/NovexaBrand.tsx e docs/ux-evolution/etapa-05.1.1-revisao-critica/README.md. Esses itens foram preservados e não serão incluídos automaticamente numa integração.
+
+## 3. Ancestralidade e divergência
+
+| Comparação com integration/ux-evolution | Merge-base | Só na integração | Só na branch agente |
+|---|---|---:|---:|
+| feat/ux-development | b0c2d01a | 1 (1f1b3c93) | 5 |
+| audit/ux-review | b0c2d01a | 1 (1f1b3c93) | 3 |
+| chore/ux-quality | b0c2d01a | 1 (1f1b3c93) | 0 |
+
+As branches de trabalho ainda não incorporaram a regularização documental 1f1b3c93. A divergência conhecida decorre dessa evolução independente; não houve merge nem sincronização nesta inspeção.
+
+## 4. Estado local, remoto, desenvolvimento e produção
+
+### Refs locais e remotas
+
+git ls-remote --heads origin confirmou estas nove refs no GitHub:
+
+| Ref remota | Hash curto |
+|---|---|
+| origin/main | ce74133d |
+| origin/release/0.2.0-v82 | ce74133d |
+| origin/release/0.2.0-v81 | 06582d0d |
+| origin/integration/pos-release-0.2.0 | 0a745ac8 |
+| origin/release/0.1.0 | f761baea |
+| origin/feat/central-configuracoes | bb860250 |
+| origin/feat/navegacao-dominios | 099a9f25 |
+| origin/feat/pdv-taxa-entrega | 31343d60 |
+| origin/fix/vercel-spa-routes | 605fa2b9 |
+
+Os hashes dessas refs correspondem às refs remotas locais consultadas. Os quatro ramos da coordenação UX permanecem apenas locais e ainda não foram publicados. Não foi executado fetch.
+
+### Diferenças entre os estados
+
+| Estado | Evidência atual |
+|---|---|
+| Produção | Documentação de CURRENT_STATE.md registra backend no commit 4e21908bd39d87b7fe894651d89359d941d63973, imagem novexa-api:postgres-audit-v82-4e21908, PostgreSQL 17.6 e V82. Frontend funcional preservado em 06582d0d; o deployment frontend após a sincronização da main não está confirmado. |
+| Main oficial | main e origin/main em ce74133d, com release/0.2.0-v82 no mesmo hash; release/0.2.0-v81 permanece em 06582d0d. |
+| Integração UX | integration/ux-evolution em 1f1b3c93, derivada do baseline UX b0c2d01a; contém a homologação documental 03.0.2, mas ainda não contém os commits exclusivos Codex/Argon. |
+| Codex e Argon | Mudanças e commits locais não publicados, derivados de b0c2d01a; ainda não integrados na branch central. |
+| Checkout original | preserve/main-local-20261130 em 6d299eb6, divergente e muito sujo; é material preservado, não é a base de integração nem comprova produção. |
+
+## 5. Histórico recente e entregas
+
+### Commits exclusivos do Codex 01
+
+Em ordem:
+
+1. d3168442 — auditoria técnica 03.3.
+2. fdc46a39 — isolamento do runner frontend por worktree.
+3. 37b00d18 — alinhamento das fixtures de regressão.
+4. 8517b5ff — registro do saneamento técnico 04.2.
+5. 6a8e5f61 — correção do parser brasileiro de saldo inicial (TEC-013).
+
+O TEC-013 foi reproduzido para 1.234,56 e corrigido com o parser compartilhado numeroDecimal. A entrega relata teste focado do formulário (1 aprovado), 31 testes do parser, TypeScript, build e lint aprovados; lint com dois avisos preexistentes. O relatório ressalta que a suíte completa não foi repetida após a correção. Os achados TEC-001 (JWT em localStorage) e TEC-009 (advisories npm inconclusivos por indisponibilidade do registry) continuam pendentes.
+
+### Commits exclusivos do Argon
+
+Em ordem:
+
+1. 1dc92a6d — auditoria UX/UI 03.2 e planejamento 04.1.
+2. 22cec569 — implementação do Piloto V0.
+3. 1eebf456 — relatório e evidências visuais do Piloto V0.
+
+A auditoria 03.2 documenta 40 achados e 70 screenshots. O planejamento 04.1 está concluído; o relatório diz que a direção “Precisão de Balcão” foi aprovada. A etapa 05.1 implementou fundação visual, login, shell de navegação e dashboard. O build e lint passaram (dois avisos preexistentes); entre os testes relatados, app-table passou 8/8, enquanto dark-mode passou 4/5 e ui-components 2/3. O próprio relatório atribui essas falhas a expectativas antigas incompatíveis com a nova UI. A revisão crítica 05.1.1 concluiu que o piloto trouxe ganhos técnicos, mas não atingiu uma referência visual substancialmente superior e identificou perdas de interação e identidade.
+
+O relatório 05.1.1 pede decisão do proprietário sobre hover/fixação/teclado da Sidebar, navegação mobile e autorização da Etapa 05.1.2; também pede confirmação de LOGIN-ID-01. Não encontrei registro dessas aprovações nos documentos consultados. O status de “refinamento em andamento” é confirmado pelas alterações locais, mas ainda não há relatório/commit final 05.1.2.
+
+### Integração e Copilot
+
+- 1f1b3c93 — registro da homologação 03.0.2 do Argon, na branch de integração.
+- Copilot permanece suspenso e sem commits exclusivos ou mudanças locais desde b0c2d01a.
+
+## 6. Ambientes locais
+
+O runner oficial é scripts/ux-evolution-env.ps1. Seus mapas estáticos são:
+
+| Agente | Frontend | Backend | Banco | Armazenamento local |
+|---|---:|---:|---|---|
+| Integração | 5173 | 8080 | novexa_ux_evolution_v82 | %LOCALAPPDATA%\NovexaUX\storage\integration |
+| Codex | 5174 | 8081 | novexa_ux_codex_v82 | %LOCALAPPDATA%\NovexaUX\storage\codex |
+| Argon | 5175 | 8082 | novexa_ux_argon_v82 | %LOCALAPPDATA%\NovexaUX\storage\argon |
+| Copilot | 5176 | 8083 | novexa_ux_copilot_v82 | %LOCALAPPDATA%\NovexaUX\storage\copilot |
+
+O runner usa checkout e banco por agente, perfil local, origens CORS loopback, --strictPort no Vite e diretório de imagens separado. OCI é configurado com placeholders locais não utilizados pelo perfil local. As quatro raízes de armazenamento existem. O PostgreSQL local (porta 5432) aceita conexões.
+
+| Ambiente | Estado observado nesta inspeção |
+|---|---|
+| Integração | status do runner indica backend/frontend parados; 5173 e 8080 sem resposta |
+| Codex | Parado; 5174 e 8081 sem resposta |
+| Argon | PID files ativos; frontend 5175 respondeu HTTP 200; /actuator/health em 8082 respondeu HTTP 200 |
+| Copilot | Parado; 5176 e 8083 sem resposta |
+
+A matriz de homologação e o runner documentam os quatro bancos sintéticos em PostgreSQL 18 com Flyway V82. Não consultei flyway_schema_history nesta missão; a versão atual desses bancos está confirmada documentalmente, mas não foi revalidada por SQL. Os agentes não alteraram migrations nesta frente. O backend Argon foi observado apenas por health local; nenhum banco produtivo foi acessado. Não foram impressas credenciais nem segredos. Nenhum processo ativo foi parado.
+
+## 7. Mapa de sobreposição e potenciais conflitos
+
+| Área | Evidência | Tratamento recomendado |
+|---|---|---|
+| docs/ux-evolution/README.md | Integração e Codex modificaram o mesmo arquivo: integração acrescenta 03.0.2; Codex insere 03.3. As alterações estão em seções distintas. | Revisar o resultado unido e preservar os dois registros; não aceitar ours/theirs para o arquivo inteiro. |
+| Código Codex × commits Argon | Nenhum arquivo de código coincidente entre os diffs commitados desde b0c2d01a. | Não há conflito textual direto identificado entre esses commits. |
+| Codex frontend/tests/layout.test.mjs × shell Argon | O Codex saneou testes sobre a UI-base; o Argon alterou Sidebar/Header e nomes/acessos. O relatório Argon já registra suítes com seletores antigos. | A integração combinada precisa ajustar/confirmar expectativas sem perder o isolamento/cache do runner e a cobertura dos fluxos novos. |
+| Alterações locais Argon | O refinamento local continua editando AppHeader, Sidebar, Dashboard, Login, tokens e README do Piloto; NovexaBrand.tsx ainda não é rastreado. | Aguardar finalização e commit da Etapa 05.1.2. Revisar o diff completo contra 05.1 antes de integrar. |
+| Evidências não rastreadas Codex | Assets em seis diretórios de auditorias anteriores. | Preservar; confirmar autoria e necessidade antes de qualquer inclusão seletiva. |
+| Backend/migrations | Não há arquivo backend ou migration nos diffs da frente UX. | Não se prevê conflito de schema; validar apenas a composição local em V82. |
+
+## 8. Quadro de tarefas e governança
+
+| Etapa / atividade | Estado verificado | Responsável | Dependência / próxima ação |
+|---|---|---|---|
+| 03.0.2 homologação e transição | Concluída e registrada em 1f1b3c93; branches foram sincronizadas naquele marco | Integração | Documento histórico precisa ser atualizado quando houver nova baseline |
+| 03.2 auditoria UX/UI | Concluída em Argon | Argon | Achados precisam ser atualizados no quadro compartilhado após integração |
+| 03.3 auditoria técnica | Concluída em Codex | Codex 01 | TEC-001 e TEC-009 continuam pendentes |
+| 04.1 direção visual e backlog | Planejamento concluído; direção visual é descrita como aprovada | Argon / proprietário do produto | Não confundir aprovação da direção com aprovação de todos os refinamentos |
+| 04.2 saneamento técnico | Concluído e commitado em Codex | Codex 01 | Validar junto com a suíte final após integração |
+| 04.3 correção TEC-013 | Concluída e commitada em Codex | Codex 01 | Reexecutar regressão combinada; suíte integral não foi repetida após a correção |
+| 05.1 Piloto V0 | Implementado, commitado e documentado em Argon; testes legados parcialmente falham | Argon | Incluir somente após revisar 05.1.2 final e alinhar testes |
+| 05.1.1 revisão crítica | Relatório concluído, mas README não rastreado na worktree Argon | Argon | Preservar e incorporar na entrega final/handoff |
+| 05.1.2 refinamento | Em andamento; seis arquivos rastreados modificados e dois caminhos não rastreados | Argon | Registrar aprovação do PO, concluir, validar e commitar antes de integrar |
+| 07 homologação combinada | Ainda não executada sobre os dois conjuntos juntos | Codex 02 / integração; Copilot suspenso | Executar depois dos merges autorizados |
+| 08 integração e baseline nova | Aguardando | Codex 02; aprovação final do proprietário | Ordem e gates na seção 10 |
+
+## 9. Documentação desatualizada ou divergente
+
+- docs/ux-evolution/tarefas.md ainda diz que Codex não iniciou implementação e que Argon está na auditoria 03.2; ambos os estados foram superados.
+- docs/ux-evolution/achados.md diz que nenhuma auditoria começou; existem relatórios Argon 03.2 e Codex 03.3, embora estejam em branches de agente e ainda não no branch central.
+- docs/ux-evolution/decisoes.md registra “nenhuma decisão de interface”; o relatório Argon 04.1 descreve a direção visual como aprovada. As aprovações adicionais pedidas em 05.1.1 não foram localizadas.
+- docs/ux-evolution/README.md termina na Etapa 03.0.2 e descreve Codex/Argon antes das entregas atuais. A seção 03.0.2 informa que Argon estava liberado para auditoria e que serviços foram encerrados; hoje o branch Argon avançou e seus serviços estão ativos.
+- A Etapa 03.0.2 documenta sincronização dos agentes em b0c2d01a; isso é verdadeiro para aquele corte, mas não representa o estado de divergência atual.
+- As evidências e handoffs das etapas 03.2–05.1.1/04.3 residem em branches de agente. achados.md, decisoes.md, tarefas.md, README.md e, se aplicável, CURRENT_STATE.md devem ser reconciliados pelo integrador após aprovação e validação; não foram alterados nesta missão.
+
+## 10. Riscos, pendências e plano da primeira integração
+
+### Pendências e riscos
+
+1. **Aprovação UX:** 05.1.1 solicita confirmação explícita para hover/fixação/teclado da Sidebar, navegação mobile, identidade do login e autorização da 05.1.2. A worktree mostra código em andamento, mas não encontrei evidência documental de aprovação.
+2. **Segurança UX (UX-ARG-005, P0 no catálogo Argon):** o relatório afirma que OPERADOR vê navegação/ações administrativas e dados financeiros. Não revalidei o achado nem há evidência nesta inspeção de bypass da autorização do backend. Deve ser revisado como questão de autorização e exposição na interface antes da homologação final.
+3. **Segurança de sessão (TEC-001):** o relatório Codex confirma JWT completo em localStorage; permanece sem correção nesta frente.
+4. **Cadeia de dependências (TEC-009):** consulta de advisories npm falhou por falta de acesso ao registry; situação atual inconclusiva.
+5. **Regressão da suíte:** o piloto Argon relata falhas em testes de tema/UI por contratos antigos; a suíte integral não foi repetida pelo Codex após corrigir TEC-013.
+6. **Publicação:** commits UX não estão no remoto. O destino/necessidade de publicar branches para revisão permanece decisão separada; nenhum push é parte desta missão.
+7. **Produção frontend:** o estado do deployment posterior à sincronização da main não foi confirmado. Não usar esta inspeção para autorizar release ou deploy.
+
+### Ordem e commits recomendados
+
+1. Manter integration/ux-evolution em 1f1b3c93 como base atual e registrar esse SHA antes da janela de integração.
+2. Aguardar o Argon finalizar 05.1.2, resolver as pendências de aprovação, produzir handoff, incluir somente os arquivos da entrega e commitar. Não integrar a worktree Argon suja.
+3. Integrar primeiro feat/ux-development: d3168442, fdc46a39, 37b00d18, 8517b5ff, 6a8e5f61. Isso coloca a infraestrutura de testes e a correção monetária na branch de integração antes de receber a UI.
+4. Validar esse lote e resolver docs/ux-evolution/README.md, preservando as seções 03.0.2 e 03.3.
+5. Integrar depois o branch Argon final: 1dc92a6d, 22cec569, 1eebf456 e o commit final de 05.1.2 ainda inexistente. Assim, a revisão/refinamento sucede o piloto e não se integra um snapshot intermediário.
+
+### Validações necessárias após a composição
+
+- Regressão focada de numeroDecimal/TEC-013, formulário de conta financeira e modo de edição.
+- Runner/test infrastructure, smoke E2E e suítes de shell, tema, componentes e login, adaptadas ao comportamento final do Argon.
+- Build/TypeScript e lint do frontend.
+- Conferência visual/interativa em desktop, notebook, tablet e mobile; temas claro/escuro; Sidebar expandida, fixada, hover, teclado, foco restaurado e touch; identidade/contraste do login; Dashboard ADMIN/OPERADOR e titularidade do caixa.
+- Verificação de rotas/ações por perfil relativa a UX-ARG-005, sem presumir que ocultação visual substitui autorização no backend.
+- Suíte frontend integrada no final, dimensionada pelas falhas observadas; não usar os resultados isolados dos agentes como prova da composição.
+- Não há migration proposta. Se a integração confirmar ausência de mudança de schema, não há nova migration; quando pertinente, validar a configuração V82 somente nos bancos sintéticos locais.
+
+### Recuperação, nova baseline e sincronização
+
+- Antes de integrar, registrar o HEAD atual de integração em referência local de recuperação aprovada. Integrar um lote por vez, sem rebase ou alteração de main.
+- Em conflito, resolver por conteúdo e manter os contratos técnicos e as melhorias UX aprovadas. Se a resolução não puder ser validada, abortar o merge ainda não commitado; se o merge já estiver commitado e for reprovado, reverter o commit de merge preservando histórico. Não usar reset destrutivo nem descartar arquivos locais.
+- Após validação e aprovação, registrar o SHA integrado como nova baseline compartilhada em README.md, tarefas.md, decisoes.md, achados.md e CURRENT_STATE.md somente onde couber. Indicar o que está integrado, validado e publicado como estados distintos.
+- Só então sincronizar as worktrees com merge --ff-only integration/ux-evolution, uma por vez, após conferir git status. A worktree Argon precisa primeiro concluir/commitar seu trabalho; respeitar e preservar os assets não rastreados do Codex; parar se o fast-forward ameaçar qualquer arquivo local.
+- Push, merge em main, release e deploy exigem autorizações próprias. Nada disso foi feito nesta missão.
+
+## 11. Próximas decisões necessárias
+
+1. O proprietário confirma as decisões UX pendentes da Etapa 05.1.1 e a autorização de conclusão da 05.1.2?
+2. O achado UX-ARG-005 deve bloquear a homologação até revisão de autorização por perfil ou ser registrado como pendência aceita com responsável e prazo?
+3. Após o commit/handoff final do Argon, o proprietário autoriza a integração local sequencial Codex → Argon e a validação conjunta nesta worktree?
+4. Publicação dos ramos UX no remoto continua fora de escopo até autorização específica.
+
+## 12. Limites desta inspeção
+
+Não foram executados testes, builds, merges, rebase, cherry-pick, sincronização de branches, fetch, push ou deploy. Não foram lidas credenciais, inspecionados bancos produtivos ou alteradas worktrees de outros agentes. A situação do Flyway local vem dos registros documentais, sem consulta SQL nesta sessão. A presença e o estado atual das alterações locais foram verificados sem as editar.
+
+---
+
+## Adendo COORD-02 — atualização da governança e preparação da integração
+
+**Data:** 02/12/2026
+**Branch de documentação:** integration/ux-evolution
+**Autorização:** atualização documental e commit local autorizados; integração de código conjunta ainda não autorizada.
+
+### Confirmação das branches e commits
+
+| Branch | HEAD local confirmado | Estado da worktree | Relação com integration/ux-evolution |
+|---|---|---|---|
+| integration/ux-evolution | 1f1b3c93 | Nenhum código ou arquivo local de agente foi alterado; documentação deste adendo e dos quadros vigentes será commitada separadamente | Ancestral comum b0c2d01a; contém 1 commit próprio |
+| feat/ux-development — Codex 01 | 6a8e5f61 | Sem mudanças rastreadas; seis diretórios locais de evidências não rastreados foram preservados | 5 commits exclusivos; 1 commit de integração ainda ausente |
+| audit/ux-review — Argon | 24745f2a | Três arquivos rastreados modificados (Sidebar.tsx, routes/navigation.tsx, theme/tokens.ts) e screenshot não rastreado em etapa-05.1.3-hierarquia-sidebar; sem staging | 6 commits exclusivos; 1 commit de integração ainda ausente |
+| chore/ux-quality — Copilot | b0c2d01a | Limpa e suspensa | Sem commits exclusivos; 1 commit de integração ainda ausente |
+
+Os hashes e estados acima foram consultados diretamente nas worktrees locais. O remoto não foi consultado novamente nesta atualização; os ramos UX continuam tratados como locais até nova confirmação.
+
+### Entregas, aprovações e integração
+
+| Entrega | Commits | Implementação | Aprovação | Integração |
+|---|---|---|---|---|
+| Codex 03.3 | d3168442 | Auditoria técnica concluída | Diagnóstico registrado | Pendente |
+| Codex 04.2 | fdc46a39, 37b00d18, 8517b5ff | Saneamento do runner/testes e fixtures concluído | Aprovada com ressalvas, conforme atualização do proprietário em COORD-02 | Pendente |
+| Codex 04.3 / TEC-013 | 6a8e5f61 | Parser de saldo brasileiro corrigido | Aprovada, conforme COORD-02; o relatório registra Playwright focado 1/1, parser 31/31, TypeScript, build e lint aprovados | Pendente |
+| Argon 03.2 e 04.1 | 1dc92a6d | Auditoria e direção visual concluídas | Direção visual registrada como aprovada | Pendente |
+| Argon 05.1 / 05.1.1 | 22cec569, 1eebf456, 12b69652 | Piloto V0 e revisão crítica concluídos | Relatórios registrados | Pendente |
+| Argon 05.1.2 | 9320ec1b, 24745f2a | Refinamento visual e relatório/evidências concluídos | Aprovada visualmente pelo proprietário, conforme COORD-02; relatório registra build, lint, validação Playwright e testes direcionados aprovados | Pendente |
+| Argon 05.1.3 | Sem commit | Solicitada, escopo restrito à hierarquia visual dos submenus; alterações locais observadas em Sidebar, navegação e tokens | Aguardando conclusão e aprovação | Pendente |
+
+A aprovação visual da 05.1.2 não significa aprovação técnica da composição total. O relatório 05.1.2 registra incompatibilidades nos testes legados login, ui-components, secondary-ui-components, sidebar-fixar e layout. Não há execução integral dos testes após integração nem nova baseline.
+
+As aprovações de 04.2, 04.3 e a aprovação visual de 05.1.2 foram informadas pelo proprietário em COORD-02; os relatórios locais comprovam commits, escopo e resultados técnicos, mas não substituem esses registros de aprovação.
+
+### Decisões de produto vigentes
+
+- Manter React, TypeScript e Material UI; evoluir incrementalmente o Design System existente.
+- Preservar azul-marinho, verde-petróleo e o símbolo original da Novexa.
+- Sidebar com fixação, recolhimento, hover temporário, submenus flutuantes, preferências persistidas e navegação por teclado.
+- Restringir a Etapa 05.1.3 à hierarquia visual dos submenus; conclusão e aprovação ainda pendentes.
+- Manter LOGIN-ID-01 como reformulação futura do login, fora do escopo 05.1.3.
+- Preservar comportamentos operacionais existentes; qualquer mudança exige fundamento e aprovação.
+
+O registro detalhado está em decisoes.md. A aprovação do proprietário para a linguagem visual não autoriza integração, push, release ou deploy.
+
+### Achados resolvidos e pendentes
+
+- **Resolvidos nos branches, integração pendente:** TEC-007 e TEC-012 na 04.2; TEC-013 na 04.3; melhorias de tokens, login, caixa e navegação no branch Argon 05.1.2.
+- **Mitigado, gate combinado ainda aberto:** TEC-008, isolamento do runner e evidências de teste.
+- **Pendente/inconclusivo:** TEC-001 (JWT em localStorage), TEC-009 (advisories NPM sem consulta ao registry), UX-ARG-005 (permissões/exposição para OPERADOR), testes legados incompatíveis e suíte integral após a integração.
+- **Pendente de governança:** confirmar versão efetivamente implantada do frontend e aprovar uma estratégia de backup das branches locais antes de qualquer sincronização.
+
+O detalhamento e os resultados legados conhecidos estão em achados.md. Esta coordenação não reexecutou testes nem investigou permissões.
+
+### Conflitos prováveis e plano da primeira integração
+
+1. Aguardar a conclusão e aprovação da 05.1.3; preservar as alterações locais atuais do Argon até entrega/handoff.
+2. Após autorização explícita, integrar exclusivamente em integration/ux-evolution. Primeiro o lote Codex 01 (d3168442, fdc46a39, 37b00d18, 8517b5ff, 6a8e5f61); depois o branch Argon final, incluindo 1dc92a6d, 22cec569, 1eebf456, 12b69652, 9320ec1b, 24745f2a e o commit final 05.1.3, se produzido e aprovado.
+3. Rever a sobreposição em docs/ux-evolution/README.md e docs/ux-evolution/achados.md, tocados tanto pela integração quanto pelo Codex. Preservar as seções históricas 03.0.2 e 03.3 e reconciliar os estados dos achados sem descartar evidências. Não há conflito direto de arquivos de aplicação entre commits Codex e Argon já presentes, mas a combinação de shell/tema/login com testes existentes exige reconciliação.
+4. Manter os testes de isolamento e runner do Codex; ajustar os testes legados às decisões aprovadas, sem remover cobertura. Preservar integralmente TEC-013.
+5. Executar a suíte integral após a composição, build, lint, regressão monetária focada e homologação visual/funcional por perfis, teclado, hover, touch, desktop e mobile. Só usar bancos sintéticos locais.
+6. Atualizar a documentação de achados/decisões/tarefas com resultados integrados. Registrar backup local das branches conforme estratégia aprovada, antes de sincronizar qualquer worktree.
+7. Aprovar a nova baseline apenas quando a 05.1.3 tiver aceite, conflitos resolvidos, gates combinados aprovados, pendências explicitadas e autorização do proprietário registrada. O SHA integrado, e não um branch isolado de agente, será a referência.
+8. Sincronizar agentes somente depois da baseline aprovada, um por vez, com fast-forward e worktree limpa; parar diante de qualquer alteração local que possa ser sobrescrita.
+
+**Estado final deste adendo:** documentação de governança atualizada na branch de integração; nenhuma integração, sincronização, alteração da main, push, release ou deploy autorizado/realizado.
