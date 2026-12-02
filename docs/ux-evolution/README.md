@@ -83,6 +83,17 @@ Nao use `application-prod`, `DB_URL` de producao, credenciais OCI, buckets reais
 7. Nao mesclar direto na `main` nesta frente.
 8. Nao executar deploy, push ou merge na main nesta Etapa 02.
 
+## Validacoes da Etapa 02
+
+- Frontend: build Vite/TypeScript aprovado.
+- Backend local: startup aprovado, health HTTP 200 e login sintetico aprovado.
+- Flyway: V82 aplicada com sucesso nos quatro bancos isolados.
+- Maven: 3235 testes executados, 1 falha, 0 erros; a falha foi
+  `br.com.novexa.erp.controller.LojaVirtualRedeTest.fluxoAdministrativoPorRedeComTenantELoteParcial`,
+  no assertion da linha 52. Nenhuma regra de negocio ou teste foi alterado nesta etapa.
+- npm reportou 12 vulnerabilidades no conjunto de dependencias do frontend;
+  nenhuma atualizacao de pacote foi realizada nesta preparacao.
+
 ## Relatorios e achados
 
 - Achados de auditoria do Argon: `docs/ux-evolution/achados.md`
