@@ -47,7 +47,7 @@ Usuarios sinteticos:
 - CPF, senha e perfis ficam fora do Git em `C:\Users\lucas\.copilot\session-state\196d3d34-215a-447a-9035-3acbe1440835\files\novexa-ux-test.env`.
 - Cada banco possui uma empresa sintetica e um usuario `ADMIN` e um usuario `OPERADOR`, sem dados reais.
 - Os logins dos quatro bancos foram provisionados sem credenciais no Git.
-- O login do Codex e do Argon foi validado para ambos os perfis contra `POST /auth/login`.
+- Na Etapa 02, os logins do Codex e do Argon foram validados diretamente contra `POST /auth/login`; isso nao equivale a homologacao atual pela interface.
 
 ## Como abrir os agentes
 
@@ -121,6 +121,24 @@ Nao use `application-prod`, `DB_URL` de producao, credenciais OCI, buckets reais
 7. Nao mesclar direto na `main` nesta frente.
 8. Nao executar deploy, push ou merge na main nesta Etapa 02.
 
+### Sincronizacao futura das worktrees
+
+As quatro pastas sao worktrees do mesmo repositorio local. Depois que as
+correcoes forem aprovadas e commitadas em `integration/ux-evolution`, atualizar
+cada branch agente individualmente, sem rebase:
+
+```powershell
+git -C "C:\Users\lucas\IdeaProjects\novexa-erp-ux-evolution\codex" merge --ff-only integration/ux-evolution
+git -C "C:\Users\lucas\IdeaProjects\novexa-erp-ux-evolution\argon" merge --ff-only integration/ux-evolution
+git -C "C:\Users\lucas\IdeaProjects\novexa-erp-ux-evolution\copilot" merge --ff-only integration/ux-evolution
+```
+
+Antes de cada merge, verificar `git status --short --branch` na worktree
+correspondente. Se houver alteracoes locais ou o fast-forward nao for possivel,
+parar e coordenar; nao descartar nem reescrever commits dos agentes. A
+sincronizacao da Etapa 03.0 nao foi executada; a situacao atual esta registrada
+em `etapa-03.0.1-homologacao.md`.
+
 ## Validacoes da Etapa 02
 
 - Frontend: build Vite/TypeScript aprovado.
@@ -132,13 +150,87 @@ Nao use `application-prod`, `DB_URL` de producao, credenciais OCI, buckets reais
 - npm reportou 12 vulnerabilidades no conjunto de dependencias do frontend;
   nenhuma atualizacao de pacote foi realizada nesta preparacao.
 
+## Etapa 03.0: saneamento e revalidacao
+
+### Causas e correcoes
+
+- O perfil local tinha CORS fixo para a porta 5173. Agora usa
+  `LOCAL_CORS_ALLOWED_ORIGINS`, com padrao restrito a `127.0.0.1:5173`;
+  o script central informa uma origem loopback exata e exclusiva por agente.
+- Os CPFs anteriores nao passavam pelo validador real do formulario. Os
+  usuarios sinteticos foram atualizados nos quatro bancos com CPFs validos,
+  sem alterar a regra de validacao nem expor as credenciais.
+- O perfil local ainda selecionava servicos OCI. O cliente e o servico OCI
+  agora ficam fora do perfil `local`; `LocalFileStorageService` grava somente
+  sob `%LOCALAPPDATA%\NovexaUX\storage\<agente>`. O runner define apenas
+  placeholders OCI nao utilizados nesse perfil; o endpoint publico da API
+  tambem e loopback.
+- O runner agora define a origem CORS, API e diretorio de imagens por agente,
+  usa `--strictPort` e recusa iniciar se as portas atribuidas estiverem ocupadas.
+
+### Evidencias da validacao
+
+- Ao encerrar a Etapa 03.0, a branch central ainda estava em `46e373fb`; nao
+  houve sincronizacao, commit, push ou deployment naquela etapa.
+- Backend de integracao recompilado com `mvnw clean -DskipTests compile`:
+  BUILD SUCCESS. `mvnw -Dtest=LocalFileStorageServiceTest test`: 2 testes,
+  0 falhas/erros, cobrindo round-trip local, remocao e rejeicao de chaves
+  fora do tenant/padrao.
+- Backend local na porta 8080: health HTTP 200; Flyway e banco de integracao
+  permanecem na V82. O preflight aceitou somente `http://127.0.0.1:5173`
+  entre as origens testadas; rejeitou 5174, 5175, 5176 e `evil.example`
+  com HTTP 403.
+- Playwright Python 1.65.3 autenticou ADMIN e OPERADOR pelo formulario real,
+  sem injetar tokens. Dashboard, Produtos, Estoque, Financeiro e PDV abriram;
+  todas as chamadas de API observadas retornaram HTTP 200 e nao houve erros
+  JavaScript. O teste bloqueou trafego externo; pedidos de fontes externas
+  foram bloqueados intencionalmente.
+- Agent Browser 0.45.0 passou `doctor` (9 aprovados, 0 avisos/falhas), abriu
+  a pagina de login local e produziu snapshot acessivel. Nao foi observado
+  daemon ativo nem repetida a falha anterior de sessao. O Chrome for Testing
+  instalado e 158.0.8127.91; a ferramenta avisou que existe build mais nova
+  e reportou correcoes de seguranca pendentes. Nao foi atualizado nesta etapa.
+
+### Matriz dos ambientes
+
+| Ambiente | Frontend | Backend | Resultado |
+|---|---|---|---|
+| Integracao | 5173 ativo | 8080 ativo | Login ADMIN/OPERADOR, CORS e rotas funcionais validados; dados operacionais insuficientes |
+| Codex | 5174 ativo | 8081 indisponivel | Sem backend, portanto login/CORS navegador nao homologados; worktree preservada |
+| Argon | 5175 ocupado por um processo Vite iniciado da worktree Codex | 8082 indisponivel | Nao ha evidencia de frontend Argon nem backend; sem homologacao |
+| Copilot | 5176 indisponivel | 8083 indisponivel | Ambiente nao iniciado; sem homologacao |
+
+As worktrees e processos dos agentes nao foram alterados ou encerrados. A
+configuracao do runner para as quatro origens foi revisada, mas somente a
+origem do ambiente de integracao foi exercitada contra um backend ativo.
+
+### Dados e limitacoes
+
+- Cada um dos quatro bancos isolados tem Flyway V82, uma empresa e dois
+  usuarios sinteticos. As tabelas de produtos, estoque, clientes, fornecedores,
+  vendas, caixas/sessoes e financeiro consultadas estao vazias. Portanto, os
+  dados atuais **nao sao suficientes** para auditorias operacionais completas;
+  nenhum dado comercial foi inserido nesta etapa.
+- O Codex ainda nao teve seu terminal interno diagnosticado pela interface.
+  PowerShell do host executou o Maven Wrapper e o runner; isso nao confirma
+  nem corrige a limitacao especifica do terminal do Codex. Nenhuma protecao
+  foi desativada ou permissao ampliada.
+- A auditoria visual nao foi iniciada. Nao houve alteracao das worktrees
+  Codex/Argon/Copilot, da `main`, do Site-Loja ou de ambientes produtivos.
+- As 12 vulnerabilidades npm e a falha preexistente de
+  `LojaVirtualRedeTest.fluxoAdministrativoPorRedeComTenantELoteParcial`
+  permanecem pendencias separadas e inalteradas; a suite completa nao foi
+  repetida.
+- Para homologar os agentes, sincronizar as correcoes por fast-forward somente
+  apos aprovacao explicita e iniciar cada ambiente com o runner central.
+
 ## Pendencias separadas
 
 | ID | Tipo | Descricao | Acao nesta etapa |
 |---|---|---|---|
 | PEND-001 | Dependencias npm | 12 vulnerabilidades reportadas pelo npm; 10 moderadas, 1 alta e 1 critica | Registrada, sem atualizacao |
 | PEND-002 | Teste Maven | `LojaVirtualRedeTest.fluxoAdministrativoPorRedeComTenantELoteParcial` falha no assertion da linha 52 | Registrada, sem alteracao do teste |
-| PEND-003 | Terminal Codex | Investigacao anterior nao encontrou falha no CLI; `codex-cli 0.172.0` foi confirmado | Registrada como limitacao operacional a acompanhar |
+| PEND-003 | Terminal Codex | A limitacao do terminal interno do Codex segue sem diagnostico por sua interface; PowerShell do host funciona | Acompanhar na interface do Codex, sem ampliar permissoes |
 
 ## Relatorios e achados
 
@@ -146,3 +238,47 @@ Nao use `application-prod`, `DB_URL` de producao, credenciais OCI, buckets reais
 - Decisoes de UX/UI: `docs/ux-evolution/decisoes.md`
 - Controle de tarefas e arquivos: `docs/ux-evolution/tarefas.md`
 - Referencia das skills: `docs/ux-evolution/skills.md`
+
+## Etapa 03.0.1: homologacao final
+
+O seed idempotente, a matriz de homologacao, os resultados por agente e as
+limitacoes estao em [etapa-03.0.1-homologacao.md](./etapa-03.0.1-homologacao.md).
+Os dados sinteticos foram inseridos somente nos quatro bancos UX locais.
+Playwright autenticou pela interface e completou uma venda PDV na integracao,
+Codex e Copilot. Argon permanece sem homologacao pela interface porque a porta
+5175 estava ocupada por um processo Vite preexistente originado da worktree
+Codex; esse processo nao foi encerrado.
+
+Para iniciar um ambiente, abra a pasta de integracao em um PowerShell e informe
+a senha local do PostgreSQL de forma oculta. O valor fica somente na variavel
+de ambiente do processo; nao o salve em arquivo:
+
+```powershell
+$secure = Read-Host "Senha do PostgreSQL local" -AsSecureString
+$pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+try {
+    $env:DB_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
+} finally {
+    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer)
+}
+Set-Location "C:\Users\lucas\IdeaProjects\novexa-erp-ux-evolution\integration"
+.\scripts\ux-evolution-env.ps1 -Action start -Agent integration
+.\scripts\ux-evolution-env.ps1 -Action status -Agent integration
+Invoke-RestMethod http://127.0.0.1:8080/actuator/health
+python .\scripts\ux-evolution-seed.py --agent integration --credentials "C:\Users\lucas\.copilot\session-state\196d3d34-215a-447a-9035-3acbe1440835\files\novexa-ux-test.env"
+```
+
+Substitua `integration` por `codex`, `argon` ou `copilot` para selecionar
+outro banco e portas. Abra a URL de frontend indicada na tabela de ambientes e
+use as credenciais sinteticas guardadas no arquivo externo informado ao seed.
+Encerre o ambiente iniciado com:
+
+```powershell
+.\scripts\ux-evolution-env.ps1 -Action stop -Agent integration
+Remove-Item Env:DB_PASSWORD
+```
+
+O runner exige `DB_PASSWORD`; nao grave o valor em arquivos do repositorio.
+O seed aceita somente o nome do agente, usa loopback e recusa credenciais
+armazenadas dentro do repositorio. Todas as portas e bancos sao fixos por
+ambiente; nao forneca endpoints externos.
