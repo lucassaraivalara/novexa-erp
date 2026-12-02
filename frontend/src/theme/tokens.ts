@@ -55,6 +55,8 @@ export const semanticPalettes = {
             tableHead: "#F1F5F9",
             sidebar: "#0F1D2E",
             sidebarHover: "#192A3E",
+            sidebarGroupOpen: "#132336",
+            sidebarActiveParent: "#152F38",
             sidebarSelected: "#16393A",
             sidebarSelectedHover: "#1D4849",
             header: "#FFFFFF",
@@ -63,8 +65,10 @@ export const semanticPalettes = {
         sidebarText: {
             primary: "#F1F5F9",
             secondary: "#B8C7D9",
-            muted: "#899FB8",
+            submenu: "#A0B3C9",
+            muted: "#7D93AC",
             accent: "#5EEAD4",
+            guide: "#253A52",
             border: "rgba(148, 163, 184, .18)",
         },
         border: {
@@ -130,6 +134,8 @@ export const semanticPalettes = {
             tableHead: "#1C2C42",
             sidebar: "#0E1A2B",
             sidebarHover: "#18283E",
+            sidebarGroupOpen: "#122136",
+            sidebarActiveParent: "#142C36",
             sidebarSelected: "#153738",
             sidebarSelectedHover: "#1C4647",
             header: "#152236",
@@ -138,8 +144,10 @@ export const semanticPalettes = {
         sidebarText: {
             primary: "#E8EFF7",
             secondary: "#A7B8CC",
-            muted: "#7B90A8",
+            submenu: "#94A8BF",
+            muted: "#7288A1",
             accent: "#4DD0B5",
+            guide: "#243850",
             border: "#243750",
         },
         border: {

@@ -83,13 +83,8 @@ export default function Sidebar({
             (area) => !area.destinoDireto && itemMenuAtivo(area, location.pathname, location.search)
         )?.id ?? null;
 
-    const rotaChave = `${location.pathname}${location.search}`;
-    const [gruposOverride, setGruposOverride] = useState<{
-        key: string;
-        map: Record<string, boolean>;
-    }>({ key: rotaChave, map: {} });
-
-    const mapaGruposAtuais = gruposOverride.key === rotaChave ? gruposOverride.map : {};
+    // Mantém múltiplos grupos expandidos simultaneamente entre navegações.
+    const [gruposManuais, setGruposManuais] = useState<Record<string, boolean>>({});
 
     const [popoverGrupo, setPopoverGrupo] = useState<{
         anchor: HTMLElement;
@@ -116,18 +111,18 @@ export default function Sidebar({
 
     useEffect(() => () => cancelarTimersHover(), [cancelarTimersHover]);
 
-    function expandirGrupoNoAcordeao(id: string, aberto: boolean) {
-        setGruposOverride((atual) => {
-            const base = atual.key === rotaChave ? atual.map : {};
-            return { key: rotaChave, map: { ...base, [id]: aberto } };
-        });
+    function grupoEstaAberto(id: string) {
+        return gruposManuais[id] ?? id === grupoAtivoAtual;
+    }
+
+    function definirGrupoAberto(id: string, aberto: boolean) {
+        setGruposManuais((atual) => ({ ...atual, [id]: aberto }));
     }
 
     function alternarGrupo(id: string) {
-        setGruposOverride((atual) => {
-            const base = atual.key === rotaChave ? atual.map : {};
-            const abertoAtual = base[id] ?? id === grupoAtivoAtual;
-            return { key: rotaChave, map: { ...base, [id]: !abertoAtual } };
+        setGruposManuais((atual) => {
+            const abertoAtual = atual[id] ?? id === grupoAtivoAtual;
+            return { ...atual, [id]: !abertoAtual };
         });
     }
 
@@ -229,16 +224,21 @@ export default function Sidebar({
         }
     }
 
-    function handleNavegarItem(aoNavegar?: () => void) {
+    function handleNavegarItem(aoNavegar?: () => void, grupoDestinoId?: string) {
         cancelarTimersHover();
         setPopoverGrupo(null);
+        if (grupoDestinoId) {
+            setGruposManuais((atual) => (atual[grupoDestinoId] ? atual : { ...atual, [grupoDestinoId]: true }));
+        }
         if (!fixado) {
             setHoverExpandido(false);
         }
         aoNavegar?.();
     }
 
+    // Módulo principal (nível 1) e rotas diretas de topo/rodapé
     const estiloItemNavy = {
+        position: "relative",
         flex: "0 0 auto",
         width: "100%",
         minHeight: layoutTokens.sidebar.alturaItemMenu,
@@ -273,26 +273,64 @@ export default function Sidebar({
         },
     };
 
+    // Rotina secundária (nível 2): mais compacta, ícone mais discreto e ligada à linha guia
     const estiloSubitemNavy = {
-        ...estiloItemNavy,
-        minHeight: 34,
-        pl: 4.5,
-        pr: 1.25,
+        position: "relative",
+        flex: "0 0 auto",
+        width: "100%",
+        minHeight: 33,
+        px: 1,
+        py: 0.5,
+        gap: 1,
+        borderRadius: `${layoutTokens.radius.button}px`,
+        color: tokens.sidebarText.submenu,
+        transition: "background-color 140ms ease, color 140ms ease",
+        "@media (prefers-reduced-motion: reduce)": { transition: "none" },
+        "&:hover": {
+            bgcolor: tokens.bg.sidebarHover,
+            color: tokens.sidebarText.primary,
+            "& .MuiListItemIcon-root": { color: tokens.sidebarText.primary, opacity: 1 },
+        },
+        "&.Mui-focusVisible": {
+            outline: `2px solid ${tokens.sidebarText.accent}`,
+            outlineOffset: -2,
+        },
+        "&.Mui-selected": {
+            bgcolor: tokens.bg.sidebarSelected,
+            color: tokens.sidebarText.primary,
+            "&:hover": { bgcolor: tokens.bg.sidebarSelectedHover },
+            "& .MuiListItemIcon-root": { color: tokens.sidebarText.accent, opacity: 1 },
+            "& .MuiListItemText-primary": { fontWeight: 600, color: tokens.sidebarText.primary },
+        },
+        "& .MuiListItemIcon-root": {
+            minWidth: 16,
+            color: tokens.sidebarText.muted,
+            opacity: 0.88,
+            transition: "color 140ms ease, opacity 140ms ease",
+            "@media (prefers-reduced-motion: reduce)": { transition: "none" },
+            "& svg": { fontSize: 16 },
+        },
         "& .MuiListItemText-primary": {
-            fontSize: "13px",
+            fontSize: "12.75px",
             fontWeight: 500,
-            lineHeight: 1.35,
+            lineHeight: 1.3,
             color: "inherit",
         },
     };
 
     const estiloItemPopover = {
-        minHeight: 36,
-        px: 1.25,
+        position: "relative",
+        minHeight: 34,
+        px: 1,
         py: 0.5,
+        gap: 1,
         borderRadius: `${layoutTokens.radius.button}px`,
         color: "text.secondary",
-        "&:hover": { bgcolor: "action.hover", color: "text.primary" },
+        "&:hover": {
+            bgcolor: "action.hover",
+            color: "text.primary",
+            "& .MuiListItemIcon-root": { color: "text.primary", opacity: 1 },
+        },
         "&.Mui-focusVisible": {
             outline: `2px solid ${theme.palette.primary.main}`,
             outlineOffset: -2,
@@ -301,7 +339,14 @@ export default function Sidebar({
             bgcolor: tokens.action.selected,
             color: dark ? tokens.primary.main : tokens.primary.dark,
             "&:hover": { bgcolor: tokens.action.selectedHover },
+            "& .MuiListItemIcon-root": { color: "inherit", opacity: 1 },
             "& .MuiListItemText-primary": { fontWeight: 600 },
+        },
+        "& .MuiListItemIcon-root": {
+            minWidth: 16,
+            color: "text.secondary",
+            opacity: 0.8,
+            "& svg": { fontSize: 16 },
         },
         "& .MuiListItemText-primary": { fontSize: "13px", fontWeight: 500 },
     };
@@ -314,7 +359,7 @@ export default function Sidebar({
         if (event.key === "ArrowRight") {
             event.preventDefault();
             if (!aberto) {
-                expandirGrupoNoAcordeao(area.id, true);
+                definirGrupoAberto(area.id, true);
             }
             requestAnimationFrame(() => {
                 const sublista = document.getElementById(`sidebar-grupo-${area.id}`);
@@ -322,14 +367,34 @@ export default function Sidebar({
             });
         } else if (event.key === "ArrowLeft" && aberto) {
             event.preventDefault();
-            expandirGrupoNoAcordeao(area.id, false);
+            definirGrupoAberto(area.id, false);
         }
+    }
+
+    function renderizarIndicadorVerticalAtivo(esquerdaPx: string, cor: string, altura = 18) {
+        return (
+            <Box
+                component="span"
+                aria-hidden="true"
+                sx={{
+                    position: "absolute",
+                    left: esquerdaPx,
+                    top: "50%",
+                    transform: "translateY(-50%)",
+                    width: "3px",
+                    height: `${altura}px`,
+                    borderRadius: "999px",
+                    bgcolor: cor,
+                    pointerEvents: "none",
+                }}
+            />
+        );
     }
 
     function renderizarArvoreCompleta(aoNavegar?: () => void) {
         return (
-            <Stack sx={{ height: "100%", bgcolor: tokens.bg.sidebar, color: tokens.sidebarText.primary }}>
-                {/* Cabeçalho da Sidebar com marca Novexa original e controle de fixação */}
+            <Stack sx={{ height: "100%", minHeight: 0, overflow: "hidden", bgcolor: tokens.bg.sidebar, color: tokens.sidebarText.primary }}>
+                {/* Cabeçalho fixo da marca e controle de fixação */}
                 <Stack
                     direction="row"
                     sx={{
@@ -398,7 +463,7 @@ export default function Sidebar({
                     )}
                 </Stack>
 
-                {/* CTA principal PDV */}
+                {/* CTA principal PDV fixo abaixo do cabeçalho */}
                 <Box sx={{ px: 1.5, pt: 1.5, pb: 1, flexShrink: 0 }}>
                     <Button
                         component={Link}
@@ -424,7 +489,7 @@ export default function Sidebar({
                     </Button>
                 </Box>
 
-                {/* Árvore de navegação 1-clique */}
+                {/* Área de navegação com rolagem independente e múltipla expansão simultânea */}
                 <List
                     ref={expandedListRef}
                     aria-label="Áreas do sistema"
@@ -432,12 +497,24 @@ export default function Sidebar({
                         flex: 1,
                         minHeight: 0,
                         overflowY: "auto",
+                        overflowX: "hidden",
+                        scrollbarGutter: "stable",
                         px: 1.25,
                         py: 0.5,
                         display: "flex",
                         flexDirection: "column",
-                        gap: 0.25,
+                        gap: 0.375,
                         scrollbarWidth: "thin",
+                        scrollbarColor: `${tokens.sidebarText.guide} transparent`,
+                        "&::-webkit-scrollbar": { width: 6 },
+                        "&::-webkit-scrollbar-track": { background: "transparent" },
+                        "&::-webkit-scrollbar-thumb": {
+                            backgroundColor: tokens.sidebarText.guide,
+                            borderRadius: "999px",
+                        },
+                        "&::-webkit-scrollbar-thumb:hover": {
+                            backgroundColor: tokens.sidebarText.muted,
+                        },
                     }}
                 >
                     {areasPrincipais.map((area) => {
@@ -454,13 +531,14 @@ export default function Sidebar({
                                     onClick={() => handleNavegarItem(aoNavegar)}
                                     sx={estiloItemNavy}
                                 >
+                                    {ativo && renderizarIndicadorVerticalAtivo("3px", tokens.sidebarText.accent, 18)}
                                     <ListItemIcon>{area.icone}</ListItemIcon>
                                     <ListItemText primary={area.titulo} />
                                 </ListItemButton>
                             );
                         }
 
-                        const aberto = mapaGruposAtuais[area.id] ?? area.id === grupoAtivoAtual;
+                        const aberto = grupoEstaAberto(area.id);
 
                         return (
                             <Box key={area.id}>
@@ -475,10 +553,19 @@ export default function Sidebar({
                                     sx={{
                                         ...estiloItemNavy,
                                         width: "100%",
-                                        color: ativo ? tokens.sidebarText.primary : tokens.sidebarText.secondary,
+                                        bgcolor: ativo
+                                            ? tokens.bg.sidebarActiveParent
+                                            : aberto
+                                              ? tokens.bg.sidebarGroupOpen
+                                              : "transparent",
+                                        color: ativo || aberto ? tokens.sidebarText.primary : tokens.sidebarText.secondary,
+                                        "&:hover": {
+                                            bgcolor: ativo ? tokens.bg.sidebarSelectedHover : tokens.bg.sidebarHover,
+                                            color: tokens.sidebarText.primary,
+                                        },
                                         "& .MuiListItemText-primary": {
                                             fontSize: "13.5px",
-                                            fontWeight: ativo ? 600 : 500,
+                                            fontWeight: ativo || aberto ? 600 : 500,
                                             color: "inherit",
                                         },
                                     }}
@@ -487,6 +574,20 @@ export default function Sidebar({
                                         {area.icone}
                                     </ListItemIcon>
                                     <ListItemText primary={area.titulo} />
+                                    {ativo && (
+                                        <Box
+                                            component="span"
+                                            aria-hidden="true"
+                                            sx={{
+                                                width: 6,
+                                                height: 6,
+                                                borderRadius: "50%",
+                                                bgcolor: tokens.sidebarText.accent,
+                                                flexShrink: 0,
+                                                mr: 0.25,
+                                            }}
+                                        />
+                                    )}
                                     {aberto ? (
                                         <ExpandLessRoundedIcon sx={{ fontSize: 18, color: tokens.sidebarText.muted }} />
                                     ) : (
@@ -502,14 +603,24 @@ export default function Sidebar({
                                         onKeyDown={(e) => {
                                             if (e.key === "ArrowLeft") {
                                                 e.preventDefault();
-                                                expandirGrupoNoAcordeao(area.id, false);
+                                                definirGrupoAberto(area.id, false);
                                                 document.getElementById(`sidebar-trigger-${area.id}`)?.focus();
                                             }
                                         }}
-                                        sx={{ mt: 0.25, mb: 0.5, display: "flex", flexDirection: "column", gap: 0.25 }}
+                                        sx={{
+                                            ml: "19px",
+                                            pl: "10px",
+                                            my: 0.375,
+                                            borderLeft: "1.5px solid",
+                                            borderColor: ativo ? tokens.sidebarText.border : tokens.sidebarText.guide,
+                                            display: "flex",
+                                            flexDirection: "column",
+                                            gap: "2px",
+                                        }}
                                     >
                                         {area.filhos.map((item) => {
                                             const subAtivo = itemMenuAtivo(item, location.pathname, location.search);
+                                            const iconeSubmenu = item.icone ?? item.rota.icone;
                                             return (
                                                 <ListItemButton
                                                     key={item.id}
@@ -517,9 +628,18 @@ export default function Sidebar({
                                                     to={obterCaminhoDaRota(item.rota)}
                                                     selected={subAtivo}
                                                     aria-current={subAtivo ? "page" : undefined}
-                                                    onClick={() => handleNavegarItem(aoNavegar)}
+                                                    onClick={() => handleNavegarItem(aoNavegar, area.id)}
                                                     sx={estiloSubitemNavy}
                                                 >
+                                                    {subAtivo &&
+                                                        renderizarIndicadorVerticalAtivo(
+                                                            "-12px",
+                                                            tokens.sidebarText.accent,
+                                                            16
+                                                        )}
+                                                    {iconeSubmenu && (
+                                                        <ListItemIcon aria-hidden="true">{iconeSubmenu}</ListItemIcon>
+                                                    )}
                                                     <ListItemText primary={item.titulo ?? item.rota.titulo} />
                                                 </ListItemButton>
                                             );
@@ -531,7 +651,7 @@ export default function Sidebar({
                     })}
                 </List>
 
-                {/* Rodapé: Configurações + preferência de expansão por hover */}
+                {/* Rodapé fixo: Configurações + preferência de expansão por hover */}
                 <Box sx={{ borderTop: "1px solid", borderColor: tokens.sidebarText.border, flexShrink: 0 }}>
                     {areasRodape.length > 0 && (
                         <List sx={{ px: 1.25, pt: 0.75, pb: !mobile && hoverCapable ? 0.25 : 0.75 }}>
@@ -547,6 +667,7 @@ export default function Sidebar({
                                         onClick={() => handleNavegarItem(aoNavegar)}
                                         sx={estiloItemNavy}
                                     >
+                                        {ativo && renderizarIndicadorVerticalAtivo("3px", tokens.sidebarText.accent, 18)}
                                         <ListItemIcon>{area.icone}</ListItemIcon>
                                         <ListItemText primary={area.titulo} />
                                     </ListItemButton>
@@ -838,6 +959,7 @@ export default function Sidebar({
                                                     aria-label={area.titulo}
                                                     aria-current={ativo ? "page" : undefined}
                                                     sx={{
+                                                        position: "relative",
                                                         width: 40,
                                                         height: 40,
                                                         borderRadius: `${layoutTokens.radius.button}px`,
@@ -855,6 +977,7 @@ export default function Sidebar({
                                                         },
                                                     }}
                                                 >
+                                                    {ativo && renderizarIndicadorVerticalAtivo("2px", tokens.sidebarText.accent, 16)}
                                                     {area.icone}
                                                 </IconButton>
                                             </Tooltip>
@@ -880,11 +1003,15 @@ export default function Sidebar({
                                                     }
                                                 }}
                                                 sx={{
+                                                    position: "relative",
                                                     width: 40,
                                                     height: 40,
                                                     borderRadius: `${layoutTokens.radius.button}px`,
-                                                    bgcolor:
-                                                        ativo || aberto ? tokens.bg.sidebarSelected : "transparent",
+                                                    bgcolor: ativo
+                                                        ? tokens.bg.sidebarSelected
+                                                        : aberto
+                                                          ? tokens.bg.sidebarHover
+                                                          : "transparent",
                                                     color:
                                                         ativo || aberto
                                                             ? tokens.sidebarText.accent
@@ -899,6 +1026,7 @@ export default function Sidebar({
                                                     },
                                                 }}
                                             >
+                                                {ativo && renderizarIndicadorVerticalAtivo("2px", tokens.sidebarText.accent, 16)}
                                                 {area.icone}
                                             </IconButton>
                                         </Tooltip>
@@ -920,6 +1048,7 @@ export default function Sidebar({
                                                 aria-label={area.titulo}
                                                 aria-current={ativo ? "page" : undefined}
                                                 sx={{
+                                                    position: "relative",
                                                     width: 40,
                                                     height: 40,
                                                     borderRadius: `${layoutTokens.radius.button}px`,
@@ -937,6 +1066,7 @@ export default function Sidebar({
                                                     },
                                                 }}
                                             >
+                                                {ativo && renderizarIndicadorVerticalAtivo("2px", tokens.sidebarText.accent, 16)}
                                                 {area.icone}
                                             </IconButton>
                                         </Tooltip>
@@ -967,7 +1097,7 @@ export default function Sidebar({
                                 </Tooltip>
                             </Stack>
 
-                            {/* Submenu flutuante ao clicar no grupo recolhido */}
+                            {/* Submenu flutuante com hierarquia, ícones e guia vertical */}
                             <Popover
                                 open={Boolean(popoverGrupo)}
                                 anchorEl={popoverGrupo?.anchor ?? null}
@@ -976,7 +1106,7 @@ export default function Sidebar({
                                 transformOrigin={{ vertical: "top", horizontal: "left" }}
                                 slotProps={{
                                     paper: {
-                                        sx: { ml: 1, minWidth: 220, p: 0.75 },
+                                        sx: { ml: 1, minWidth: 236, p: 0.75 },
                                     },
                                 }}
                             >
@@ -1004,21 +1134,37 @@ export default function Sidebar({
                                             }
                                         }}
                                     >
-                                        <Typography
+                                        <Stack
+                                            direction="row"
+                                            spacing={1}
                                             sx={{
+                                                alignItems: "center",
                                                 px: 1.25,
                                                 py: 0.75,
-                                                fontSize: "12px",
-                                                fontWeight: 700,
-                                                color: "text.secondary",
+                                                mb: 0.5,
+                                                borderBottom: "1px solid",
+                                                borderColor: "divider",
+                                                color: "text.primary",
+                                                "& svg": { fontSize: 16, color: "primary.main" },
                                             }}
                                         >
-                                            {popoverGrupo.area.titulo}
-                                        </Typography>
+                                            {popoverGrupo.area.icone}
+                                            <Typography sx={{ fontSize: "12.5px", fontWeight: 700, color: "inherit" }}>
+                                                {popoverGrupo.area.titulo}
+                                            </Typography>
+                                        </Stack>
                                         <List
                                             ref={popoverListRef}
                                             disablePadding
-                                            sx={{ display: "flex", flexDirection: "column", gap: 0.25 }}
+                                            sx={{
+                                                ml: "14px",
+                                                pl: "8px",
+                                                borderLeft: "1.5px solid",
+                                                borderColor: "divider",
+                                                display: "flex",
+                                                flexDirection: "column",
+                                                gap: "2px",
+                                            }}
                                         >
                                             {popoverGrupo.area.filhos.map((item) => {
                                                 const subAtivo = itemMenuAtivo(
@@ -1026,6 +1172,7 @@ export default function Sidebar({
                                                     location.pathname,
                                                     location.search
                                                 );
+                                                const iconeSubmenu = item.icone ?? item.rota.icone;
                                                 return (
                                                     <ListItemButton
                                                         key={item.id}
@@ -1036,6 +1183,15 @@ export default function Sidebar({
                                                         onClick={() => fecharPopover(false)}
                                                         sx={estiloItemPopover}
                                                     >
+                                                        {subAtivo &&
+                                                            renderizarIndicadorVerticalAtivo(
+                                                                "-10px",
+                                                                theme.palette.primary.main,
+                                                                16
+                                                            )}
+                                                        {iconeSubmenu && (
+                                                            <ListItemIcon aria-hidden="true">{iconeSubmenu}</ListItemIcon>
+                                                        )}
                                                         <ListItemText primary={item.titulo ?? item.rota.titulo} />
                                                     </ListItemButton>
                                                 );
