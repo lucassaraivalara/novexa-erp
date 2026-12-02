@@ -3,7 +3,8 @@
 Relatórios completos e evidências estão vinculados por etapa. Achados técnicos
 da Etapa 03.3 e seu saneamento na Etapa 04.2 estão registrados nas
 [auditorias complementares](./etapa-03.3-auditoria-tecnica.md) e
-[saneamento técnico](./etapa-04.2-saneamento-tecnico.md).
+[saneamento técnico](./etapa-04.2-saneamento-tecnico.md). A correção pontual
+do TEC-013 está registrada em [Etapa 04.3](./etapa-04.3-correcao-tec-013.md).
 
 | ID | Agente | Área | Severidade | Evidência resumida | Responsável | Estado |
 |---|---|---|---|---|---|---|
@@ -19,4 +20,4 @@ da Etapa 03.3 e seu saneamento na Etapa 04.2 estão registrados nas
 | TEC-010 | Codex | Roteamento | Baixa | RouterProvider wildcard contém rotas internas; sem falha reproduzida | A definir | Hipótese |
 | TEC-011 | Codex | Ambiente de auditoria | — | CORS, login sintético e dados, bloqueios descritos em 03.1, passaram após 03.0/03.0.1 | — | Resolvido |
 | TEC-012 | Codex | Testes automatizados | Média | Fixtures/seletores não acompanhavam contratos atuais de navegação, moeda, unidade do PDV e saldo de crédito | Codex | Resolvido na 04.2; testes direcionados passaram |
-| TEC-013 | Codex | Financeiro | Média | Saldo inicial `1.234,56` é rejeitado pelo parser em `ContaFinanceiraDrawer` | Domínio financeiro | Confirmado; correção fora do escopo 04.2 |
+| TEC-013 | Codex | Financeiro | Média | Saldo inicial `1.234,56` era rejeitado por conversão local incompatível com agrupamento brasileiro | Codex | Resolvido na 04.3; testes direcionados passaram |
