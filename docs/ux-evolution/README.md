@@ -282,3 +282,9 @@ O runner exige `DB_PASSWORD`; nao grave o valor em arquivos do repositorio.
 O seed aceita somente o nome do agente, usa loopback e recusa credenciais
 armazenadas dentro do repositorio. Todas as portas e bancos sao fixos por
 ambiente; nao forneca endpoints externos.
+
+## Atualização: Etapa 03.0.2
+
+A interface do Argon foi homologada com Playwright e dados sintéticos, incluindo login ADMIN/OPERADOR, dashboard, produtos, estoque, financeiro, PDV e leitura local das seis imagens WebP. Foi registrada a venda sintética #4, de R$ 3,40, paga pela forma configurada de cartão; a seleção de dinheiro não foi comprovada. Os serviços Argon foram encerrados. As branches Codex, Argon e Copilot foram sincronizadas localmente por fast-forward até b0c2d01a.
+
+Veja o relatório detalhado em [etapa-03.0.2-transicao-homologacao.md](./etapa-03.0.2-transicao-homologacao.md). Argon está liberado para iniciar sua primeira auditoria UX/UI após aprovação. Nenhuma auditoria ou melhoria visual foi iniciada nesta etapa.
