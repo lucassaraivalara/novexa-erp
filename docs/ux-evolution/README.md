@@ -50,25 +50,20 @@ Usuario sintetico:
 
 ## Inicializacao
 
-Backend em uma worktree:
+Use o script central da branch integration:
 
 ```powershell
-Set-Location "<worktree>\backend\novexa-api"
-$env:SPRING_PROFILES_ACTIVE="local"
-$env:SPRING_DATASOURCE_URL="jdbc:postgresql://localhost:5432/<banco>"
-$env:LOCAL_DB_USERNAME="postgres"
-$env:LOCAL_DB_PASSWORD=$env:DB_PASSWORD
-$env:SERVER_PORT="<porta>"
-$env:LOCAL_JWT_SECRET="<chave-local-aleatoria>"
-.\mvnw.cmd spring-boot:run
+Set-Location "C:\Users\lucas\IdeaProjects\novexa-erp-ux-evolution\integration"
+.\scripts\ux-evolution-env.ps1 -Action start -Agent codex
+.\scripts\ux-evolution-env.ps1 -Action status -Agent codex
+.\scripts\ux-evolution-env.ps1 -Action stop -Agent codex
 ```
 
-Frontend:
-
-```powershell
-Set-Location "<worktree>\frontend"
-npx vite --host 127.0.0.1 --port <porta>
-```
+Substitua `codex` por `argon`, `copilot` ou `integration` conforme o ambiente.
+O script exige `DB_PASSWORD` no ambiente do processo, cria JWT temporario,
+usa somente o perfil `local`, define banco e porta exclusivos e aponta OCI para
+um namespace/bucket local inexistente. O encerramento usa os PID locais guardados
+fora do Git em `%LOCALAPPDATA%\NovexaUX`.
 
 Nao use `application-prod`, `DB_URL` de producao, credenciais OCI, buckets reais ou endpoints de escrita produtivos.
 
@@ -93,6 +88,14 @@ Nao use `application-prod`, `DB_URL` de producao, credenciais OCI, buckets reais
   no assertion da linha 52. Nenhuma regra de negocio ou teste foi alterado nesta etapa.
 - npm reportou 12 vulnerabilidades no conjunto de dependencias do frontend;
   nenhuma atualizacao de pacote foi realizada nesta preparacao.
+
+## Pendencias separadas
+
+| ID | Tipo | Descricao | Acao nesta etapa |
+|---|---|---|---|
+| PEND-001 | Dependencias npm | 12 vulnerabilidades reportadas pelo npm; 10 moderadas, 1 alta e 1 critica | Registrada, sem atualizacao |
+| PEND-002 | Teste Maven | `LojaVirtualRedeTest.fluxoAdministrativoPorRedeComTenantELoteParcial` falha no assertion da linha 52 | Registrada, sem alteracao do teste |
+| PEND-003 | Terminal Codex | Investigacao anterior nao encontrou falha no CLI; `codex-cli 0.172.0` foi confirmado | Registrada como limitacao operacional a acompanhar |
 
 ## Relatorios e achados
 

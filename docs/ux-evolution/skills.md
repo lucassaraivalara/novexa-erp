@@ -33,3 +33,14 @@ Os lockfiles globais sao a referencia desta frente. Nenhuma instalacao foi alter
 | `vercel-react-best-practices` | Sim | Nao previsto | Sim |
 | `vercel-composition-patterns` | Sim | Nao previsto | Nao previsto |
 | `webapp-testing` | Sim | Sim | Sim |
+
+## Precedencia efetiva
+
+- Todas as worktrees possuem a copia historica local
+  `.agents/skills/web-design-guidelines` removida nesta etapa.
+- Por precedencia, `web-design-guidelines` passa a carregar a instalacao global
+  `1.1.0` em Codex, Argon e Copilot.
+- `impeccable` nao possui copia local nas worktrees; carrega a global registrada
+  no commit `9aa25c2e400c39d5644d4d17d9323de450141de1`.
+- As demais skills listadas nao possuem copia local nas worktrees e usam os
+  diretorios globais registrados neste documento.
