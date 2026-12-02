@@ -1,82 +1,205 @@
-import { horaBrasilia } from "../../utils/dataHora";
-import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
-import { AppBar, Avatar, Box, Divider, IconButton, Toolbar, Tooltip, Typography } from "@mui/material";
+import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
+import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
+import DarkModeRoundedIcon from "@mui/icons-material/DarkModeRounded";
+import LightModeRoundedIcon from "@mui/icons-material/LightModeRounded";
+import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
+import MenuRoundedIcon from "@mui/icons-material/MenuRounded";
+import SettingsBrightnessRoundedIcon from "@mui/icons-material/SettingsBrightnessRounded";
+import {
+    AppBar,
+    Avatar,
+    Box,
+    Divider,
+    IconButton,
+    ListItemIcon,
+    ListItemText,
+    Menu,
+    MenuItem,
+    Stack,
+    Toolbar,
+    Tooltip,
+    Typography,
+    useTheme,
+} from "@mui/material";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ehRotaConfiguracao, obterTituloDaPagina } from "../../routes/navigation";
+import { ehRotaConfiguracao, obterBreadcrumbDaPagina } from "../../routes/navigation";
+import { useThemeMode, type ThemeChoice } from "../../theme/ThemeModeContext";
+import { obterTokensSemanticos } from "../../theme/tokens";
 import { obterSessao, removerSessao } from "../../utils/auth/sessao";
 import { layoutTokens } from "./layoutTokens";
-import { darkTokens } from "../../theme/darkTokens";
 
-function AppHeader() {
+interface AppHeaderProps {
+    aoAbrirMenuMobile?: () => void;
+}
+
+const opcoesTema: { value: ThemeChoice; label: string; icone: typeof LightModeRoundedIcon }[] = [
+    { value: "light", label: "Tema claro", icone: LightModeRoundedIcon },
+    { value: "dark", label: "Tema escuro", icone: DarkModeRoundedIcon },
+    { value: "auto", label: "Tema automático", icone: SettingsBrightnessRoundedIcon },
+];
+
+function AppHeader({ aoAbrirMenuMobile }: AppHeaderProps) {
     const location = useLocation();
     const navigate = useNavigate();
+    const theme = useTheme();
+    const tokens = obterTokensSemanticos(theme.palette.mode);
+    const { choice, setChoice } = useThemeMode();
+
     const sessao = obterSessao();
     const [logomarcaComErro, setLogomarcaComErro] = useState(false);
+    const [menuTemaAnchor, setMenuTemaAnchor] = useState<HTMLElement | null>(null);
+
     const nomeUsuario = sessao?.nomeUsuario ?? "Usuário";
-    const noDashboard = location.pathname === "/dashboard";
-    const hora = horaBrasilia();
-    const saudacao = hora >= 5 && hora < 12 ? "Bom dia" : hora >= 12 && hora < 18 ? "Boa tarde" : "Boa noite";
-    const nomeEmpresa = sessao?.empresa?.nomeFantasia?.trim() || sessao?.empresa?.razaoSocial?.trim() || "Empresa";
+    const nomeEmpresa =
+        sessao?.empresa?.nomeFantasia?.trim() || sessao?.empresa?.razaoSocial?.trim() || "Empresa";
     const logomarcaEmpresa = sessao?.empresa?.logomarca;
-    const mostrarLogomarca = !!logomarcaEmpresa && !logomarcaComErro;
+    const mostrarLogomarca = Boolean(logomarcaEmpresa) && !logomarcaComErro;
+
     const iniciais = nomeUsuario
         .split(" ")
+        .filter(Boolean)
         .map((parte) => parte.charAt(0).toUpperCase())
         .slice(0, 2)
         .join("");
+
+    const breadcrumb = obterBreadcrumbDaPagina(location.pathname, location.search);
 
     function handleSair() {
         removerSessao();
         navigate("/login", { replace: true });
     }
 
-    const tituloPagina = obterTituloDaPagina(location.pathname, location.search);
+    const IconeTemaAtual =
+        choice === "auto"
+            ? SettingsBrightnessRoundedIcon
+            : theme.palette.mode === "dark"
+              ? DarkModeRoundedIcon
+              : LightModeRoundedIcon;
 
     return (
         <AppBar
-            position="static"
+            position="sticky"
             elevation={0}
             color="transparent"
             sx={{
+                top: 0,
+                zIndex: theme.zIndex.appBar,
                 borderBottom: "1px solid",
                 borderColor: "divider",
-                borderRadius: noDashboard ? "8px" : 0,
+                borderRadius: 0,
                 boxShadow: "none",
-                backgroundColor: theme => theme.palette.mode === "dark" ? darkTokens.header : theme.palette.background.paper,
-                m: noDashboard ? { xs: 1, md: 1.25 } : 0,
-                width: noDashboard ? "auto" : undefined,
+                backgroundColor: tokens.bg.header,
             }}
         >
             <Toolbar
                 sx={{
-                    minHeight: `${noDashboard ? 60 : layoutTokens.header.altura}px !important`,
+                    minHeight: `${layoutTokens.header.altura}px !important`,
                     gap: { xs: 1, sm: 1.25 },
                     px: layoutTokens.header.paddingX,
                 }}
             >
-                {ehRotaConfiguracao(location.pathname) && location.pathname !== "/configuracoes" &&
-                    <Tooltip title="Voltar às configurações">
-                        <IconButton component={Link} to="/configuracoes" aria-label="Voltar às configurações" size="small"
-                            sx={{ width: 36, height: 36, color: "text.secondary" }}><ArrowBackRoundedIcon fontSize="small" /></IconButton>
-                    </Tooltip>}
-                {noDashboard ? <Box sx={{ display: "flex", flexGrow: 1, minWidth: 0, flexDirection: "column", justifyContent: "center" }}>
-                    <Typography variant="h6" component="h1" noWrap sx={{ fontSize: { xs: 14, sm: 19 }, fontWeight: 700, lineHeight: 1.25, color: "text.primary" }}>
-                        {saudacao}, {nomeUsuario}! 👋
-                    </Typography>
-                    <Typography variant="body2" noWrap sx={{ display: { xs: "none", sm: "block" }, fontSize: 12, lineHeight: 1.25, color: "text.secondary" }}>
-                        Aqui está o que está acontecendo na sua loja hoje.
-                    </Typography>
-                </Box> : <Typography variant="h6" component="h1" noWrap sx={{ flexGrow: 1, minWidth: 0, fontSize: "16px", fontWeight: 700, lineHeight: 1.3, color: "text.primary" }}>
-                    {tituloPagina}
-                </Typography>}
+                {/* Botão menu mobile (< 600px) */}
+                {aoAbrirMenuMobile && (
+                    <IconButton
+                        aria-label="Abrir menu"
+                        onClick={aoAbrirMenuMobile}
+                        size="small"
+                        sx={{
+                            display: { xs: "inline-flex", sm: "none" },
+                            color: "text.primary",
+                            ml: -0.5,
+                        }}
+                    >
+                        <MenuRoundedIcon />
+                    </IconButton>
+                )}
 
+                {/* Retorno em subpáginas de configurações */}
+                {ehRotaConfiguracao(location.pathname) && location.pathname !== "/configuracoes" && (
+                    <Tooltip title="Voltar às configurações">
+                        <IconButton
+                            component={Link}
+                            to="/configuracoes"
+                            aria-label="Voltar às configurações"
+                            size="small"
+                            sx={{ color: "text.secondary" }}
+                        >
+                            <ArrowBackRoundedIcon fontSize="small" />
+                        </IconButton>
+                    </Tooltip>
+                )}
+
+                {/* Breadcrumb semântico (sem h1, preservando h1 único no PageHeader/Dashboard) */}
+                <Box
+                    component="nav"
+                    aria-label="Navegação estrutural"
+                    sx={{ flexGrow: 1, minWidth: 0, display: "flex", alignItems: "center" }}
+                >
+                    <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", minWidth: 0 }}>
+                        {breadcrumb.grupo && (
+                            <>
+                                {breadcrumb.grupoDestino ? (
+                                    <Typography
+                                        component={Link}
+                                        to={breadcrumb.grupoDestino}
+                                        noWrap
+                                        sx={{
+                                            display: { xs: "none", sm: "inline" },
+                                            fontSize: "13px",
+                                            fontWeight: 500,
+                                            color: "text.secondary",
+                                            textDecoration: "none",
+                                            "&:hover": { color: "text.primary", textDecoration: "underline" },
+                                        }}
+                                    >
+                                        {breadcrumb.grupo}
+                                    </Typography>
+                                ) : (
+                                    <Typography
+                                        noWrap
+                                        sx={{
+                                            display: { xs: "none", sm: "inline" },
+                                            fontSize: "13px",
+                                            fontWeight: 500,
+                                            color: "text.secondary",
+                                        }}
+                                    >
+                                        {breadcrumb.grupo}
+                                    </Typography>
+                                )}
+                                <ChevronRightRoundedIcon
+                                    aria-hidden="true"
+                                    sx={{
+                                        display: { xs: "none", sm: "inline-flex" },
+                                        fontSize: 16,
+                                        color: "text.disabled",
+                                        flexShrink: 0,
+                                    }}
+                                />
+                            </>
+                        )}
+                        <Typography
+                            noWrap
+                            sx={{
+                                fontSize: "14px",
+                                fontWeight: 600,
+                                color: "text.primary",
+                                minWidth: 0,
+                            }}
+                        >
+                            {breadcrumb.pagina}
+                        </Typography>
+                    </Stack>
+                </Box>
+
+                {/* Contexto da empresa, usuário, tema e sair */}
                 <Box
                     sx={{
                         display: "flex",
                         alignItems: "center",
-                        gap: { xs: 0.75, sm: 1 },
+                        gap: { xs: 0.5, sm: 1 },
                         flexShrink: 0,
                     }}
                 >
@@ -85,27 +208,27 @@ function AppHeader() {
                             display: { xs: "none", md: "flex" },
                             alignItems: "center",
                             gap: 1,
-                            maxWidth: 300,
+                            maxWidth: 280,
                             minWidth: 0,
                         }}
                     >
-                        {mostrarLogomarca ? (
+                        {mostrarLogomarca && logomarcaEmpresa && (
                             <Box
                                 component="img"
                                 src={logomarcaEmpresa}
                                 alt={nomeEmpresa}
                                 onError={() => setLogomarcaComErro(true)}
                                 sx={{
-                                    height: 32,
-                                    width: 32,
+                                    height: 28,
+                                    width: 28,
                                     flexShrink: 0,
                                     borderRadius: "4px",
                                     objectFit: "contain",
                                     display: "block",
                                 }}
                             />
-                        ) : null}
-                        <Box sx={{ minWidth: 0, maxWidth: 240 }}>
+                        )}
+                        <Box sx={{ minWidth: 0, maxWidth: 220, textAlign: "right" }}>
                             <TextoTruncado texto={nomeEmpresa} secundario />
                             <TextoTruncado texto={nomeUsuario} />
                         </Box>
@@ -113,12 +236,12 @@ function AppHeader() {
 
                     <Avatar
                         sx={{
-                            width: 32,
-                            height: 32,
-                            fontSize: "0.75rem",
-                            fontWeight: 600,
-                            color: theme => theme.palette.mode === "dark" ? theme.palette.primary.main : theme.palette.primary.dark,
-                            backgroundColor: "primary.light",
+                            width: 30,
+                            height: 30,
+                            fontSize: "11.5px",
+                            fontWeight: 700,
+                            color: theme.palette.mode === "dark" ? tokens.primary.main : tokens.primary.dark,
+                            backgroundColor: tokens.primary.light,
                             border: "1px solid",
                             borderColor: "divider",
                         }}
@@ -126,28 +249,61 @@ function AppHeader() {
                         {iniciais}
                     </Avatar>
 
-                    <Divider orientation="vertical" flexItem sx={{ display: { xs: "none", sm: "block" }, height: 24, my: "auto" }} />
+                    <Divider
+                        orientation="vertical"
+                        flexItem
+                        sx={{ display: { xs: "none", sm: "block" }, height: 22, my: "auto" }}
+                    />
+
+                    <Tooltip title="Aparência (tema)">
+                        <IconButton
+                            aria-label="Aparência (tema)"
+                            aria-haspopup="menu"
+                            aria-expanded={Boolean(menuTemaAnchor)}
+                            onClick={(event) => setMenuTemaAnchor(event.currentTarget)}
+                            size="small"
+                            sx={{ color: "text.secondary" }}
+                        >
+                            <IconeTemaAtual fontSize="small" />
+                        </IconButton>
+                    </Tooltip>
+
+                    <Menu
+                        anchorEl={menuTemaAnchor}
+                        open={Boolean(menuTemaAnchor)}
+                        onClose={() => setMenuTemaAnchor(null)}
+                        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+                        transformOrigin={{ vertical: "top", horizontal: "right" }}
+                    >
+                        {opcoesTema.map(({ value, label, icone: Icone }) => (
+                            <MenuItem
+                                key={value}
+                                selected={choice === value}
+                                onClick={() => {
+                                    setChoice(value);
+                                    setMenuTemaAnchor(null);
+                                }}
+                                sx={{ minWidth: 170, fontSize: "13.5px" }}
+                            >
+                                <ListItemIcon>
+                                    <Icone fontSize="small" />
+                                </ListItemIcon>
+                                <ListItemText primary={label} />
+                                {choice === value && (
+                                    <CheckRoundedIcon fontSize="small" sx={{ ml: 1, color: "primary.main" }} />
+                                )}
+                            </MenuItem>
+                        ))}
+                    </Menu>
 
                     <Tooltip title="Sair">
                         <IconButton
                             aria-label="Sair"
                             onClick={handleSair}
                             size="small"
-                            sx={{
-                                width: 34,
-                                height: 34,
-                                color: "text.secondary",
-                                borderRadius: `${layoutTokens.radius.button}px`,
-                                transition: "background-color 120ms ease, color 120ms ease",
-                                "&:hover": {
-                                    color: "text.primary",
-                                    backgroundColor: "action.hover",
-                                },
-                                "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: 2 },
-                                "& svg": { fontSize: 18 },
-                            }}
+                            sx={{ color: "text.secondary", "&:hover": { color: "text.primary" } }}
                         >
-                            <LogoutRoundedIcon />
+                            <LogoutRoundedIcon fontSize="small" />
                         </IconButton>
                     </Tooltip>
                 </Box>
@@ -163,9 +319,21 @@ function TextoTruncado({ texto, secundario = false }: { texto: string; secundari
             <Typography
                 noWrap
                 variant="body2"
-                onMouseEnter={(evento) => setTruncado(evento.currentTarget.scrollWidth > evento.currentTarget.clientWidth)}
-                onFocus={(evento) => setTruncado(evento.currentTarget.scrollWidth > evento.currentTarget.clientWidth)}
-                sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: secundario ? "12px" : "13px", fontWeight: secundario ? 400 : 600, color: secundario ? "text.secondary" : "text.primary" }}
+                onMouseEnter={(evento) =>
+                    setTruncado(evento.currentTarget.scrollWidth > evento.currentTarget.clientWidth)
+                }
+                onFocus={(evento) =>
+                    setTruncado(evento.currentTarget.scrollWidth > evento.currentTarget.clientWidth)
+                }
+                sx={{
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                    fontSize: secundario ? "11.5px" : "12.5px",
+                    lineHeight: 1.25,
+                    fontWeight: secundario ? 400 : 600,
+                    color: secundario ? "text.secondary" : "text.primary",
+                }}
             >
                 {texto}
             </Typography>

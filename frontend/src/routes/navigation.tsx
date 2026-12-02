@@ -260,3 +260,29 @@ export function obterTituloDaPagina(pathname: string, search = ""): string {
 
     return rota?.titulo ?? "Novexa ERP";
 }
+
+export type BreadcrumbPagina = {
+    grupo?: string;
+    grupoDestino?: string;
+    pagina: string;
+};
+
+export function obterBreadcrumbDaPagina(pathname: string, search = ""): BreadcrumbPagina {
+    const pagina = obterTituloDaPagina(pathname, search);
+    if (pathname === "/dashboard") {
+        return { pagina: "Visão geral" };
+    }
+    if (ehRotaConfiguracao(pathname)) {
+        if (pathname === "/configuracoes") {
+            return { pagina: "Configurações" };
+        }
+        return { grupo: "Configurações", grupoDestino: "/configuracoes", pagina };
+    }
+    const area = menuPrincipal.find(
+        (item) => !item.destinoDireto && itemMenuAtivo(item, pathname, search)
+    );
+    if (area) {
+        return { grupo: area.titulo, pagina };
+    }
+    return { pagina };
+}

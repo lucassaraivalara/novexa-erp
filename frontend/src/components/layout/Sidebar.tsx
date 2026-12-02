@@ -1,169 +1,680 @@
-import StorefrontRoundedIcon from "@mui/icons-material/StorefrontRounded";
+import AddShoppingCartRoundedIcon from "@mui/icons-material/AddShoppingCartRounded";
+import ChevronLeftRoundedIcon from "@mui/icons-material/ChevronLeftRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Box, Button, ClickAwayListener, Divider, IconButton, List, ListItemButton, ListItemIcon, ListItemText, Stack, Switch, ToggleButton, ToggleButtonGroup, Tooltip, Typography, useMediaQuery, useTheme } from "@mui/material";
+import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
+import ExpandLessRoundedIcon from "@mui/icons-material/ExpandLessRounded";
+import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
+import Inventory2RoundedIcon from "@mui/icons-material/Inventory2Rounded";
+import MenuRoundedIcon from "@mui/icons-material/MenuRounded";
+import {
+    BottomNavigation,
+    BottomNavigationAction,
+    Box,
+    Button,
+    Collapse,
+    Divider,
+    Drawer,
+    IconButton,
+    List,
+    ListItemButton,
+    ListItemIcon,
+    ListItemText,
+    Paper,
+    Popover,
+    Stack,
+    Tooltip,
+    Typography,
+    useMediaQuery,
+    useTheme,
+} from "@mui/material";
+import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { itemMenuAtivo, menuPrincipal, obterCaminhoDaRota, rotaPdv, type AreaMenu } from "../../routes/navigation";
+import {
+    itemMenuAtivo,
+    menuPrincipal,
+    obterCaminhoDaRota,
+    rotaPdv,
+    type AreaMenu,
+} from "../../routes/navigation";
+import { obterTokensSemanticos } from "../../theme/tokens";
 import { layoutTokens } from "./layoutTokens";
-import { useThemeMode, type ThemeChoice } from "../../theme/ThemeModeContext";
-import { darkTokens as d } from "../../theme/darkTokens";
 
-const estiloItemClaro = {
-    minHeight: 44, px: 1.5, gap: 1, borderRadius: "6px", color: "text.secondary",
-    "&.Mui-selected": { bgcolor: "#DDF2E9", color: "#075E4B", "&:hover": { bgcolor: "#D2EBDF" } },
-    "&:hover": { bgcolor: "#F0F5F3" },
-    "&.Mui-focusVisible": { outline: "2px solid #0E7C66", outlineOffset: -2 },
-    "& .MuiListItemIcon-root": { minWidth: 20, color: "inherit", "& svg": { fontSize: 20 } },
-    "& .MuiListItemText-primary": { fontSize: 14, fontWeight: 500 },
-};
+interface SidebarProps {
+    mobileAberto?: boolean;
+    aoAbrirMobile?: () => void;
+    aoFecharMobile?: () => void;
+}
 
-export default function Sidebar() {
+export default function Sidebar({
+    mobileAberto = false,
+    aoAbrirMobile,
+    aoFecharMobile,
+}: SidebarProps) {
     const location = useLocation();
     const theme = useTheme();
-    const dark = theme.palette.mode === "dark";
-    const estiloItem = { ...estiloItemClaro, ...(dark ? {
-        "&.Mui-selected": { bgcolor: d.selected, color: d.teal, "&:hover": { bgcolor: d.selectedHover } },
-        "&:hover": { bgcolor: d.hover },
-        "&.Mui-focusVisible": { outline: `2px solid ${d.teal}`, outlineOffset: -2 },
-    } : {}) };
+    const tokens = obterTokensSemanticos(theme.palette.mode);
     const mobile = useMediaQuery(theme.breakpoints.down("sm"));
-    const { choice, setChoice } = useThemeMode();
-    const [fixado, setFixado] = useState(() => localStorage.getItem("novexa-menu-fixed") !== "false");
-    const [hovered, setHovered] = useState(false);
-    const [selecao, setSelecao] = useState<{ key: string; id: string | null }>({ key: location.key, id: null });
-    const faixaRef = useRef<HTMLDivElement | null>(null);
-    const acionadorRef = useRef<HTMLButtonElement | null>(null);
-    const painelRef = useRef<HTMLDivElement | null>(null);
-    const areas = menuPrincipal;
-    const aberta = selecao.key === location.key ? areas.find(area => area.id === selecao.id) : undefined;
-    const fechar = useCallback((restaurarFoco = true) => {
-        setSelecao({ key: location.key, id: null });
-        setHovered(false);
-        if (restaurarFoco) {
-            const nome = acionadorRef.current?.getAttribute("aria-label")?.replace(" (ícone)", "");
-            const compacto = Array.from(faixaRef.current?.querySelectorAll<HTMLElement>("a,button") ?? [])
-                .find(item => item.getAttribute("aria-label") === `${nome} (ícone)`);
-            (fixado ? acionadorRef.current : compacto)?.focus();
+
+    const [expandida, setExpandida] = useState(
+        () => localStorage.getItem("novexa-menu-fixed") !== "false"
+    );
+
+    const areasPrincipais = menuPrincipal.filter((area) => !area.rodape);
+    const areasRodape = menuPrincipal.filter((area) => area.rodape);
+
+    const grupoAtivoAtual =
+        areasPrincipais.find(
+            (area) => !area.destinoDireto && itemMenuAtivo(area, location.pathname, location.search)
+        )?.id ?? null;
+
+    const [gruposAbertos, setGruposAbertos] = useState<Record<string, boolean>>(() => {
+        const iniciais: Record<string, boolean> = {};
+        for (const area of areasPrincipais) {
+            if (!area.destinoDireto) {
+                iniciais[area.id] = area.id === grupoAtivoAtual || area.id === "vendas" || area.id === "cadastros";
+            }
         }
-    }, [location.key, fixado]);
+        return iniciais;
+    });
 
-    useEffect(() => {
-        if (!aberta && (fixado || !hovered)) return;
-        const escape = (event: KeyboardEvent) => {
-            if (event.key === "Escape") { event.preventDefault(); fechar(); }
-        };
-        window.addEventListener("keydown", escape);
-        return () => window.removeEventListener("keydown", escape);
-    }, [aberta, fixado, hovered, fechar]);
+    const [popoverGrupo, setPopoverGrupo] = useState<{
+        anchor: HTMLElement;
+        area: AreaMenu;
+    } | null>(null);
 
-    function abrir(area: AreaMenu, acionador: HTMLButtonElement, focarPainel = false) {
-        acionadorRef.current = acionador;
-        setSelecao({ key: location.key, id: focarPainel || aberta?.id !== area.id ? area.id : null });
-        if (focarPainel) requestAnimationFrame(() => painelRef.current?.querySelector<HTMLAnchorElement>("a")?.focus());
+    function alternarExpandida() {
+        const proximo = !expandida;
+        setExpandida(proximo);
+        setPopoverGrupo(null);
+        localStorage.setItem("novexa-menu-fixed", String(proximo));
     }
 
-    const menuAberto = mobile || fixado || hovered || Boolean(aberta);
-    // Somente a preferência fixada reserva a coluna; hover e submenus são sobrepostos.
-    return <Box sx={{ width: mobile || fixado ? layoutTokens.sidebar.largura : layoutTokens.sidebar.faixaIcones + 16, flexShrink: 0,
-        transition: "width 160ms ease", "@media (prefers-reduced-motion: reduce)": { transition: "none" } }}>
-        <ClickAwayListener onClickAway={() => fechar(false)}>
-            <Box component="nav" aria-label="Menu principal" sx={{
-                position: "fixed", zIndex: theme.zIndex.drawer, left: 8, top: 8,
-                height: "calc(100dvh - 16px)", display: "flex", overflow: "hidden",
-                width: mobile ? aberta ? "min(320px, calc(100vw - 16px))" : layoutTokens.sidebar.faixaIcones
-                    : layoutTokens.sidebar.faixaIcones + (menuAberto ? layoutTokens.sidebar.colunaPrincipal : 0) + (aberta ? layoutTokens.sidebar.colunaSecundaria : 0),
-                bgcolor: dark ? d.sidebar : "background.paper", border: `1px solid ${dark ? d.border : "#DCE3E9"}`, borderRadius: "12px",
-                boxShadow: dark ? d.shadow : "0 8px 28px rgba(16,27,43,.12)",
-            }} onMouseEnter={() => setHovered(true)} onMouseLeave={() => { if (!fixado) { setHovered(false); fechar(false); } }}>
-                <Stack ref={faixaRef} aria-label="Áreas compactas" sx={{ width: layoutTokens.sidebar.faixaIcones, flexShrink: 0, bgcolor: dark ? d.rail : "#111B2B", color: "#D9E3EF", alignItems: "center", py: 2, gap: 0.75,
-                    overflowY: "auto", overflowX: "hidden", scrollbarWidth: "none", "& > *": { flexShrink: 0 } }}>
-                    <Box sx={{ height: 64, display: "flex", alignItems: "flex-start", color: "#4FCAA4" }}><StorefrontRoundedIcon sx={{ fontSize: 26 }} /></Box>
-                    <Tooltip title="Vender" placement="right"><IconButton component={Link} to={obterCaminhoDaRota(rotaPdv)} aria-label="Vender (ícone)"
-                        sx={{ width: 40, height: 44, color: "#FFFFFF", bgcolor: "#0E7C66", borderRadius: "6px", "&:hover": { bgcolor: "#096653" } }}>{rotaPdv.icone}</IconButton></Tooltip>
-                    <Divider flexItem sx={{ borderColor: "#28364A", my: 1 }} />
-                    {areas.map(area => {
-                        const ativo = aberta?.id === area.id || itemMenuAtivo(area, location.pathname, location.search);
-                        if (area.destinoDireto) return <Tooltip key={area.id} title={area.titulo} placement="right">
-                            <IconButton component={Link} to={area.destinoDireto} aria-label={`${area.titulo} (ícone)`}
-                                aria-current={ativo ? "true" : undefined} onClick={() => fechar(false)}
-                                sx={{ mt: area.rodape ? "auto" : undefined, width: 40, height: 44, borderRadius: "6px",
-                                    color: ativo ? "#91E0C1" : "#C7D2E2", bgcolor: ativo ? "#223E3D" : "transparent",
-                                    "&:hover": { bgcolor: "#25354A" }, "&.Mui-focusVisible": { outline: "2px solid #4FCAA4", outlineOffset: -2 } }}>{area.icone}</IconButton>
-                        </Tooltip>;
-                        return <Tooltip key={area.id} title={area.titulo} placement="right"><IconButton aria-label={`${area.titulo} (ícone)`}
-                            aria-expanded={aberta?.id === area.id} aria-controls={aberta?.id === area.id ? "funcoes-area" : undefined}
-                            onClick={event => abrir(area, event.currentTarget)} onKeyDown={event => {
-                                if (event.key === "ArrowRight") { event.preventDefault(); abrir(area, event.currentTarget, true); }
-                            }} sx={{ width: 40, height: 44, borderRadius: "6px", color: ativo ? "#91E0C1" : "#C7D2E2",
-                                bgcolor: ativo ? "#223E3D" : "transparent", "&:hover": { bgcolor: "#25354A" },
-                                "&.Mui-focusVisible": { outline: "2px solid #4FCAA4", outlineOffset: -2 } }}>{area.icone}</IconButton></Tooltip>;
-                    })}
+    function alternarGrupo(id: string) {
+        setGruposAbertos((atual) => ({ ...atual, [id]: !(atual[id] ?? id === grupoAtivoAtual) }));
+    }
+
+    function fecharPopover() {
+        setPopoverGrupo(null);
+    }
+
+    const estiloItemBase = {
+        flex: "0 0 auto",
+        width: "100%",
+        minHeight: layoutTokens.sidebar.alturaItemMenu,
+        px: 1.25,
+        py: 0.625,
+        gap: 1.25,
+        borderRadius: `${layoutTokens.radius.button}px`,
+        color: "text.secondary",
+        transition: "background-color 140ms ease, color 140ms ease",
+        "@media (prefers-reduced-motion: reduce)": { transition: "none" },
+        "&:hover": { bgcolor: "action.hover", color: "text.primary" },
+        "&.Mui-selected": {
+            bgcolor: tokens.action.selected,
+            color: theme.palette.mode === "dark" ? tokens.primary.main : tokens.primary.dark,
+            "&:hover": { bgcolor: tokens.action.selectedHover },
+            "& .MuiListItemText-primary": { fontWeight: 600 },
+        },
+        "& .MuiListItemIcon-root": {
+            minWidth: 20,
+            color: "inherit",
+            "& svg": { fontSize: layoutTokens.sidebar.tamanhoIconeMenu },
+        },
+        "& .MuiListItemText-primary": { fontSize: "13.5px", fontWeight: 500, lineHeight: 1.35 },
+    };
+
+    const estiloSubitem = {
+        ...estiloItemBase,
+        minHeight: 34,
+        pl: 4.5,
+        pr: 1.25,
+        "& .MuiListItemText-primary": { fontSize: "13px", fontWeight: 500, lineHeight: 1.35 },
+    };
+
+    function renderizarArvoreCompleta(aoNavegar?: () => void) {
+        return (
+            <Stack sx={{ height: "100%", bgcolor: tokens.bg.sidebar }}>
+                {/* Cabeçalho da Sidebar */}
+                <Stack
+                    direction="row"
+                    sx={{
+                        height: layoutTokens.header.altura,
+                        px: 1.75,
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        borderBottom: "1px solid",
+                        borderColor: "divider",
+                        flexShrink: 0,
+                    }}
+                >
+                    <Stack
+                        component={Link}
+                        to="/dashboard"
+                        onClick={aoNavegar}
+                        direction="row"
+                        spacing={1.25}
+                        sx={{
+                            alignItems: "center",
+                            textDecoration: "none",
+                            color: "inherit",
+                            minWidth: 0,
+                            borderRadius: `${layoutTokens.radius.button}px`,
+                        }}
+                    >
+                        <Box
+                            aria-hidden="true"
+                            sx={{
+                                width: 28,
+                                height: 28,
+                                flexShrink: 0,
+                                borderRadius: "6px",
+                                bgcolor: "primary.main",
+                                color: "primary.contrastText",
+                                display: "grid",
+                                placeItems: "center",
+                                fontWeight: 800,
+                                fontSize: "15px",
+                                lineHeight: 1,
+                            }}
+                        >
+                            N
+                        </Box>
+                        <Box sx={{ minWidth: 0 }}>
+                            <Typography
+                                sx={{
+                                    fontSize: "15px",
+                                    fontWeight: 800,
+                                    lineHeight: 1.1,
+                                    color: "text.primary",
+                                }}
+                            >
+                                NOVEXA
+                            </Typography>
+                            <Typography
+                                variant="caption"
+                                sx={{ display: "block", fontSize: "10.5px", color: "text.secondary", lineHeight: 1.2 }}
+                            >
+                                Gestão &amp; PDV
+                            </Typography>
+                        </Box>
+                    </Stack>
+
+                    {mobile ? (
+                        <IconButton aria-label="Fechar menu" size="small" onClick={aoFecharMobile}>
+                            <CloseRoundedIcon fontSize="small" />
+                        </IconButton>
+                    ) : (
+                        <Tooltip title="Recolher menu">
+                            <IconButton
+                                aria-label="Recolher menu"
+                                size="small"
+                                onClick={alternarExpandida}
+                                sx={{ color: "text.secondary" }}
+                            >
+                                <ChevronLeftRoundedIcon fontSize="small" />
+                            </IconButton>
+                        </Tooltip>
+                    )}
                 </Stack>
-                {!mobile && menuAberto && <Stack sx={{ width: layoutTokens.sidebar.colunaPrincipal, flexShrink: 0, borderRight: aberta ? `1px solid ${dark ? d.border : "#E3E8ED"}` : undefined }}>
-                    <Box sx={{ height: 96, px: 2.5, pt: 2.5, flexShrink: 0 }}>
-                        <Typography sx={{ fontSize: 22, fontWeight: 800, color: dark ? d.teal : "#0E7C66" }}>NOVEXA</Typography>
-                        <Typography variant="caption" color="text.secondary">Gestão</Typography>
+
+                {/* CTA principal PDV */}
+                <Box sx={{ px: 1.5, pt: 1.5, pb: 1, flexShrink: 0 }}>
+                    <Button
+                        component={Link}
+                        to={obterCaminhoDaRota(rotaPdv)}
+                        onClick={aoNavegar}
+                        fullWidth
+                        variant="contained"
+                        color="primary"
+                        startIcon={rotaPdv.icone}
+                        sx={{
+                            justifyContent: "flex-start",
+                            minHeight: 40,
+                            px: 1.5,
+                            fontSize: "13.5px",
+                            fontWeight: 600,
+                        }}
+                    >
+                        Abrir PDV
+                    </Button>
+                </Box>
+
+                {/* Árvore de navegação 1-clique */}
+                <List
+                    aria-label="Áreas do sistema"
+                    sx={{
+                        flex: 1,
+                        minHeight: 0,
+                        overflowY: "auto",
+                        px: 1.25,
+                        py: 0.5,
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 0.25,
+                    }}
+                >
+                    {areasPrincipais.map((area) => {
+                        const ativo = itemMenuAtivo(area, location.pathname, location.search);
+
+                        if (area.destinoDireto) {
+                            return (
+                                <ListItemButton
+                                    key={area.id}
+                                    component={Link}
+                                    to={area.destinoDireto}
+                                    selected={ativo}
+                                    aria-current={ativo ? "page" : undefined}
+                                    onClick={aoNavegar}
+                                    sx={estiloItemBase}
+                                >
+                                    <ListItemIcon>{area.icone}</ListItemIcon>
+                                    <ListItemText primary={area.titulo} />
+                                </ListItemButton>
+                            );
+                        }
+
+                        const aberto = gruposAbertos[area.id] ?? area.id === grupoAtivoAtual;
+
+                        return (
+                            <Box key={area.id}>
+                                <ListItemButton
+                                    component="button"
+                                    type="button"
+                                    onClick={() => alternarGrupo(area.id)}
+                                    aria-expanded={aberto}
+                                    sx={{
+                                        ...estiloItemBase,
+                                        width: "100%",
+                                        color: ativo ? "text.primary" : "text.secondary",
+                                        "& .MuiListItemText-primary": {
+                                            fontSize: "13.5px",
+                                            fontWeight: ativo ? 600 : 500,
+                                        },
+                                    }}
+                                >
+                                    <ListItemIcon>{area.icone}</ListItemIcon>
+                                    <ListItemText primary={area.titulo} />
+                                    {aberto ? (
+                                        <ExpandLessRoundedIcon sx={{ fontSize: 18, color: "text.secondary" }} />
+                                    ) : (
+                                        <ExpandMoreRoundedIcon sx={{ fontSize: 18, color: "text.secondary" }} />
+                                    )}
+                                </ListItemButton>
+
+                                <Collapse in={aberto} timeout={150} unmountOnExit>
+                                    <List component="div" disablePadding sx={{ mt: 0.25, mb: 0.5, display: "flex", flexDirection: "column", gap: 0.25 }}>
+                                        {area.filhos.map((item) => {
+                                            const subAtivo = itemMenuAtivo(item, location.pathname, location.search);
+                                            return (
+                                                <ListItemButton
+                                                    key={item.id}
+                                                    component={Link}
+                                                    to={obterCaminhoDaRota(item.rota)}
+                                                    selected={subAtivo}
+                                                    aria-current={subAtivo ? "page" : undefined}
+                                                    onClick={aoNavegar}
+                                                    sx={estiloSubitem}
+                                                >
+                                                    <ListItemText primary={item.titulo ?? item.rota.titulo} />
+                                                </ListItemButton>
+                                            );
+                                        })}
+                                    </List>
+                                </Collapse>
+                            </Box>
+                        );
+                    })}
+                </List>
+
+                {/* Rodapé fixo: Configurações */}
+                {areasRodape.length > 0 && (
+                    <>
+                        <Divider />
+                        <List sx={{ px: 1.25, py: 1, flexShrink: 0 }}>
+                            {areasRodape.map((area) => {
+                                const ativo = itemMenuAtivo(area, location.pathname, location.search);
+                                return (
+                                    <ListItemButton
+                                        key={area.id}
+                                        component={Link}
+                                        to={area.destinoDireto ?? "/configuracoes"}
+                                        selected={ativo}
+                                        aria-current={ativo ? "page" : undefined}
+                                        onClick={aoNavegar}
+                                        sx={estiloItemBase}
+                                    >
+                                        <ListItemIcon>{area.icone}</ListItemIcon>
+                                        <ListItemText primary={area.titulo} />
+                                    </ListItemButton>
+                                );
+                            })}
+                        </List>
+                    </>
+                )}
+            </Stack>
+        );
+    }
+
+    // Mobile (< 600px): Drawer sob demanda + Bottom Navigation Bar de 56px (sem rail fixo de 72px)
+    if (mobile) {
+        const bottomValue =
+            location.pathname === "/dashboard"
+                ? "dashboard"
+                : location.pathname.startsWith("/produtos")
+                  ? "produtos"
+                  : location.pathname.startsWith("/pdv")
+                    ? "pdv"
+                    : "menu";
+
+        return (
+            <>
+                <Drawer
+                    anchor="left"
+                    open={mobileAberto}
+                    onClose={aoFecharMobile}
+                    ModalProps={{ keepMounted: false }}
+                    slotProps={{
+                        paper: {
+                            sx: {
+                                width: 276,
+                                maxWidth: "85vw",
+                                bgcolor: tokens.bg.sidebar,
+                                borderRight: "1px solid",
+                                borderColor: "divider",
+                            },
+                        },
+                    }}
+                >
+                    <Box component="nav" aria-label="Menu principal" sx={{ height: "100%" }}>
+                        {renderizarArvoreCompleta(aoFecharMobile)}
                     </Box>
-                    <Box sx={{ px: 1.25, pb: 1 }}><Button component={Link} to={obterCaminhoDaRota(rotaPdv)} fullWidth startIcon={rotaPdv.icone} variant="contained" disableElevation
-                        sx={{ justifyContent: "flex-start", height: 44, borderRadius: "6px", fontSize: 14 }}>Vender</Button></Box>
-                    <List aria-label="Áreas do sistema" sx={{ flex: 1, minHeight: 0, overflowY: "auto", px: 1.25, pt: 1.5, display: "flex", flexDirection: "column" }}>
-                        {areas.map(area => area.destinoDireto ? <ListItemButton component={Link} to={area.destinoDireto} key={area.id} aria-label={area.titulo}
-                            selected={itemMenuAtivo(area, location.pathname, location.search)}
-                            aria-current={itemMenuAtivo(area, location.pathname, location.search) ? "true" : undefined}
-                            onClick={() => fechar(false)} sx={{ ...estiloItem, flex: "0 0 auto", width: "100%", mb: 0.5, mt: area.rodape ? "auto" : undefined }}>
-                            <ListItemIcon>{area.icone}</ListItemIcon><ListItemText primary={area.titulo} />
-                        </ListItemButton> : <ListItemButton component="button" type="button" key={area.id} aria-label={area.titulo}
-                            selected={aberta?.id === area.id || itemMenuAtivo(area, location.pathname, location.search)}
-                            aria-expanded={aberta?.id === area.id} aria-controls={aberta?.id === area.id ? "funcoes-area" : undefined}
-                            onClick={event => abrir(area, event.currentTarget)} onKeyDown={event => {
-                                if (event.key === "ArrowRight") { event.preventDefault(); abrir(area, event.currentTarget, true); }
-                            }} sx={{ ...estiloItem, flex: "0 0 auto", width: "100%", mb: 0.5 }}>
-                            <ListItemIcon>{area.icone}</ListItemIcon><ListItemText primary={area.titulo} />
-                            <ChevronRightRoundedIcon sx={{ fontSize: 16, opacity: 0.5 }} />
-                        </ListItemButton>)}
-                    </List>
-                    <Divider />
-                    <Stack sx={{ px: 1.25, py: 1, gap: .5 }}>
-                        <Typography variant="caption" color="text.secondary" sx={{ px: 1 }}>Preferências</Typography>
-                        <ToggleButtonGroup exclusive size="small" value={choice} onChange={(_, value: ThemeChoice | null) => value && setChoice(value)} aria-label="Tema">
-                            <ToggleButton value="auto" aria-label="Tema automático" sx={{ px: 1, py: .4, textTransform: "none", fontSize: 12 }}>auto</ToggleButton>
-                            <ToggleButton value="light" aria-label="Tema claro" sx={{ px: 1, py: .4, textTransform: "none", fontSize: 12 }}>claro</ToggleButton>
-                            <ToggleButton value="dark" aria-label="Tema escuro" sx={{ px: 1, py: .4, textTransform: "none", fontSize: 12 }}>escuro</ToggleButton>
-                        </ToggleButtonGroup>
-                        <Stack component="label" direction="row" sx={{ px: 1, minHeight: 44, alignItems: "center", justifyContent: "space-between", cursor: "pointer" }}>
-                            <Typography variant="body2">Fixar menu</Typography>
-                            <Switch size="small" checked={fixado} onChange={event => {
-                                const proximo = event.target.checked;
-                                setFixado(proximo);
-                                localStorage.setItem("novexa-menu-fixed", String(proximo));
-                                if (!proximo) {
-                                    fechar(false);
-                                    faixaRef.current?.querySelector<HTMLAnchorElement>("a")?.focus();
-                                }
-                            }} slotProps={{ input: { "aria-label": "Fixar menu" } }} sx={{
-                                "& .MuiSwitch-switchBase.Mui-focusVisible": { outline: "2px solid", outlineColor: dark ? d.teal : "primary.main", outlineOffset: 2 },
-                            }} />
-                        </Stack>
+                </Drawer>
+
+                <Paper
+                    component="nav"
+                    aria-label="Atalhos rápidos"
+                    elevation={0}
+                    sx={{
+                        position: "fixed",
+                        bottom: 0,
+                        left: 0,
+                        right: 0,
+                        zIndex: theme.zIndex.appBar,
+                        borderTop: "1px solid",
+                        borderColor: "divider",
+                        borderRadius: 0,
+                        bgcolor: tokens.bg.header,
+                    }}
+                >
+                    <BottomNavigation
+                        showLabels
+                        value={bottomValue}
+                        sx={{
+                            height: layoutTokens.mobileBottomNav.altura,
+                            bgcolor: "transparent",
+                            "& .MuiBottomNavigationAction-root": {
+                                minWidth: 0,
+                                py: 0.75,
+                                color: "text.secondary",
+                                "&.Mui-selected": { color: "primary.main" },
+                            },
+                            "& .MuiBottomNavigationAction-label": {
+                                fontSize: "11px",
+                                fontWeight: 600,
+                                "&.Mui-selected": { fontSize: "11px" },
+                            },
+                        }}
+                    >
+                        <BottomNavigationAction
+                            value="dashboard"
+                            label="Início"
+                            icon={<DashboardRoundedIcon sx={{ fontSize: 20 }} />}
+                            component={Link}
+                            to="/dashboard"
+                        />
+                        <BottomNavigationAction
+                            value="pdv"
+                            label="PDV"
+                            icon={<AddShoppingCartRoundedIcon sx={{ fontSize: 20 }} />}
+                            component={Link}
+                            to={obterCaminhoDaRota(rotaPdv)}
+                        />
+                        <BottomNavigationAction
+                            value="produtos"
+                            label="Produtos"
+                            icon={<Inventory2RoundedIcon sx={{ fontSize: 20 }} />}
+                            component={Link}
+                            to="/produtos"
+                        />
+                        <BottomNavigationAction
+                            value="menu"
+                            label="Menu"
+                            icon={<MenuRoundedIcon sx={{ fontSize: 20 }} />}
+                            onClick={aoAbrirMobile}
+                        />
+                    </BottomNavigation>
+                </Paper>
+            </>
+        );
+    }
+
+    const larguraAtual = expandida ? layoutTokens.sidebar.expandida : layoutTokens.sidebar.recolhida;
+
+    return (
+        <Box
+            component="nav"
+            aria-label="Menu principal"
+            sx={{
+                width: larguraAtual,
+                flexShrink: 0,
+                position: "sticky",
+                top: 0,
+                height: "100dvh",
+                borderRight: "1px solid",
+                borderColor: "divider",
+                bgcolor: tokens.bg.sidebar,
+                transition: "width 160ms ease",
+                "@media (prefers-reduced-motion: reduce)": { transition: "none" },
+                overflow: "hidden",
+            }}
+        >
+            {expandida ? (
+                renderizarArvoreCompleta()
+            ) : (
+                <Stack sx={{ height: "100%", alignItems: "center" }}>
+                    <Stack
+                        sx={{
+                            height: layoutTokens.header.altura,
+                            width: "100%",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            borderBottom: "1px solid",
+                            borderColor: "divider",
+                            flexShrink: 0,
+                        }}
+                    >
+                        <Tooltip title="Expandir menu" placement="right">
+                            <IconButton
+                                aria-label="Expandir menu"
+                                size="small"
+                                onClick={alternarExpandida}
+                                sx={{ color: "text.secondary" }}
+                            >
+                                <ChevronRightRoundedIcon fontSize="small" />
+                            </IconButton>
+                        </Tooltip>
                     </Stack>
-                </Stack>}
-                {aberta && <Stack ref={painelRef} id="funcoes-area" role="region" aria-label={`Funções de ${aberta.titulo}`} sx={{ minWidth: 0, flex: 1 }}
-                    onKeyDown={event => { if (event.key === "ArrowLeft") { event.preventDefault(); fechar(); } }}>
-                    <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", height: 72, px: 2, borderBottom: `1px solid ${dark ? d.border : "#E3E8ED"}`, flexShrink: 0 }}>
-                        <Typography component="h2" sx={{ fontSize: 16, fontWeight: 700 }}>{aberta.titulo}</Typography>
-                        <Tooltip title="Fechar funções"><IconButton aria-label="Fechar funções" size="small" onClick={() => fechar()}><CloseRoundedIcon sx={{ fontSize: 18 }} /></IconButton></Tooltip>
+
+                    <Box sx={{ py: 1.25 }}>
+                        <Tooltip title="Abrir PDV" placement="right">
+                            <IconButton
+                                component={Link}
+                                to={obterCaminhoDaRota(rotaPdv)}
+                                aria-label="Abrir PDV"
+                                sx={{
+                                    width: 40,
+                                    height: 40,
+                                    bgcolor: "primary.main",
+                                    color: "primary.contrastText",
+                                    borderRadius: `${layoutTokens.radius.button}px`,
+                                    "&:hover": { bgcolor: "primary.dark" },
+                                }}
+                            >
+                                {rotaPdv.icone}
+                            </IconButton>
+                        </Tooltip>
+                    </Box>
+
+                    <Divider flexItem sx={{ mx: 1.25 }} />
+
+                    <Stack
+                        sx={{
+                            flex: 1,
+                            minHeight: 0,
+                            overflowY: "auto",
+                            py: 1,
+                            gap: 0.75,
+                            alignItems: "center",
+                            width: "100%",
+                        }}
+                    >
+                        {areasPrincipais.map((area) => {
+                            const ativo = itemMenuAtivo(area, location.pathname, location.search);
+                            if (area.destinoDireto) {
+                                return (
+                                    <Tooltip key={area.id} title={area.titulo} placement="right">
+                                        <IconButton
+                                            component={Link}
+                                            to={area.destinoDireto}
+                                            aria-label={area.titulo}
+                                            aria-current={ativo ? "page" : undefined}
+                                            sx={{
+                                                width: 40,
+                                                height: 40,
+                                                borderRadius: `${layoutTokens.radius.button}px`,
+                                                bgcolor: ativo ? tokens.action.selected : "transparent",
+                                                color: ativo
+                                                    ? theme.palette.mode === "dark"
+                                                        ? tokens.primary.main
+                                                        : tokens.primary.dark
+                                                    : "text.secondary",
+                                            }}
+                                        >
+                                            {area.icone}
+                                        </IconButton>
+                                    </Tooltip>
+                                );
+                            }
+
+                            const aberto = popoverGrupo?.area.id === area.id;
+                            return (
+                                <Tooltip key={area.id} title={area.titulo} placement="right">
+                                    <IconButton
+                                        aria-label={area.titulo}
+                                        aria-expanded={aberto}
+                                        onClick={(event) =>
+                                            setPopoverGrupo(aberto ? null : { anchor: event.currentTarget, area })
+                                        }
+                                        sx={{
+                                            width: 40,
+                                            height: 40,
+                                            borderRadius: `${layoutTokens.radius.button}px`,
+                                            bgcolor: ativo || aberto ? tokens.action.selected : "transparent",
+                                            color:
+                                                ativo || aberto
+                                                    ? theme.palette.mode === "dark"
+                                                        ? tokens.primary.main
+                                                        : tokens.primary.dark
+                                                    : "text.secondary",
+                                        }}
+                                    >
+                                        {area.icone}
+                                    </IconButton>
+                                </Tooltip>
+                            );
+                        })}
                     </Stack>
-                    <List sx={{ overflowY: "auto", minHeight: 0, p: 1.25 }}>
-                        {aberta.filhos.map(item => <Box key={item.id} component="li" sx={{ listStyle: "none" }}>
-                            <ListItemButton component={Link} to={obterCaminhoDaRota(item.rota)} onClick={() => fechar(false)}
-                                selected={itemMenuAtivo(item, location.pathname, location.search)} aria-current={itemMenuAtivo(item, location.pathname, location.search) ? "page" : undefined}
-                                sx={{ ...estiloItem, mb: 0.5 }}>
-                                <ListItemIcon>{item.rota.icone}</ListItemIcon><ListItemText primary={item.titulo ?? item.rota.titulo} />
-                            </ListItemButton>
-                        </Box>)}
-                    </List>
-                </Stack>}
-            </Box>
-        </ClickAwayListener>
-    </Box>;
+
+                    <Divider flexItem sx={{ mx: 1.25 }} />
+
+                    <Stack sx={{ py: 1, alignItems: "center" }}>
+                        {areasRodape.map((area) => {
+                            const ativo = itemMenuAtivo(area, location.pathname, location.search);
+                            return (
+                                <Tooltip key={area.id} title={area.titulo} placement="right">
+                                    <IconButton
+                                        component={Link}
+                                        to={area.destinoDireto ?? "/configuracoes"}
+                                        aria-label={area.titulo}
+                                        aria-current={ativo ? "page" : undefined}
+                                        sx={{
+                                            width: 40,
+                                            height: 40,
+                                            borderRadius: `${layoutTokens.radius.button}px`,
+                                            bgcolor: ativo ? tokens.action.selected : "transparent",
+                                            color: ativo
+                                                ? theme.palette.mode === "dark"
+                                                    ? tokens.primary.main
+                                                    : tokens.primary.dark
+                                                : "text.secondary",
+                                        }}
+                                    >
+                                        {area.icone}
+                                    </IconButton>
+                                </Tooltip>
+                            );
+                        })}
+                    </Stack>
+
+                    <Popover
+                        open={Boolean(popoverGrupo)}
+                        anchorEl={popoverGrupo?.anchor ?? null}
+                        onClose={fecharPopover}
+                        anchorOrigin={{ vertical: "top", horizontal: "right" }}
+                        transformOrigin={{ vertical: "top", horizontal: "left" }}
+                        slotProps={{
+                            paper: {
+                                sx: { ml: 1, minWidth: 210, p: 0.75 },
+                            },
+                        }}
+                    >
+                        {popoverGrupo && (
+                            <Box>
+                                <Typography
+                                    sx={{
+                                        px: 1.25,
+                                        py: 0.75,
+                                        fontSize: "12px",
+                                        fontWeight: 700,
+                                        color: "text.secondary",
+                                    }}
+                                >
+                                    {popoverGrupo.area.titulo}
+                                </Typography>
+                                <List disablePadding sx={{ display: "flex", flexDirection: "column", gap: 0.25 }}>
+                                    {popoverGrupo.area.filhos.map((item) => {
+                                        const subAtivo = itemMenuAtivo(item, location.pathname, location.search);
+                                        return (
+                                            <ListItemButton
+                                                key={item.id}
+                                                component={Link}
+                                                to={obterCaminhoDaRota(item.rota)}
+                                                selected={subAtivo}
+                                                aria-current={subAtivo ? "page" : undefined}
+                                                onClick={fecharPopover}
+                                                sx={{ ...estiloItemBase, minHeight: 34, px: 1.25 }}
+                                            >
+                                                <ListItemText primary={item.titulo ?? item.rota.titulo} />
+                                            </ListItemButton>
+                                        );
+                                    })}
+                                </List>
+                            </Box>
+                        )}
+                    </Popover>
+                </Stack>
+            )}
+        </Box>
+    );
 }
