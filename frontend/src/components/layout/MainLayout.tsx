@@ -1,22 +1,28 @@
 import { Box } from "@mui/material";
-import { Outlet, useLocation } from "react-router-dom";
+import { useState } from "react";
+import { Outlet } from "react-router-dom";
 import AppHeader from "./AppHeader";
 import { layoutTokens } from "./layoutTokens";
 import Sidebar from "./Sidebar";
 
 function MainLayout() {
-    const dashboard = useLocation().pathname === "/dashboard";
+    const [mobileMenuAberto, setMobileMenuAberto] = useState(false);
+
     return (
         <Box
             sx={{
                 display: "flex",
-                minHeight: "100vh",
+                minHeight: "100dvh",
                 width: "100%",
                 minWidth: 0,
                 backgroundColor: "background.default",
             }}
         >
-            <Sidebar />
+            <Sidebar
+                mobileAberto={mobileMenuAberto}
+                aoAbrirMobile={() => setMobileMenuAberto(true)}
+                aoFecharMobile={() => setMobileMenuAberto(false)}
+            />
 
             <Box
                 sx={{
@@ -24,10 +30,10 @@ function MainLayout() {
                     flexGrow: 1,
                     flexDirection: "column",
                     minWidth: 0,
-                    minHeight: "100vh",
+                    minHeight: "100dvh",
                 }}
             >
-                <AppHeader />
+                <AppHeader aoAbrirMenuMobile={() => setMobileMenuAberto(true)} />
 
                 <Box
                     component="main"
@@ -37,7 +43,12 @@ function MainLayout() {
                         minWidth: 0,
                         boxSizing: "border-box",
                         backgroundColor: "background.default",
-                        p: dashboard ? { xs: 1.25, sm: 1.5, md: 1.5 } : layoutTokens.conteudo.padding,
+                        p: layoutTokens.conteudo.padding,
+                        pb: {
+                            xs: `${layoutTokens.mobileBottomNav.altura + 20}px`,
+                            sm: layoutTokens.conteudo.padding.sm,
+                            md: layoutTokens.conteudo.padding.md,
+                        },
                     }}
                 >
                     <Outlet />
