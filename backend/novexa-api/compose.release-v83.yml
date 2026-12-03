@@ -1,0 +1,8 @@
+# Preparado apenas para janela autorizada. Aplicar em conjunto com os arquivos Compose vigentes de producao.
+# Conferir o ID da imagem ARM64 no manifesto MANIFESTO_CANDIDATA_V83_KIT_COMBO.md antes do startup.
+services:
+  novexa-api:
+    image: novexa-api:kit-combo-v83-220583fe
+    pull_policy: never
+    environment:
+      SPRING_FLYWAY_TARGET: "83"
