@@ -150,7 +150,9 @@ test("acesso pela central, área ativa, retorno e layout em desktop, notebook, m
         try {
             await p.getByRole("main").getByRole("link", { name: /Categorias e subcategorias/ }).click();
             await expect(p.getByRole("cell", { name: "Grupo 01", exact: true })).toBeVisible();
-            await expect(p.getByRole("navigation").getByRole("link", { name: width < 600 ? "Configurações (ícone)" : "Configurações", exact: true })).toHaveAttribute("aria-current", "true");
+            if (width < 600) await p.getByRole("navigation", { name: "Atalhos rápidos" }).getByRole("button", { name: "Mais", exact: true }).click();
+            await expect(p.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Configurações", exact: true })).toHaveAttribute("aria-current", "page");
+            if (width < 600) await p.keyboard.press("Escape");
             assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
             await p.getByRole("button", { name: "Nova categoria", exact: true }).click();
             await expect(p.getByRole("dialog").getByRole("textbox", { name: "Nome", exact: true })).toBeFocused();

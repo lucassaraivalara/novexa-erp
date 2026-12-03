@@ -42,7 +42,7 @@ test('build carrega apenas a rota pedida e mantém cache ao voltar', async t => 
     fs.mkdirSync(evidence, { recursive: true });
     fs.writeFileSync(path.join(evidence, 'after.json'), JSON.stringify({ assets, estoqueInitial: initial, estoqueReadyMs: elapsed }, null, 2));
     // Navegação SPA pelo link existente, preservando o shell.
-    await page.getByRole('link', { name: 'Vender', exact: true }).first().click();
+    await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Abrir PDV', exact: true }).click();
     await page.waitForURL('**/pdv');
     await expect(page.locator('body')).toContainText('Venda');
     const count = requests.filter(x => x.startsWith('Estoque-')).length;

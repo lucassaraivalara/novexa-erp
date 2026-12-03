@@ -113,6 +113,9 @@ test("mostra erro recuperável e repete a consulta", async (t) => {
     const page = await pageFor(t);
     let chamadas = 0;
     await page.route("http://localhost:8080/**", (route) => {
+        if (new URL(route.request().url()).pathname !== "/lojas-virtuais") {
+            return route.fulfill({ json: [] });
+        }
         chamadas += 1;
         if (chamadas === 1) {
             return route.fulfill({ status: 503, json: { detail: "Serviço temporariamente indisponível." } });

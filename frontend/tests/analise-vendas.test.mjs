@@ -69,6 +69,7 @@ async function abrir(opcoes = {}) {
             if (e.erroExportacao) { status = 503; dados = { detail: "Exportação indisponível. Tente novamente." }; }
             else return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, contentType: "text/csv;charset=UTF-8", body: '\uFEFF"Nome";"Valor"\r\n"Produto sintético";"150,00"' });
         } else if (u.pathname === "/vendas") dados = { items: [], page: 0, size: 25, totalItems: 0, totalPages: 0 };
+        else if (u.pathname === "/financeiro/caixas/sessoes/abertas") dados = [];
         else throw new Error(`Requisição não simulada: ${u.pathname}`);
         if (e.painel22 && u.pathname.endsWith("/resumo")) {
             dados.atual = { faturamento: 150, quantidadeVendas: 12, ticketMedio: 12.5, descontos: 15, participacaoDescontos: 9.09 };
@@ -152,7 +153,7 @@ test("período inválido não consulta, erro permite retry e vazio é explícito
     const { p, e } = await abrir({ query: "?aba=analise&dataInicial=2026-10-22&dataFinal=2026-10-21", erro: true });
     try {
         await expect(p.getByText(/Informe um período válido/)).toBeVisible();
-        assert.equal(e.chamadas.length, 0);
+        assert.equal(e.chamadas.filter(c => c.path.startsWith("/vendas/analise")).length, 0);
         await p.getByRole("region", { name: "Análise de vendas", exact: true }).getByLabel("Data final", { exact: true }).fill("2026-10-22");
         await expect(p.getByText("Consulta indisponível. Tente novamente.", { exact: true })).toBeVisible();
         e.erro = false; e.vazio = true;
@@ -165,7 +166,7 @@ test("perfil operacional mantém Consulta e não dispara análise gerencial", as
     const { p, e } = await abrir({ perfil: "OPERADOR" });
     try {
         await expect(p.getByText(/restrita a administradores e gerentes/)).toBeVisible();
-        assert.equal(e.chamadas.length, 0);
+        assert.equal(e.chamadas.filter(c => c.path.startsWith("/vendas/analise")).length, 0);
     } finally { await p.close(); }
 });
 
@@ -319,7 +320,7 @@ test("22.5 dias operados excluem dia sem operação dos destaques e preservam KP
   await expect(operacao.getByText('R$ 25,00',{exact:true})).toBeVisible();
   await expect(operacao.getByText(/\+45,8%/)).toBeVisible();
   await p.locator('summary').click();await expect(p.getByRole('table',{name:'Valores diários da evolução'}).getByText('Sem operação registrada',{exact:true})).toHaveCount(1);
-  assert.equal(e.chamadas.length,3);assert.deepEqual(e.erros,[]);
+  assert.equal(e.chamadas.filter(c => c.path.startsWith("/vendas/analise")).length,3);assert.deepEqual(e.erros,[]);
  }finally{await p.close()}
 });
 

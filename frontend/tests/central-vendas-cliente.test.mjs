@@ -84,6 +84,7 @@ async function abrir(operacional = false, opcoes = {}) {
                     totalPages: estado.paginasRecebiveis?.length ?? 1 };
             }
         }
+        else if (u.pathname === "/financeiro/caixas/sessoes/abertas") data = [];
         else if (u.pathname === "/devolucoes") data = { items: [], page: Number(params.page), size: Number(params.size), totalItems: 0, totalPages: 0 };
         else if (u.pathname === "/clientes/buscar") {
             if (params.termo === "antiga") await new Promise(r => setTimeout(r, 1000));
@@ -390,7 +391,7 @@ test("listagem gerencial com layout real preserva dados e acoes sem overflow em 
                 assert.equal(await main.getByRole("article").count(), 3);
                 assert.ok(await main.getByRole("article", { name: "Venda #30" }).getByText("Sessão #42", { exact: true }).isVisible());
             }
-            assert.equal(estado.requests.some(r => r.path !== "/vendas"), false);
+            assert.equal(estado.requests.some(r => r.path !== "/vendas" && r.path !== "/financeiro/caixas/sessoes/abertas"), false);
             await page.screenshot({ path: `node_modules/.cache/central-vendas/listagem-${width}.png`, fullPage: true });
         } finally { await page.close(); }
     }
@@ -489,7 +490,7 @@ test("selecionar/trocar/limpar Cliente envia ID, reseta pagina e preserva period
         await page.getByRole("button", { name: "Próxima página" }).click();
         await esperar(() => ultimaVenda(estado).page === "1");
         await campo.hover();
-        await page.getByRole("button", { name: "Clear" }).click();
+        await page.getByRole("button", { name: "Limpar", exact: true }).click();
         await esperar(() => ultimaVenda(estado).clienteId === undefined && ultimaVenda(estado).page === "0");
         for (const [nome, valor] of Object.entries(outros)) assert.equal(ultimaVenda(estado)[nome], valor);
         assert.ok(estado.requests.every(r => !r.params.empresaId && !r.params.tenantId));
@@ -525,7 +526,7 @@ test("ClienteAutocomplete padrao conserva apenas ativos e rotulo operacional sem
         await selecionar(campo, page, "Loja");
         assert.match(await campo.inputValue(), /Cliente remoto/);
         assert.deepEqual(buscas(estado)[0].params, { termo: "Loja" });
-        await page.getByRole("button", { name: "Clear" }).click(); assert.equal(await campo.inputValue(), "");
+        await page.getByRole("button", { name: "Limpar", exact: true }).click(); assert.equal(await campo.inputValue(), "");
     } finally { await page.close(); }
 });
 

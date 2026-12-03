@@ -194,7 +194,7 @@ test("AppHeader renderiza a logomarca da empresa autenticada com fallback para o
 
     assert.match(fonte, /sessao\?\.empresa\?\.logomarca/);
     assert.match(fonte, /nomeFantasia\?\.trim\(\) \|\| sessao\?\.empresa\?\.razaoSocial\?\.trim\(\) \|\| "Empresa"/);
-    assert.match(fonte, /mostrarLogomarca \? \(/);
+    assert.match(fonte, /mostrarLogomarca && logomarcaEmpresa && \(/);
     assert.match(fonte, /component="img"/);
     assert.match(fonte, /onError=\{\(\) => setLogomarcaComErro\(true\)\}/);
 });

@@ -747,7 +747,7 @@ test("Cliente opcional usa busca remota, preserva matches de documento/fantasia,
         await page.getByText("Cliente: Cliente remoto").waitFor();
         assert.deepEqual(consultas(estado, "clientes").map(r => r.termo), ["Loja"]);
         await page.getByRole("button", { name: "F8 Cliente" }).click();
-        await page.getByRole("button", { name: "Clear" }).click();
+        await page.getByRole("button", { name: "Limpar", exact: true }).click();
         assert.equal(await page.getByText("Cliente: Cliente remoto").count(), 0);
         assert.equal(estado.requests.some(r => r.path === "/clientes/opcoes"), false);
     } finally { await page.close(); }

@@ -481,8 +481,9 @@ test("desktop/mobile seguem identidade atual sem overflow; screenshot comparativ
     await mkdir("node_modules/.cache/contas-receber", { recursive: true });
     for (const width of [1440, 1024, 390]) {
         const { page, errors } = await abrir({}, { width, height: 1000 }); try {
+            if (width < 600) await page.getByRole("navigation", { name: "Atalhos rápidos" }).getByRole("button", { name: "Mais", exact: true }).click();
             const nav = page.getByRole("navigation", { name: "Menu principal" });
-            await nav.getByRole("button", { name: width < 600 ? "Financeiro (ícone)" : "Financeiro", exact: true }).click();
+            await nav.getByRole("button", { name: "Financeiro", exact: true }).click();
             const acesso = nav.getByRole("link", { name: "Contas a Receber", exact: true });
             await expect(acesso).toHaveAttribute("aria-current", "page");
             assert.equal(await acesso.getAttribute("href"), base);
