@@ -58,3 +58,21 @@ O relatório do Argon registra, entre outros resultados, login 1/4, ui-component
 | BRANCH-BACKUP | Pendente: planejar backup/restauração antes de sincronizar worktrees. Nenhuma sincronização ocorreu. |
 
 Nenhuma regressão funcional foi observada nos testes direcionados e no smoke. Esse resultado não fecha a suíte integral, os achados de segurança ou a aprovação da nova baseline.
+
+## Estado vigente após homologação — Etapa 05.3 (03/12/2026)
+
+| Achado / gate | Estado atual | Responsável / próxima ação |
+|---|---|---|
+| TEC-013 | Correção 6a8e5f61 integrada pelo merge a7f9b465; parser/formatação monetária passaram e os fluxos sintéticos de cartão, caixa e reversão financeira reconciliaram em centavos. | Resolvido nesta composição; preservar |
+| TEC-007/008/012 | Runner isolado e smoke técnico integrados; runner oficial integration ativo. Restart restrito ao ambiente integration recuperou erro Vite 504 Outdated Optimize Dep. | Infra recuperada; observar em homologações futuras |
+| TEST-UX-FULL | 829 testes: 809 PASS, 16 FAIL, 4 SKIP (15m15s). Recorte diagnóstico: 276 testes, 261 PASS, 15 FAIL (6m15.9s). Uma falha adicional do primeiro run não se repetiu. | Codex 02/QA deve reconciliar fixtures/seletores/tokens obsoletos sem remover casos; rever o caso não reproduzido e completar assertions interrompidas |
+| TEST-UX-CAUSE | Falhas repetidas apontam chamadas globais do AppHeader (consulta de caixa), landmarks de navegação sem escopo, rótulo pt-BR do Autocomplete, token de cor antigo e seletores antigos da Sidebar. Há verificações que não alcançam suas assertions funcionais após falhar a primeira asserção. Nenhuma delas foi mascarada ou corrigida nesta etapa. | Manter gate aberto até atualização fundamentada e novo run integral |
+| BACKEND-FOCUSED | 408 executados; 406 PASS, 0 FAIL/ERROR, 2 SKIP; H2 em memória. | Gate direcionado aprovado; não equivale à suíte backend integral |
+| TEC-009 | Consulta NPM controlada não retornou metadados de advisories utilizáveis; resultado inconclusivo, sem alteração de dependências. | Repetir apenas quando registry/mirror confiável responder |
+| UX-ARG-005 | Pendência de autorização/permissões do OPERADOR. Testes confirmaram ausência da ação Liquidar para OPERADOR no fluxo observado; isso não substitui investigação de todas as rotas/recursos. | Investigar separadamente; sem política nova nesta etapa |
+| TEC-001 | JWT continua em localStorage; risco sem decisão de mitigação. | Responsável de segurança/produto |
+| PROD-FRONTEND | Versão efetivamente servida em produção não confirmada; nenhum acesso a produção foi realizado. | Obter evidência autorizada |
+| BRANCH-BACKUP | Estratégia de backup/restauração local ainda pendente; worktrees não foram sincronizadas. | Definir antes de qualquer sincronização |
+| BASELINE-05.3 | Homologação operacional apresentou resultados positivos nos fluxos prioritários, mas o gate frontend permanece vermelho. | NO-GO para nova baseline até reconciliação, novo run e aprovação do proprietário |
+
+Dados sintéticos de homologação permanecem no banco local novexa_ux_evolution_v82; as vendas #5 e #6 foram canceladas e o recebível liquidado foi cancelado preservando seu histórico. A sessão de caixa preexistente #1 permaneceu aberta. Nenhum dado de produção, gateway externo, migration ou outra worktree foi utilizado/modificado.

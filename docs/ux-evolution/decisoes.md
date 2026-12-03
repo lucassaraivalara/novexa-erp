@@ -46,3 +46,17 @@ Ficam vigentes e aprovadas pelo proprietário as seguintes decisões de produto:
 | Composição conjunta | Integrada e validada nos gates iniciais | Homologação visual conjunta ainda aguardada; suíte integral reservada à 05.3 | HEAD de código `40abf106`; baseline ainda não aprovada |
 
 As decisões acima não aprovam TEC-001, TEC-009 ou UX-ARG-005, não confirmam a versão implantada do frontend e não autorizam a suíte integral da Etapa 05.3 antes da autorização do proprietário.
+
+## Registro de homologação — Etapa 05.3 (03/12/2026)
+
+Esta etapa não altera decisões de produto. Permanecem vigentes UX-DEC-01 a UX-DEC-09, incluindo a stack React/TypeScript/MUI, evolução incremental do Design System, identidade aprovada, comportamento da Sidebar, preferências persistidas, navegação por teclado, LOGIN-ID-01 futuro e preservação das operações existentes.
+
+| Estado | Registro |
+|---|---|
+| Implementação | Codex 04.2/04.3 e Argon 05.1–05.1.3 integrados nos merges a7f9b465 e 40abf106 |
+| Aprovação técnica | 04.2 aprovada com ressalvas; 04.3/TEC-013 aprovada |
+| Aprovação visual | 05.1, 05.1.2 e 05.1.3 aprovadas pelo proprietário |
+| Homologação combinada | Executada em ambiente sintético; backend direcionado aprovado, suíte frontend integral com falhas a reconciliar |
+| Baseline | Não aprovada nem estabelecida; recomendação NO-GO até reconciliação dos gates e decisão do proprietário |
+
+As falhas de testes classificadas como seletores, chamadas de shell ou tokens antigos não constituem aprovação automática para alterar comportamento de produto nem para enfraquecer assertions. Qualquer correção na aplicação que venha a ser necessária depende de diagnóstico e autorização próprios. TEC-001, TEC-009 e UX-ARG-005 permanecem pendentes, assim como a confirmação da versão implantada do frontend e o plano de backup das branches.

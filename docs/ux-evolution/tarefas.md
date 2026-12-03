@@ -67,3 +67,36 @@ O caminho `codex` permanece na branch excluída `feat/ux-operator-auth` (`c39f6b
 - Responsável técnico/proprietário: investigar UX-ARG-005 (OPERADOR) e decidir sobre TEC-001 (JWT em localStorage).
 - Codex 02 / responsável por dependências: reavaliar TEC-009 quando o registry estiver acessível.
 - Codex 02: obter evidência autorizada da versão frontend em produção e propor estratégia de backup local antes de sincronizações.
+
+## Quadro vigente após Etapa 05.3 — 03/12/2026
+
+| Responsável | Referência | Estado | Próxima dependência |
+|---|---|---|---|
+| Codex 01 | feat/ux-development, commit aprovado 6a8e5f61730620e3cf001667f4d4ef3ad354af02; merge a7f9b465 | 04.2 aprovada com ressalvas e 04.3/TEC-013 aprovadas; código integrado. Não sincronizar a worktree nesta etapa. | Aguardar nova baseline aprovada e plano de backup |
+| Argon | audit/ux-review, commit integrado 5bdf97dd7f148c64dbc616f47353e44ad0ecb4ab; merge 40abf106 | 05.1, 05.1.2 e 05.1.3 concluídas e aprovadas visualmente; código integrado. | Aguardar nova baseline aprovada e plano de backup |
+| Codex 02 | integration/ux-evolution, composição de código 9a97b23d | 05.2 integrada; 05.3 executada. Suite frontend reprovou 16/829 (15 repetiram no recorte), backend direcionado passou 406/408 com 2 skips. Sem correção de código/teste nesta homologação. | Classificar e reconciliar falhas/asserções sem reduzir cobertura; completar verificações interrompidas |
+| Copilot | chore/ux-quality, b0c2d01a | Suspenso e preservado; nenhuma sincronização. | Aguardar autorização posterior |
+| Worktree codex | feat/ux-operator-auth, c39f6b13 | Excluída da integração; ativos não rastreados preservados. | Auditoria de permissões continua separada |
+| Proprietário do produto | — | Aprovações visuais 05.1/05.1.2/05.1.3 e técnicas 04.2/04.3 registradas. A baseline não foi estabelecida. | Inspecionar ambiente e decidir os gates pendentes |
+
+### Entregas e gates da homologação
+
+- Concluídas e integradas: Codex 04.2/04.3 e Argon 05.1–05.1.3, nos merges registrados na Etapa 05.2.
+- Homologação operacional: fluxos prioritários sintéticos de autenticação, navegação, Dashboard, produto/imagem/estoque, venda em dinheiro e cartão, recebíveis e reversão financeira executados. Ver matriz e limites no relatório 05.3.
+- Automação frontend: 829 total; 809 pass, 16 fail, 4 skip. Recorte de diagnóstico: 276 total; 261 pass, 15 fail. Um caso adicional do primeiro run não se reproduziu no recorte.
+- Backend direcionado: 408 total; 406 pass, 0 fail/error, 2 skip; somente H2 em memória.
+- Baseline compartilhada: não estabelecida. A aprovação visual e a aprovação técnica das entregas não substituem os gates da composição.
+
+### Backlog vigente e dependências
+
+1. Codex 02/QA classifica as falhas repetidas de mocks, seletores e tokens visuais; revisar a 16.ª falha do primeiro run que não reproduziu. Corrigir somente contratos de teste comprovadamente obsoletos, preservar expectativas funcionais e rodar novamente a suíte integral.
+2. Confirmar as verificações funcionais que foram interrompidas por assertions anteriores, em especial seleção/limpeza de cliente, layout da Central de Vendas e recuperação de Minha Loja Virtual.
+3. TEC-009: repetir a consulta de advisories NPM quando o registry responder com metadados utilizáveis; sem atualização de dependências.
+4. UX-ARG-005: investigar autorização por perfil e exposição de dados do OPERADOR; não implementar política nova sem aprovação.
+5. TEC-001: registrar decisão de produto/segurança sobre JWT em localStorage.
+6. PROD-FRONTEND: obter evidência autorizada do frontend efetivamente implantado; não inferir pelo HEAD da main.
+7. BRANCH-BACKUP: decidir backup/restauração antes de sincronizar qualquer worktree.
+8. Após resolver os gates e obter autorização explícita do proprietário: registrar um novo SHA como baseline somente na integration/ux-evolution; depois planejar sincronização individual e fast-forward dos agentes, com worktrees limpas e backup aprovado.
+9. Onda 2, release, push e deploy continuam fora do escopo e exigem autorização própria.
+
+Os snapshots anteriores deste arquivo descrevem o estado de suas respectivas datas. Este quadro é o estado vigente após a Etapa 05.3.

@@ -348,3 +348,15 @@ Os testes legados foram alinhados às decisões visuais e aos contratos atuais s
 Persistem como pendências: advisories NPM inconclusivos por indisponibilidade do registry; suíte integral; investigação das permissões do OPERADOR; risco de JWT em localStorage; confirmação da versão efetivamente implantada do frontend; e estratégia de backup das branches locais. Não houve acesso a produção, push, deploy, sincronização de worktrees ou alteração de migrations.
 
 O estado detalhado, os conflitos, testes, worktrees e gates para a próxima baseline constam em [Etapa 05.2 — primeira integração](./etapa-05.2-primeira-integracao.md) e no [status consolidado](./coordenacao/status-consolidado.md).
+
+## Atualização COORD-02 — Etapa 05.3 (03/12/2026)
+
+A homologação conjunta autorizada foi executada na branch integration/ux-evolution, sobre o HEAD de código 9a97b23d15ef3656d8dd8e110a4d26d2406a7c32. O runner oficial manteve Frontend 5173 e Backend 8080 disponíveis, com readiness UP e banco sintético novexa_ux_evolution_v82.
+
+A suíte frontend integral executou 829 testes: 809 aprovados, 16 reprovados e 4 ignorados, em 15m15s. A repetição direcionada das áreas reprovadas executou 276 testes: 261 aprovados e 15 reprovados, em 6m15.9s. A validação backend direcionada executou 408 testes: 406 aprovados e 2 ignorados, sem falhas, em 1m43s. Build e TypeScript passaram. As falhas frontend incluem contratos de mocks/seletores/cores que não acompanham o shell aprovado; como algumas assertions interrompem a verificação funcional, o gate integral permanece aberto.
+
+A homologação operacional confirmou login/logout, navegação da Sidebar e teclado, Dashboard e titularidade do caixa, cadastro sintético de produto com imagem local, estoque, vendas em dinheiro/cartão e conciliação dos registros financeiros após cancelamentos sintéticos. As contas financeiras foram conferidas em centavos brasileiros; a regressão TEC-013 permaneceu preservada. Não foi observado uso de gateway ou recurso de produção. A consulta NPM não forneceu dados de advisories utilizáveis; TEC-009 continua inconclusivo.
+
+Estado vigente: homologação executada, sem alteração de código da aplicação; NO-GO para estabelecer nova baseline enquanto as falhas da suíte e as verificações interrompidas não forem reconciliadas. As aprovações visual/técnica anteriores permanecem registradas e distintas da homologação, integração e baseline.
+
+Relatório detalhado: [Etapa 05.3 — homologação conjunta](./etapa-05.3-homologacao-conjunta.md). Screenshots representativos: [evidências](./etapa-05.3-evidencias/).

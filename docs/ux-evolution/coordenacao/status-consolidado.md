@@ -335,3 +335,40 @@ Os testes legados foram alinhados às decisões aprovadas: textos/cores atuais, 
 **Recomendação: GO condicional para a homologação visual/conjunta**, após inspeção do proprietário no ambiente 5173. **Não aprovar a nova baseline ainda**: a suíte integral e os gates da Etapa 05.3 permanecem obrigatórios. Nenhuma atividade da 05.3 foi iniciada; aguarda autorização do proprietário.
 
 Relatório detalhado da etapa: [etapa-05.2-primeira-integracao.md](../etapa-05.2-primeira-integracao.md).
+
+---
+
+## COORD-02 — Estado consolidado após Etapa 05.3 (03/12/2026)
+
+### Resultado
+
+A composição integrada foi homologada em integration/ux-evolution, com HEAD de código 9a97b23d15ef3656d8dd8e110a4d26d2406a7c32 antes/depois dos testes. Não houve merge novo, alteração da aplicação, atualização de testes, migration, push, deploy ou sincronização de worktrees nesta etapa.
+
+| Validação | Resultado |
+|---|---|
+| Frontend integral | 829 total; 809 PASS, 16 FAIL, 4 SKIP; 15m15s |
+| Recorte dos arquivos com falhas | 276 total; 261 PASS, 15 FAIL, sem skips; 6m15.9s |
+| Backend direcionado | 408 total; 406 PASS, 0 FAIL/ERROR, 2 SKIP; 1m43s; H2 em memória |
+| Build / TypeScript | PASS via pretest |
+| Ambientes locais | Runner oficial integration-backend=True, integration-frontend=True; frontend HTTP 200, backend readiness UP |
+| NPM advisories | Inconclusivo; registry não retornou dados de advisories utilizáveis |
+| Baseline | NO-GO até reconciliar a suíte, rever uma falha não reproduzida e completar assertions interrompidas |
+
+As falhas repetidas são detalhadas no relatório da Etapa 05.3. A classificação preliminar aponta fixtures que contam chamadas globais do novo AppHeader, seletores genéricos/antigos, rótulo de acessibilidade pt-BR, cor de tema anterior e teste estático acoplado à forma do JSX. Esses casos explicam incompatibilidades do teste, mas não substituem a validação funcional que algumas assertions não alcançaram.
+
+### Worktrees
+
+| Caminho | Branch / HEAD | Situação |
+|---|---|---|
+| integration | integration/ux-evolution / código 9a97b23d | Aplicação sem alterações; contém screenshots da Etapa 05.3 e artefatos de teste não rastreados preservados; somente documentação/evidências desta coordenação poderá ser commitada |
+| codex | feat/ux-operator-auth / c39f6b13 | Branch explicitamente excluída, não modificada; assets não rastreados preservados. O commit 04.3 integrado continua referenciado pelo histórico/branch local aprovado |
+| argon | audit/ux-review / 5bdf97dd | Sem alterações; preservada |
+| copilot | chore/ux-quality / b0c2d01a | Suspensa e sem alterações |
+
+### Backlog e próximas ações
+
+1. Revisar as 15 falhas repetidas e a falha adicional que não reproduziu; ajustar somente testes cuja expectativa obsoleta esteja demonstrada, sem remover cobertura. Rodar a suíte integral após as alterações legítimas.
+2. Reexecutar os cenários funcionais interrompidos por seletores/mocks, e completar verificações de cliente opcional, Central de Vendas e recuperação da loja virtual.
+3. Manter abertas TEC-009 (NPM), UX-ARG-005 (permissões OPERADOR), TEC-001 (JWT em localStorage), PROD-FRONTEND (versão implantada não confirmada) e BRANCH-BACKUP.
+4. Conservar o banco sintético V82 e a sessão de caixa #1 aberta para inspeção; ambiente http://127.0.0.1:5173 disponível ao proprietário.
+5. Obter nova autorização do proprietário somente após apresentar os gates revisados para estabelecer baseline. Nenhuma baseline foi marcada ou branch sincronizada nesta etapa.
