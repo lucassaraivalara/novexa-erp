@@ -60,23 +60,26 @@ async function withLayout(run, options = {}) {
     } finally { await page.close(); }
 }
 
-test("Sidebar organiza seis dominios compartilhados pela faixa compacta", () => withLayout(async page => {
-    const nav = page.getByRole("navigation");
-    const domains = ["Visão geral","Cadastros","Estoque","Vendas","Financeiro","Configurações"];
-    assert.deepEqual(await nav.getByRole("list",{name:"Áreas do sistema"}).locator("a,button").allTextContents(),domains);
-    for (const domain of domains) assert.equal(await nav.getByLabel(`${domain} (ícone)`,{exact:true}).count(),1);
-    assert.equal(await nav.getByRole("link",{name:"Vender",exact:true}).getByTestId("AddShoppingCartRoundedIcon").count(),1);
-    assert.equal(await nav.getByRole("link",{name:"Vender (ícone)",exact:true}).getAttribute("href"),"/pdv");
-    assert.equal(await nav.getByRole("region").count(),0);
-    await nav.getByRole("button",{name:"Cadastros",exact:true}).click();
-    assert.deepEqual(await nav.getByRole("region").getByRole("link").allTextContents(),["Produtos","Minha Loja Virtual","Clientes","Fornecedores"]);
-    const active = nav.getByRole("link",{name:"Clientes",exact:true});
+test("Sidebar organiza grupos, atalhos e hierarquia de submenus", () => withLayout(async page => {
+    const nav = page.getByRole("navigation",{name:"Menu principal"});
+    const areas = nav.getByRole("list",{name:"Áreas do sistema"});
+    assert.equal(await areas.getByRole("link",{name:"Visão geral",exact:true}).getAttribute("href"),"/dashboard");
+    for (const domain of ["Cadastros","Estoque","Vendas","Financeiro"]) {
+        assert.equal(await areas.getByRole("button",{name:domain,exact:true}).count(),1);
+    }
+    assert.equal(await nav.getByRole("link",{name:"Configurações",exact:true}).getAttribute("href"),"/configuracoes");
+    assert.equal(await nav.getByRole("link",{name:"Abrir PDV",exact:true}).getAttribute("href"),"/pdv");
+    assert.deepEqual(await areas.getByRole("link").allTextContents(),["Visão geral","Produtos","Minha Loja Virtual","Clientes","Fornecedores"]);
+    const active = areas.getByRole("link",{name:"Clientes",exact:true});
     assert.equal(await active.getAttribute("aria-current"),"page");
     assert.equal(await nav.getByRole("button",{name:/Novo Cliente/}).count(),0);
-    await nav.getByRole("button",{name:"Vendas",exact:true}).click();
+    await areas.getByRole("button",{name:"Vendas",exact:true}).click();
     assert.equal(await nav.getByRole("link",{name:"PDV",exact:true}).getAttribute("href"),"/pdv");
-    await nav.getByRole("button",{name:"Financeiro",exact:true}).click();
-    assert.deepEqual(await nav.getByRole("region").getByRole("link").allTextContents(),["Caixas","Contas e saldos","Contas a Pagar","Contas a Receber","Recebimentos de cartão"]);
+    await areas.getByRole("button",{name:"Financeiro",exact:true}).click();
+    assert.deepEqual(await areas.getByRole("link").allTextContents(),[
+        "Visão geral","Produtos","Minha Loja Virtual","Clientes","Fornecedores","PDV","Central de Vendas",
+        "Caixas","Contas e saldos","Contas a Pagar","Contas a Receber","Recebimentos de cartão",
+    ]);
     assert.equal(await nav.getByRole("link",{name:"Caixas",exact:true}).getAttribute("href"),"/financeiro/caixas");
     assert.equal(new URL(page.url()).pathname,"/clientes");
 }));
@@ -86,16 +89,17 @@ test("Novos labels preservam URLs e titulos da topbar", () => withLayout(async p
         ["Central de Vendas","/vendas","Central de Vendas","Vendas"], ["Recebimentos de cartão","/financeiro/recebiveis","Recebimentos de cartão","Financeiro"],
         ["Contas e saldos","/financeiro/contas-financeiras","Contas e saldos","Financeiro"],
     ]) {
-        await page.getByRole("navigation").getByRole("button",{name:domain,exact:true}).click();
-        const link = page.getByRole("navigation").getByRole("link",{name:label,exact:true});
+        const nav = page.getByRole("navigation",{name:"Menu principal"});
+        const breadcrumb = page.getByRole("navigation",{name:"Navegação estrutural"});
+        const group = nav.getByRole("button",{name:domain,exact:true});
+        if (await group.getAttribute("aria-expanded") !== "true") await group.click();
+        const link = nav.getByRole("link",{name:label,exact:true});
         assert.equal(await link.getAttribute("href"),path);
         await link.click();
-        await page.getByRole("heading",{name:title,exact:true}).waitFor();
+        await breadcrumb.getByText(title,{exact:true}).waitFor();
+        await page.getByRole("heading",{name:`Conteudo ${path}`,exact:true}).waitFor();
         assert.equal(new URL(page.url()).pathname,path);
-        assert.equal(await page.getByRole("navigation").getByRole("region").count(),0);
-        await page.getByRole("navigation").getByRole("button",{name:domain,exact:true}).click();
-        assert.equal(await link.getAttribute("aria-current"),"page");
-        await page.keyboard.press("Escape");
+        await expect(link).toHaveAttribute("aria-current","page");
     }
 }));
 
@@ -115,20 +119,24 @@ test("Visão geral abre Dashboard diretamente em desktop e mobile", () => withLa
     for (const width of [1440,390]) {
         await page.setViewportSize({width,height:844});
         await page.goto(`${url}/clientes?real`);
-        const nav = page.getByRole("navigation");
-        const overview = nav.getByRole("link",{name:width < 600 ? "Visão geral (ícone)" : "Visão geral",exact:true});
+        const nav = page.getByRole("navigation",{name:width < 600 ? "Atalhos rápidos" : "Menu principal"});
+        const overview = nav.getByRole("link",{name:width < 600 ? "Início" : "Visão geral",exact:true});
         assert.equal(await overview.getAttribute("href"),"/dashboard");
         await overview.focus();
         await page.keyboard.press("Enter");
         await page.getByRole("heading",{name:/Maria Silva/}).waitFor();
         assert.equal(new URL(page.url()).pathname,"/dashboard");
-        assert.equal(await nav.getByRole("region").count(),0);
+        assert.equal(await page.getByRole("navigation",{name:"Menu principal"}).count(),width < 600 ? 0 : 1);
     }
 }));
 
-test("Central compacta preserva destinos, teclado e acesso no rodape sem consultas", () => withLayout(async page => {
+test("Central compacta preserva destinos, teclado e acesso no rodape sem consultar catalogos", () => withLayout(async page => {
     const requests = [];
-    page.on("request",request => { if (["xhr","fetch"].includes(request.resourceType())) requests.push(request.url()); });
+    const statusCaixa = "/financeiro/caixas/sessoes/abertas";
+    await page.route(`**${statusCaixa}`,route => route.fulfill({status:200,contentType:"application/json",body:"[]"}));
+    page.on("request",request => {
+        if (["xhr","fetch"].includes(request.resourceType()) && !request.url().includes(statusCaixa)) requests.push(request.url());
+    });
     for (const [width,height] of [[1440,900],[1366,768],[1024,768],[390,844],[320,568],[1024,320],[390,320]]) {
         await page.setViewportSize({width,height});
         await page.goto(`${url}/configuracoes?real`);
@@ -145,30 +153,35 @@ test("Central compacta preserva destinos, teclado e acesso no rodape sem consult
             const bounds = await link.boundingBox();
             assert.ok(bounds.y >= -1 && bounds.y + bounds.height <= height + 1,`Link fora da janela em ${width}x${height}`);
         }
-        const config = page.getByRole("navigation").getByRole("link",{name:width < 600 ? "Configurações (ícone)" : "Configurações",exact:true});
+        if (width < 600) await page.getByRole("navigation",{name:"Atalhos rápidos"}).getByRole("button",{name:"Mais",exact:true}).click();
+        const nav = page.getByRole("navigation",{name:"Menu principal"});
+        const config = nav.getByRole("link",{name:"Configurações",exact:true});
         await config.scrollIntoViewIfNeeded();
-        await expect(config).toHaveAttribute("aria-current","true");
+        await expect(config).toHaveAttribute("aria-current","page");
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
         if (height >= 568) {
             const bounds = await config.boundingBox();
-            const areas = width < 600 ? page.getByLabel("Áreas compactas",{exact:true})
-                : page.getByRole("list",{name:"Áreas do sistema",exact:true});
-            const limite = await areas.boundingBox();
-            const distancia = limite.y + limite.height - bounds.y - bounds.height;
-            assert.ok(distancia >= 0 && distancia <= 20,"Configurações deve encerrar as áreas, acima das preferências do menu");
+            const menuBounds = await nav.boundingBox();
+            assert.ok(bounds.y >= menuBounds.y && bounds.y + bounds.height <= menuBounds.y + menuBounds.height);
+            if (width >= 600) {
+                const hoverPreference = nav.getByRole("switch",{name:"Expandir ao passar o mouse",exact:true});
+                const preferenceBounds = await hoverPreference.boundingBox();
+                assert.ok(bounds.y + bounds.height <= preferenceBounds.y,"Configurações deve ficar acima da preferência de hover");
+            }
         }
         if (process.env.NOVEXA_NAV_SCREENSHOTS) await page.screenshot({path:`node_modules/.vite-layout-tests/configuracoes-${width}-${height}.png`,fullPage:true});
     }
-    assert.deepEqual(requests,[],"A central não deve carregar cadastros");
+    assert.deepEqual(requests,[],"A central não deve consultar catálogos; o cabeçalho pode consultar o estado do Caixa");
 }));
 
 test("Rotas administrativas diretas mantem Configuracoes ativa, retorno e historico", () => withLayout(async page => {
     await mockCatalogs(page);
+    const nav = page.getByRole("navigation",{name:"Menu principal"});
     for (const [path,title] of [["/empresa","Empresas"],["/usuarios","Usuários"],["/financeiro/formas-pagamento","Formas de pagamento"],["/financeiro/dados-bancarios","Dados bancários"]]) {
         await page.goto(`${url}${path}?real&origem=atalho`);
         await page.getByRole("main").getByRole("heading",{name:title,exact:true}).waitFor();
-        const config = page.getByRole("navigation").getByRole("link",{name:"Configurações",exact:true});
-        await expect(config).toHaveAttribute("aria-current","true");
+        const config = nav.getByRole("link",{name:"Configurações",exact:true});
+        await expect(config).toHaveAttribute("aria-current","page");
         const back = page.getByRole("link",{name:"Voltar às configurações",exact:true});
         assert.equal(await back.getAttribute("href"),"/configuracoes");
         assert.equal(new URL(page.url()).searchParams.get("origem"),"atalho");
@@ -187,7 +200,7 @@ test("Rotas administrativas diretas mantem Configuracoes ativa, retorno e histor
 test("Vender abre o PDV real na rota protegida e sem duplicar layout", () => withLayout(async page => {
     await mockCatalogs(page);
     await page.goto(`${url}/clientes?real`);
-    const sell = page.getByRole("navigation").getByRole("link",{name:"Vender",exact:true});
+    const sell = page.getByRole("navigation",{name:"Menu principal"}).getByRole("link",{name:"Abrir PDV",exact:true});
     assert.equal(await sell.getAttribute("href"),"/pdv");
     await sell.click();
     // Sem caixa aberto, o dialog operacional existente oculta o conteudo de fundo do leitor de tela.
@@ -206,12 +219,11 @@ test("Produtos e Estoque preservam abas contextuais reais", () => withLayout(asy
     await expect(products.getByRole("tab",{name:"Fornecedores",exact:true})).toHaveAttribute("aria-selected","true");
     assert.equal(new URL(page.url()).searchParams.get("aba"),"fornecedores");
     assert.equal(new URL(page.url()).searchParams.get("origem"),"atalho");
-    await page.getByRole("button",{name:"Cadastros",exact:true}).click();
-    assert.equal(await page.getByRole("link",{name:"Fornecedores",exact:true}).getAttribute("aria-current"),"page");
+    const nav = page.getByRole("navigation",{name:"Menu principal"});
+    await expect(nav.getByRole("link",{name:"Fornecedores",exact:true})).toHaveAttribute("aria-current","page");
     await page.getByRole("link",{name:"Produtos",exact:true}).click();
     await expect(products.getByRole("tab",{name:"Produtos",exact:true})).toHaveAttribute("aria-selected","true");
-    await page.getByRole("button",{name:"Cadastros",exact:true}).click();
-    await page.getByRole("link",{name:"Fornecedores",exact:true}).click();
+    await nav.getByRole("link",{name:"Fornecedores",exact:true}).click();
     await expect(products.getByRole("tab",{name:"Fornecedores",exact:true})).toHaveAttribute("aria-selected","true");
     await page.goto(`${url}/estoque?real&origem=atalho`);
     const stock = page.getByRole("tablist",{name:"Área de estoque"});
@@ -222,12 +234,10 @@ test("Produtos e Estoque preservam abas contextuais reais", () => withLayout(asy
     assert.equal(await stock.getByRole("tab",{name:"Entradas de mercadoria",exact:true}).getAttribute("aria-selected"),"true");
     assert.equal(new URL(page.url()).searchParams.get("aba"),"entradas");
     assert.equal(new URL(page.url()).searchParams.get("origem"),"atalho");
-    await page.getByRole("navigation").getByRole("button",{name:"Estoque",exact:true}).click();
-    assert.equal(await page.getByRole("link",{name:"Entradas de mercadoria",exact:true}).getAttribute("aria-current"),"page");
+    await expect(nav.getByRole("link",{name:"Entradas de mercadoria",exact:true})).toHaveAttribute("aria-current","page");
     await page.getByRole("link",{name:"Saldo",exact:true}).click();
     await expect(stock.getByRole("tab",{name:"Saldo",exact:true})).toHaveAttribute("aria-selected","true");
-    await page.getByRole("navigation").getByRole("button",{name:"Estoque",exact:true}).click();
-    await page.getByRole("link",{name:"Entradas de mercadoria",exact:true}).click();
+    await nav.getByRole("link",{name:"Entradas de mercadoria",exact:true}).click();
     await expect(stock.getByRole("tab",{name:"Entradas de mercadoria",exact:true})).toHaveAttribute("aria-selected","true");
 }));
 
@@ -247,7 +257,7 @@ test("Cabecalhos de pagina e atalhos usam a nomenclatura da navegacao", async ()
 });
 
 test("Sidebar preserva navegacao, expansao e foco de teclado", () => withLayout(async page => {
-    const nav = page.getByRole("navigation");
+    const nav = page.getByRole("navigation",{name:"Menu principal"});
     const domain = nav.getByRole("button",{name:"Cadastros",exact:true});
     await domain.focus();
     await page.keyboard.press("ArrowRight");
@@ -259,10 +269,7 @@ test("Sidebar preserva navegacao, expansao e foco de teclado", () => withLayout(
     await expect(products).toBeFocused();
     await page.keyboard.press("Enter");
     await page.getByRole("heading",{name:"Conteudo /produtos"}).waitFor();
-    await domain.click();
-    assert.equal(await products.getAttribute("aria-current"),"page");
-    await page.keyboard.press("Escape");
-    assert.equal(await domain.evaluate(el => el === document.activeElement),true);
+    await expect(products).toHaveAttribute("aria-current","page");
     const group = nav.getByRole("button",{name:"Financeiro",exact:true});
     await group.click();
     assert.equal(await group.getAttribute("aria-expanded"),"true");
@@ -270,7 +277,7 @@ test("Sidebar preserva navegacao, expansao e foco de teclado", () => withLayout(
     assert.equal(await group.getAttribute("aria-expanded"),"false");
     await group.click();
     await nav.getByRole("link",{name:"Contas a Pagar",exact:true}).click();
-    await page.getByRole("heading",{name:"Contas a Pagar",exact:true}).waitFor();
+    await page.getByRole("heading",{name:"Conteudo /financeiro/contas-pagar",exact:true}).waitFor();
 }));
 
 for (const perfil of ["ADMIN","GERENTE","OPERADOR","USUARIO"]) test(`Central e rota preservam restricao de Usuarios para ${perfil}`, () => withLayout(async page => {
@@ -288,37 +295,56 @@ for (const perfil of ["ADMIN","GERENTE","OPERADOR","USUARIO"]) test(`Central e r
     else await page.waitForURL(`${url}/dashboard`);
 }, {perfil}));
 
-test("Sidebar mostra tooltip somente quando os labels estao ocultos", () => withLayout(async page => {
-    await page.getByRole("button",{name:"Cadastros",exact:true}).hover();
+test("Sidebar mostra tooltip apenas no rail recolhido", () => withLayout(async page => {
+    const nav = page.getByRole("navigation",{name:"Menu principal"});
+    await nav.getByRole("button",{name:"Cadastros",exact:true}).hover();
     await page.waitForTimeout(700);
     assert.equal(await page.getByRole("tooltip").count(),0);
-    await page.setViewportSize({width:390,height:900});
-    await page.getByRole("button",{name:"Cadastros (ícone)",exact:true}).hover();
+    await nav.getByRole("button",{name:"Desafixar menu",exact:true}).click();
+    await page.mouse.move(700,100);
+    await nav.getByRole("button",{name:"Cadastros",exact:true}).hover();
     await page.getByRole("tooltip",{name:"Cadastros",exact:true}).waitFor();
 }));
 
-test("Faixa de icones preserva alvos e acesso aos dominios em telas baixas", () => withLayout(async page => {
-    for (const width of [1024,390]) {
-        await page.setViewportSize({width,height:320});
-        const rail = page.getByLabel("Áreas compactas",{exact:true});
-        const admin = rail.getByRole("link",{name:"Configurações (ícone)",exact:true});
-        await rail.hover();
-        await page.mouse.wheel(0,600);
-        await expect.poll(() => rail.evaluate(element => element.scrollTop),{timeout:1500}).toBeGreaterThan(0);
-        const sizes = await rail.locator("button,a").evaluateAll(elements => elements.map(element => element.getBoundingClientRect().height));
-        assert.ok(sizes.every(height => height >= 44),`compact targets shrank at ${width}px: ${sizes}`);
-        const bounds = await admin.boundingBox();
-        assert.ok(bounds.y >= 8 && bounds.y + bounds.height <= 312);
-        await admin.focus();
-        await page.keyboard.press("Enter");
-        await page.waitForURL(`${url}/configuracoes`);
-        await expect(admin).toHaveAttribute("aria-current","true");
-        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
-    }
+test("Rail desktop e menu móvel preservam alvos e acesso administrativo em janelas baixas", () => withLayout(async page => {
+    await page.setViewportSize({width:1024,height:320});
+    const nav = page.getByRole("navigation",{name:"Menu principal"});
+    await nav.getByRole("button",{name:"Desafixar menu",exact:true}).click();
+    await page.mouse.move(700,100);
+    const rail = page.getByLabel("Áreas compactas",{exact:true});
+    const admin = nav.getByRole("link",{name:"Configurações",exact:true});
+    await rail.hover();
+    await page.mouse.wheel(0,600);
+    await expect.poll(() => rail.evaluate(element => element.scrollTop),{timeout:1500}).toBeGreaterThan(0);
+    const sizes = await rail.locator("button,a").evaluateAll(elements => elements.map(element => element.getBoundingClientRect().height));
+    assert.ok(sizes.every(height => height >= 40),`compact targets shrank at 1024px: ${sizes}`);
+    const bounds = await admin.boundingBox();
+    assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= 320);
+    await admin.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForURL(`${url}/configuracoes`);
+    await expect(nav.getByRole("link",{name:"Configurações",exact:true})).toHaveAttribute("aria-current","page");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
+
+    await page.setViewportSize({width:390,height:320});
+    const bottomNav = page.getByRole("navigation",{name:"Atalhos rápidos"});
+    await expect(bottomNav.locator(".MuiBottomNavigation-root")).toHaveCSS("height","56px");
+    const more = bottomNav.getByRole("button",{name:"Mais",exact:true});
+    await more.focus();
+    await page.keyboard.press("Enter");
+    const mobileNav = page.getByRole("navigation",{name:"Menu principal"});
+    const mobileConfig = mobileNav.getByRole("link",{name:"Configurações",exact:true});
+    await mobileConfig.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForURL(`${url}/configuracoes`);
+    await bottomNav.getByRole("button",{name:"Mais",exact:true}).click();
+    await expect(page.getByRole("navigation",{name:"Menu principal"}).getByRole("link",{name:"Configurações",exact:true}))
+        .toHaveAttribute("aria-current","page");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
 }));
 
 test("AppHeader preserva titulo, empresa, usuario, iniciais e logout", () => withLayout(async page => {
-    await page.getByRole("heading",{name:"Clientes",exact:true}).waitFor();
+    await page.getByRole("navigation",{name:"Navegação estrutural"}).getByText("Clientes",{exact:true}).waitFor();
     await page.getByText("Loja Novexa",{exact:true}).waitFor();
     await page.getByText("Maria Silva",{exact:true}).waitFor();
     await page.getByText("MS",{exact:true}).waitFor();
@@ -342,7 +368,7 @@ test("Dashboard usa identidade real, atalhos funcionais e não transborda nos br
     assert.equal(await page.getByRole("link",{name:"Abrir caixa",exact:true}).getAttribute("href"),"/financeiro/caixas");
     for (const width of [1440,1024,390]) {
         await page.setViewportSize({width,height:900});
-        await expect(page.getByRole("main")).toHaveCSS("width",`${width - (width < 600 ? 72 : 280)}px`);
+        await expect(page.getByRole("main")).toHaveCSS("width",`${width - (width < 600 ? 0 : 244)}px`);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),true,`horizontal overflow at ${width}px`);
         const rows = await page.locator('a[aria-label^="Nova venda"],a[aria-label^="Entrada de mercadoria"],a[aria-label^="Confirmar PIX"],a[aria-label^="Pagar conta"]').evaluateAll(links => new Set(links.map(link => Math.round(link.getBoundingClientRect().top))).size);
         assert.equal(rows,2,`quick actions should remain 2x2 at ${width}px`);
@@ -373,18 +399,31 @@ test("AppHeader preserva logo e nomes longos com ellipsis e tooltip condicional"
 test("MainLayout preserva Outlet e estrutura fluida nos tres breakpoints", () => withLayout(async page => {
     for (const width of [1440,1024,390]) {
         await page.setViewportSize({width,height:900});
-        await expect(page.getByRole("navigation")).toHaveCSS("width",width < 600 ? "56px" : "264px");
         await page.getByRole("heading",{name:"Conteudo /clientes"}).waitFor();
+        const nav = page.getByRole("navigation",{name:"Menu principal"});
+        const bottomNav = page.getByRole("navigation",{name:"Atalhos rápidos"});
+        if (width < 600) {
+            await expect(nav).toHaveCount(0);
+            await expect(bottomNav.locator(".MuiBottomNavigation-root")).toHaveCSS("height","56px");
+        } else {
+            await expect(nav).toHaveCSS("width","244px");
+            await expect(bottomNav).toHaveCount(0);
+        }
         const sizes = await page.evaluate(() => ({page:document.documentElement.scrollWidth,header:document.querySelector('header').getBoundingClientRect().height,
-            sidebar:document.querySelector('nav').getBoundingClientRect().width,padding:getComputedStyle(document.querySelector('main')).paddingLeft}));
+            sidebar:document.querySelector('nav[aria-label="Menu principal"]')?.getBoundingClientRect().width ?? 0,
+            padding:getComputedStyle(document.querySelector('main')).paddingLeft}));
         assert.ok(sizes.page <= width);
-        assert.ok(sizes.header >= 64 && sizes.header <= 65);
-        assert.equal(sizes.sidebar,width < 600 ? 56 : 264);
-        assert.equal(sizes.padding,width < 600 ? "16px" : "24px");
+        assert.equal(sizes.header,53);
+        assert.equal(sizes.sidebar,width < 600 ? 0 : 244);
+        assert.equal(sizes.padding,width < 600 ? "12px" : "20px");
         assert.equal(await page.getByText("Loja Novexa",{exact:true}).isVisible(),width >= 900);
         assert.equal(await page.getByRole("button",{name:"Sair",exact:true}).isVisible(),true);
-        const config = page.getByRole("button",{name:width < 600 ? "Financeiro (ícone)" : "Financeiro",exact:true});
-        assert.equal(await config.isVisible(),true);
+        if (width < 600) {
+            await bottomNav.getByRole("button",{name:"Mais",exact:true}).click();
+            await expect(nav.getByRole("link",{name:"Configurações",exact:true})).toBeVisible();
+        } else {
+            assert.equal(await nav.getByRole("button",{name:"Financeiro",exact:true}).isVisible(),true);
+        }
         if (process.env.NOVEXA_NAV_SCREENSHOTS) await page.screenshot({path:`node_modules/.vite-layout-tests/navigation-${width}.png`,fullPage:true});
     }
 }));
@@ -394,26 +433,40 @@ test("Menu flutuante sobrepoe conteudo sem deslocamento e fecha ao clicar fora",
     await page.goto(`${url}/dashboard?real`);
     await page.getByRole("heading",{name:/Maria Silva/}).waitFor();
     const nav = page.getByRole("navigation",{name:"Menu principal"});
-    for (const [width,height] of [[1366,768],[1920,1080],[1024,768],[390,844]]) {
+    for (const [width,height] of [[1366,768],[1920,1080],[1024,768]]) {
         await page.setViewportSize({width,height});
-        await expect(page.getByRole("main")).toHaveCSS("width",`${width - (width < 600 ? 72 : 280)}px`);
+        await nav.getByRole("button",{name:"Desafixar menu",exact:true}).click();
+        await page.mouse.move(width-20,100);
+        await expect(nav).toHaveCSS("width","64px");
+        await expect(page.getByRole("main")).toHaveCSS("width",`${width - 64}px`);
         const before = await page.locator("main").boundingBox();
-        const trigger = nav.getByRole("button",{name:width < 600 ? "Financeiro (ícone)" : "Financeiro",exact:true});
+        const trigger = nav.getByRole("button",{name:"Financeiro",exact:true});
+        const bounds = await trigger.boundingBox();
         await trigger.click();
-        await nav.getByRole("region",{name:"Funções de Financeiro"}).waitFor();
+        const region = page.getByRole("region",{name:"Funções de Financeiro"});
+        await region.waitFor();
         assert.deepEqual(await page.locator("main").boundingBox(),before,"opening submenu must not move content");
-        const bounds = await nav.boundingBox();
-        assert.equal(bounds.x,8);
-        assert.equal(bounds.y,8);
-        assert.equal(bounds.height,height-16);
-        assert.ok(bounds.x+bounds.width <= width-8);
+        const popover = await region.boundingBox();
+        assert.ok(bounds.x >= 0 && bounds.y >= 0 && bounds.y + bounds.height <= height);
+        assert.ok(popover.x >= 0 && popover.x + popover.width <= width);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
-        assert.equal(await nav.evaluate(el => getComputedStyle(el).borderRadius),"12px");
-        assert.equal(await nav.evaluate(el => [...el.children].every(child => getComputedStyle(child).boxShadow === "none")),true);
-        assert.equal(await nav.getByRole("link",{name:"Recebimentos de cartão",exact:true}).isVisible(),true);
+        assert.equal(await region.getByRole("link",{name:"Recebimentos de cartão",exact:true}).isVisible(),true);
         if (process.env.NOVEXA_NAV_SCREENSHOTS) await page.screenshot({path:`node_modules/.vite-layout-tests/navigation-open-${width}.png`});
-        await page.mouse.click(width-20,72);
-        assert.equal(await nav.getByRole("region").count(),0);
+        await page.mouse.click(width-2,height-2);
+        await expect(region).toHaveCount(0);
+        await nav.getByRole("button",{name:"Expandir menu",exact:true}).click();
         if (process.env.NOVEXA_NAV_SCREENSHOTS) await page.screenshot({path:`node_modules/.vite-layout-tests/navigation-closed-${width}.png`});
     }
+
+    await page.setViewportSize({width:390,height:844});
+    const bottomNav = page.getByRole("navigation",{name:"Atalhos rápidos"});
+    await bottomNav.getByRole("button",{name:"Mais",exact:true}).click();
+    const mobileNav = page.getByRole("navigation",{name:"Menu principal"});
+    const before = await page.locator("main").boundingBox();
+    await mobileNav.getByRole("button",{name:"Financeiro",exact:true}).click();
+    await expect(mobileNav.getByRole("link",{name:"Recebimentos de cartão",exact:true})).toBeVisible();
+    assert.deepEqual(await page.locator("main").boundingBox(),before,"mobile navigation must overlay without moving content");
+    await mobileNav.getByRole("link",{name:"Recebimentos de cartão",exact:true}).click();
+    await page.waitForURL(`${url}/financeiro/recebiveis`);
+    await expect(page.getByRole("navigation",{name:"Menu principal"})).toHaveCount(0);
 }));

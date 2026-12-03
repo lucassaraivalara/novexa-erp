@@ -23,3 +23,26 @@ Nenhuma decisao de interface foi tomada nesta etapa.
 | UX-DEC-09 | Preservar comportamentos operacionais existentes | Princípio aprovado; qualquer mudança exige fundamento, evidência e aprovação de produto | Todos os agentes; coordenação registra | COORD-02 |
 
 As aprovações de produto não equivalem à aprovação técnica da composição nem à integração. A Etapa 05.1.2 recebeu aprovação visual do proprietário conforme COORD-02; testes legados incompatíveis e homologação conjunta permanecem pendentes.
+
+## Atualização de decisões e aprovações — Etapa 05.2 (03/12/2026)
+
+Ficam vigentes e aprovadas pelo proprietário as seguintes decisões de produto:
+
+- Manter React, TypeScript e Material UI; evoluir incrementalmente o Design System existente.
+- Preservar a identidade azul-marinho e verde-petróleo e o símbolo original da Novexa.
+- Manter a Sidebar fixável, recolhível, expansível por hover no desktop e com submenus flutuantes; persistir as preferências de navegação.
+- Preservar navegação por teclado, operação touch e restauração de foco.
+- A hierarquia visual dos submenus da Sidebar, escopo da 05.1.3, está implementada, aprovada visualmente e integrada. Isso não autoriza reformulações adicionais sem decisão própria.
+- Registrar LOGIN-ID-01 como reformulação futura da identidade do login, fora desta integração.
+- Preservar comportamentos operacionais existentes; mudanças exigem fundamento e aprovação explícita.
+
+### Distinção dos estados
+
+| Entrega | Implementação | Aprovação | Integração |
+|---|---|---|---|
+| Codex 04.2 | Concluída | Técnica aprovada com ressalvas | Merge `a7f9b465` |
+| Codex 04.3 / TEC-013 | Concluída | Técnica aprovada | Merge `a7f9b465`; regressão monetária passou |
+| Argon 05.1, 05.1.2 e 05.1.3 | Concluídas | Aprovação visual do proprietário | Merge `40abf106` |
+| Composição conjunta | Integrada e validada nos gates iniciais | Homologação visual conjunta ainda aguardada; suíte integral reservada à 05.3 | HEAD de código `40abf106`; baseline ainda não aprovada |
+
+As decisões acima não aprovam TEC-001, TEC-009 ou UX-ARG-005, não confirmam a versão implantada do frontend e não autorizam a suíte integral da Etapa 05.3 antes da autorização do proprietário.

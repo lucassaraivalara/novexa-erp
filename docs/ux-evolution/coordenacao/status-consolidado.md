@@ -277,3 +277,61 @@ O detalhamento e os resultados legados conhecidos estão em achados.md. Esta coo
 8. Sincronizar agentes somente depois da baseline aprovada, um por vez, com fast-forward e worktree limpa; parar diante de qualquer alteração local que possa ser sobrescrita.
 
 **Estado final deste adendo:** documentação de governança atualizada na branch de integração; nenhuma integração, sincronização, alteração da main, push, release ou deploy autorizado/realizado.
+
+---
+
+## Atualização COORD-02 — Etapa 05.2 (03/12/2026)
+
+### Resumo executivo
+
+A primeira integração conjunta foi concluída, exclusivamente na branch local `integration/ux-evolution`, em ordem técnica Codex 01 → Argon. HEAD anterior: `148fcc2ffe1da8af15a6c1af71ce33cff0ce7274`. Ancestral comum: `b0c2d01a6544fbae2f07dd99b922b2f26c7622e5`.
+
+| Entrega autorizada | Commit de origem | Merge local |
+|---|---|---|
+| Codex 01 — 04.2/04.3, incluindo TEC-013 | `6a8e5f61730620e3cf001667f4d4ef3ad354af02` | `a7f9b465bb9297c5293ad4a11a74bd305af95647` |
+| Argon — 05.1 até 05.1.3 | `5bdf97dd7f148c64dbc616f47353e44ad0ecb4ab` | `40abf106a7aaef51d59dc49ca409286e79fd63fd` |
+
+O HEAD de código após os merges é `40abf106a7aaef51d59dc49ca409286e79fd63fd`. Uma revisão local subsequente contém apenas atualizações dos cinco testes legados e documentação compartilhada. Nenhum merge, rebase, cherry-pick, push, deploy, alteração de `main` ou sincronização dos agentes ocorreu além dos dois merges autorizados. A branch `feat/ux-operator-auth` (`c39f6b13`) foi explicitamente excluída.
+
+### Estado Git e worktrees relevantes
+
+| Worktree / branch | HEAD observado | Estado final da worktree |
+|---|---|---|
+| integration / `integration/ux-evolution` | `40abf106` antes do commit documental/testes | Dois merges locais realizados; alterações pós-merge limitadas aos testes e documentos deste registro |
+| codex / `feat/ux-operator-auth` | `c39f6b13` | Seis diretórios de assets não rastreados preservados; branch excluída não modificada. O commit aprovado `feat/ux-development` `6a8e5f61` existe como referência local sem worktree própria |
+| argon / `audit/ux-review` | `5bdf97dd` | Limpa e preservada |
+| copilot / `chore/ux-quality` | `b0c2d01a` | Limpa e preservada; agente suspenso |
+
+O último `origin/main` já conhecido localmente é `ce74133d`; não houve fetch nesta etapa e esse valor não foi atualizado remotamente. Os branches UX tratados aqui não têm confirmação de publicação remota. Registros documentais da release apontam `06582d0d` como referência funcional anterior do frontend, mas a versão efetivamente implantada continua não confirmada. Não houve acesso à produção.
+
+### Conflitos e composição
+
+- O merge Codex teve conflito textual em `docs/ux-evolution/achados.md`, reconciliado manualmente para preservar histórico e achados das duas linhas. `README.md` foi unido sem resolução por aceitação integral de um lado.
+- O merge Argon aplicou-se sem conflito.
+- Nenhum conflito de código de aplicação foi encontrado entre os commits aprovados; não houve alteração de backend, migrations ou lockfiles. O Codex ajustou scripts de teste em `frontend/package.json`, sem atualizar dependências.
+- A composição desde `b0c2d01a` contém 172 caminhos alterados (inclui evidências visuais, documentação, frontend e infraestrutura/testes). As alterações de teste desta etapa estão restritas a `login.test.mjs`, `ui-components.test.mjs`, `secondary-ui-components.test.mjs`, `sidebar-fixar.test.mjs` e `layout.test.mjs`.
+
+### Ambientes e validações iniciais
+
+O runner oficial `scripts/ux-evolution-env.ps1` mantém integration ativo: frontend `127.0.0.1:5173`, backend `127.0.0.1:8080`, PostgreSQL sintético `novexa_ux_evolution_v82`, armazenamento local isolado em `%LOCALAPPDATA%\NovexaUX\storage\integration`. Frontend respondeu HTTP 200; `/actuator/health/readiness` respondeu HTTP 200. O banco está documentado e configurado em V82. Não foram alteradas migrations nem consultados bancos de outros agentes.
+
+| Validação | Resultado |
+|---|---|
+| `npm run build` | PASS; inclui TypeScript (`tsc -b`) e build Vite |
+| `npm run lint` | PASS, zero erros; dois warnings existentes de `watch()` em `ConfiguracaoFormaPagamentoForm.tsx` e `ContaBancariaForm.tsx` |
+| Sete arquivos direcionados (cinco legados + parser/formulários) | 88 testes: 87 PASS, 0 FAIL, 1 SKIP visual optativo |
+| `npm run test:e2e` | PASS, 1 smoke autenticado: login, cadastro/edição de produto, estoque e caixa no ambiente sintético; registros E2E permanecem no banco local |
+| Frontend / readiness do backend | HTTP 200 / HTTP 200 |
+| Suíte integral | Não executada; reservada à Etapa 05.3 |
+
+Os testes legados foram alinhados às decisões aprovadas: textos/cores atuais, visibilidade de marca por breakpoint, semântica `aria-current`, Sidebar de 244/64 px, barra mobile e drawer, popover e teclado. Não houve remoção de testes. Não foi observada regressão nos caminhos cobertos. A auditoria de autorização do OPERADOR permanece pendente.
+
+### Achados, pendências e baseline
+
+- Resolvidos e integrados: isolamento/fixtures do runner (04.2), smoke seletor (04.2), TEC-013 (04.3), identidade/login/dashboard/Sidebar e hierarquia visual até 05.1.3.
+- Mantidos pendentes: TEC-009 (advisories NPM inconclusivos por indisponibilidade do registry), execução integral dos testes (05.3), testes legados reprovados no snapshot pré-integração (alinhados e aprovados na execução focada), permissões do OPERADOR (UX-ARG-005), JWT em localStorage (TEC-001), versão efetiva do frontend implantado e estratégia de backup das branches locais.
+- As aprovações visuais de 05.1, 05.1.2 e 05.1.3, e as aprovações técnicas de 04.2 com ressalvas e 04.3, não equivalem à aprovação de baseline.
+
+**Recomendação: GO condicional para a homologação visual/conjunta**, após inspeção do proprietário no ambiente 5173. **Não aprovar a nova baseline ainda**: a suíte integral e os gates da Etapa 05.3 permanecem obrigatórios. Nenhuma atividade da 05.3 foi iniciada; aguarda autorização do proprietário.
+
+Relatório detalhado da etapa: [etapa-05.2-primeira-integracao.md](../etapa-05.2-primeira-integracao.md).

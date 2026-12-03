@@ -333,3 +333,18 @@ As aprovações acima não significam integração. As branches dos agentes perm
 - Execução integral dos testes após a composição, mais build, lint e homologação funcional/visual conjunta.
 - Pendências de segurança, NPM e versão frontend de produção explicitadas com estado, responsável e decisão; nenhuma delas será tratada como resolvida por esta atualização documental.
 - Novo SHA registrado como baseline compartilhada somente após todos os gates e aprovações acima.
+
+## Atualização Etapa 05.2 — primeira integração conjunta (03/12/2026)
+
+As entregas autorizadas foram integradas localmente e em sequência nesta branch:
+
+1. Codex 01: commit aprovado `6a8e5f61730620e3cf001667f4d4ef3ad354af02`, merge `a7f9b465bb9297c5293ad4a11a74bd305af95647`.
+2. Argon: commit aprovado `5bdf97dd7f148c64dbc616f47353e44ad0ecb4ab`, merge `40abf106a7aaef51d59dc49ca409286e79fd63fd`.
+
+As Etapas 04.2 e 04.3 têm aprovação técnica registrada; as Etapas 05.1, 05.1.2 e 05.1.3 têm aprovação visual do proprietário. Essas aprovações permanecem distintas da integração. A branch excluída `feat/ux-operator-auth` não foi integrada. A integração não foi publicada e ainda não constitui baseline aprovada.
+
+Os testes legados foram alinhados às decisões visuais e aos contratos atuais sem remoção de casos. Build, TypeScript, lint, 87 testes direcionados e smoke autenticado passaram; um teste visual optativo foi ignorado. A suíte integral segue para a Etapa 05.3. O frontend e backend locais permaneceram ativos em 5173 e 8080, usando o banco sintético `novexa_ux_evolution_v82`.
+
+Persistem como pendências: advisories NPM inconclusivos por indisponibilidade do registry; suíte integral; investigação das permissões do OPERADOR; risco de JWT em localStorage; confirmação da versão efetivamente implantada do frontend; e estratégia de backup das branches locais. Não houve acesso a produção, push, deploy, sincronização de worktrees ou alteração de migrations.
+
+O estado detalhado, os conflitos, testes, worktrees e gates para a próxima baseline constam em [Etapa 05.2 — primeira integração](./etapa-05.2-primeira-integracao.md) e no [status consolidado](./coordenacao/status-consolidado.md).

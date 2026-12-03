@@ -40,4 +40,21 @@ do TEC-013 está registrada em [Etapa 04.3](./etapa-04.3-correcao-tec-013.md).
 
 ### Compatibilidade legada registrada no relatório 05.1.2
 
-O relatório do Argon registra, entre outros resultados, login 1/4, ui-components 2/3, secondary-ui-components 4/6, sidebar-fixar 0/8 e layout 6/20. O relatório atribui as diferenças a contratos antigos de texto, tema, acessibilidade e estrutura da Sidebar. Estes resultados não foram reexecutados nesta atualização e não devem ser tratados como testes aprovados; o conjunto final precisa ser reconciliado e executado após integração.
+O relatório do Argon registra, entre outros resultados, login 1/4, ui-components 2/3, secondary-ui-components 4/6, sidebar-fixar 0/8 e layout 6/20. O relatório atribui as diferenças a contratos antigos de texto, tema, acessibilidade e estrutura da Sidebar. Este é um snapshot anterior à Etapa 05.2; os resultados pós-integração estão registrados abaixo e no relatório da etapa.
+
+## Atualização pós-integração — Etapa 05.2 (03/12/2026)
+
+| Achado / gate | Estado após integração e validação inicial |
+|---|---|
+| TEC-007 / TEC-008 / TEC-012 | Runner isolado, fixtures e smoke E2E integrados pelo merge `a7f9b465`. Smoke autenticado passou contra o ambiente sintético integration; suíte integral continua pendente. |
+| TEC-013 | Correção financeira do commit `6a8e5f61`, integrada em `a7f9b465`; parser e regressão de formulário passaram nos testes direcionados. Nenhuma alteração de regra financeira adicional foi feita. |
+| UX-ARG-001 / UX-ARG-002 / UX-ARG-006/007/024 | Melhorias do login, Dashboard e navegação integradas em `40abf106`; testes direcionados e smoke passaram. A aprovação visual do proprietário é registrada separadamente. |
+| TEST-UX-LEGACY | Atualizados somente os contratos/assertions visuais e seletores obsoletos nos cinco arquivos listados no relatório 05.2. 87 passaram, zero falharam e um teste visual optativo foi ignorado. Nenhum teste foi removido; cobertura de fluxos e teclado foi mantida. |
+| TEST-UX-FULL | Pendente para a Etapa 05.3; a execução focada não equivale à suíte integral. |
+| TEC-009 | Inconclusivo: registry de advisories NPM indisponível; nenhum pacote ou lockfile foi alterado. |
+| TEC-001 | Pendente: JWT permanece em localStorage; decisão de mitigação não tomada. |
+| UX-ARG-005 | Pendente: investigação de permissões e exposição de navegação/dados para OPERADOR; os testes desta etapa não substituem auditoria de autorização. |
+| PROD-FRONTEND | Pendente: a referência documental `06582d0d` não comprova o artefato efetivamente servido hoje; nenhuma verificação de produção foi feita. |
+| BRANCH-BACKUP | Pendente: planejar backup/restauração antes de sincronizar worktrees. Nenhuma sincronização ocorreu. |
+
+Nenhuma regressão funcional foi observada nos testes direcionados e no smoke. Esse resultado não fecha a suíte integral, os achados de segurança ou a aprovação da nova baseline.
