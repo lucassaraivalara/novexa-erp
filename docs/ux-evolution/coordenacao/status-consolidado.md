@@ -372,3 +372,12 @@ As falhas repetidas são detalhadas no relatório da Etapa 05.3. A classificaç�
 3. Manter abertas TEC-009 (NPM), UX-ARG-005 (permissões OPERADOR), TEC-001 (JWT em localStorage), PROD-FRONTEND (versão implantada não confirmada) e BRANCH-BACKUP.
 4. Conservar o banco sintético V82 e a sessão de caixa #1 aberta para inspeção; ambiente http://127.0.0.1:5173 disponível ao proprietário.
 5. Obter nova autorização do proprietário somente após apresentar os gates revisados para estabelecer baseline. Nenhuma baseline foi marcada ou branch sincronizada nesta etapa.
+
+## Estado vigente — missão autônoma, 05.3.1 e 05.4 (03/12/2026)
+
+- A autorização posterior do proprietário cobre saneamento 05.3.1, baseline local, sincronização segura e Onda 2; os snapshots anteriores ficam preservados como histórico. Parada obrigatória antes da Onda 3.
+- HEAD inicial desta missão: `ba11d68810201c44efac56da843a77e2cf8e4471`. Commits de saneamento: `51ebe2b0` (dez arquivos de teste) e `7bf2cff1` (runner em janela oculta). Referência de baseline: `refs/baselines/ux-05.4`, estabelecida após o commit documental.
+- Gate frontend atual: 829 testes, 825 PASS, 0 FAIL, 4 SKIP, 766,128 s; TypeScript e build PASS pelo pretest; lint PASS sem erros, dois avisos antigos; smoke E2E autenticado 1/1 PASS. Backend direcionado anterior: 406 PASS, 2 SKIP, sem alteração backend nesta fase. TEC-013 preservado.
+- As 15 falhas antes reproduzidas foram reconciliadas nos testes sem reduzir cobertura; a 16.ª do primeiro run não tinha log individual preservado, não reapareceu em novo run integral. Primeiro smoke encontrou cache Vite 504, recuperado por reinício exclusivo da integration. Frontend 5173 e backend 8080 voltaram a responder.
+- Backup local verificável antes de qualquer sincronização: `C:\Users\lucas\IdeaProjects\novexa-erp-ux-evolution\backups\novexa-ux-pre-onda2-20261203-ba11d688.bundle`, SHA-256 `6F2562EA5830A8E2F64791D23939A4874E300715D932A07DCDCDF58BF7CB6A3D`. Seis referências locais de segurança também foram criadas.
+- A baseline é só de desenvolvimento. Próximos gates: verificar ociosidade/limpeza das worktrees para 05.5, criar branch local da Onda 2, executar TASK-UX-07/08/10/11; TASK-UX-09 permanece bloqueada para novas restrições por decisão de produto. Manter TEC-009, TEC-001, versão frontend implantada e limites H2/PostgreSQL documentados.

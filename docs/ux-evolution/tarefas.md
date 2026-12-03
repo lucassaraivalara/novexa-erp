@@ -100,3 +100,18 @@ O caminho `codex` permanece na branch excluída `feat/ux-operator-auth` (`c39f6b
 9. Onda 2, release, push e deploy continuam fora do escopo e exigem autorização própria.
 
 Os snapshots anteriores deste arquivo descrevem o estado de suas respectivas datas. Este quadro é o estado vigente após a Etapa 05.3.
+
+## Quadro vigente — 05.3.1, baseline local e Onda 2 autorizada (03/12/2026)
+
+| Atividade | Responsável | Estado | Dependência / próximo passo |
+|---|---|---|---|
+| 05.3.1 saneamento | Codex 02 | PASS: 825/829 frontend, zero falhas, quatro skips; build, TypeScript, lint e smoke PASS | Registrar baseline local; manter limites H2/PostgreSQL |
+| 05.4 baseline | Codex 02 | Gate técnico PASS; referência `refs/baselines/ux-05.4` e documentação local | Uso exclusivo para desenvolvimento, sem push/deploy |
+| 05.5 sincronização | Codex 02 | Pendente de prova de ociosidade e limpeza por worktree | Somente fast-forward seguro; preservar auditoria `feat/ux-operator-auth` |
+| TASK-UX-07 PDV/caixa | Codex 02 | Autorizada na Onda 2 | Corrigir apenas defeitos comprovados; padrão/ordem de pagamento dependem de decisão de produto |
+| TASK-UX-08 AppTable 2.0 | Codex 02 | Autorizada na Onda 2 | Mapear consumidores e preservar API; validar módulos representativos |
+| TASK-UX-09 OPERADOR | Produto / Codex 02 | BLOCKED POR DECISÃO DE PRODUTO para novas restrições | Relatório 06.1A não comprovou violação de regra documentada; preservar direitos atuais |
+| TASK-UX-10 Financeiro | Codex 02 | Autorizada após AppTable 2.0 | Ajustes visuais/operacionais, sem alterar cálculo, contrato ou TEC-013 |
+| TASK-UX-11 Configurações | Codex 02 | Autorizada na Onda 2 | Rótulos, legibilidade e responsividade, sem mudar parâmetros ou permissões |
+
+Pendências transversais: TEC-009 (NPM inconclusivo), TEC-001 (JWT), confirmação do frontend implantado, cenários PostgreSQL reais não homologados e aprovação visual das novas interfaces da Onda 2. O backup Git anterior à sincronização foi criado e verificado; o checkpoint da missão contém a localização e o hash.

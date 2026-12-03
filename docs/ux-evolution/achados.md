@@ -76,3 +76,16 @@ Nenhuma regressão funcional foi observada nos testes direcionados e no smoke. E
 | BASELINE-05.3 | Homologação operacional apresentou resultados positivos nos fluxos prioritários, mas o gate frontend permanece vermelho. | NO-GO para nova baseline até reconciliação, novo run e aprovação do proprietário |
 
 Dados sintéticos de homologação permanecem no banco local novexa_ux_evolution_v82; as vendas #5 e #6 foram canceladas e o recebível liquidado foi cancelado preservando seu histórico. A sessão de caixa preexistente #1 permaneceu aberta. Nenhum dado de produção, gateway externo, migration ou outra worktree foi utilizado/modificado.
+
+## Estado vigente — 05.3.1 e baseline local (03/12/2026)
+
+| Achado / gate | Estado atualizado | Limite remanescente |
+|---|---|---|
+| TEST-UX-FULL | Resolvido para a baseline local: 829 total, 825 PASS, 0 FAIL, 4 SKIP; commit de testes `51ebe2b0`. | Skips opcionais preexistentes; cenários PostgreSQL reais não homologados por esta suíte |
+| TEST-UX-CAUSE | Quinze falhas reproduzidas explicadas por fixture AppHeader/caixa, seletores Sidebar e MUI pt-BR, token visual e JSX estático antigos. Assertions funcionais foram preservadas e passaram. | Identidade da 16.ª falha histórica sem log; não reproduziu no recorte nem no run integral |
+| TEC-007/008/012 | Runner e smoke preservados; o HTTP 504 `Outdated Optimize Dep` desapareceu após reinício somente da integration; smoke autenticado 1/1 PASS. | Monitorar eventual recorrência do cache Vite |
+| TEC-013 | Preservado no run integral frontend e nos fluxos sintéticos anteriores. | Manter teste de regressão em Onda 2 |
+| BRANCH-BACKUP | Backup bundle de seis branches criado fora das worktrees e verificado; SHA-256 no checkpoint. | Sincronizar apenas worktrees ociosas, limpas e com fast-forward comprovado |
+| TEC-009 / TEC-001 / UX-ARG-005 / PROD-FRONTEND | Pendências de advisories NPM, JWT em localStorage, matriz de permissões do OPERADOR e versão efetivamente implantada do frontend. | Sem alteração de política, dependências ou acesso à produção nesta missão |
+
+A recomendação NO-GO da execução 05.3 refere-se ao run anterior e foi superada pelo novo gate verde 05.3.1 para desenvolvimento local. A baseline não equivale à aprovação visual das entregas futuras da Onda 2.

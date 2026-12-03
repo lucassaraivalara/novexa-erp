@@ -60,3 +60,11 @@ Esta etapa não altera decisões de produto. Permanecem vigentes UX-DEC-01 a UX-
 | Baseline | Não aprovada nem estabelecida; recomendação NO-GO até reconciliação dos gates e decisão do proprietário |
 
 As falhas de testes classificadas como seletores, chamadas de shell ou tokens antigos não constituem aprovação automática para alterar comportamento de produto nem para enfraquecer assertions. Qualquer correção na aplicação que venha a ser necessária depende de diagnóstico e autorização próprios. TEC-001, TEC-009 e UX-ARG-005 permanecem pendentes, assim como a confirmação da versão implantada do frontend e o plano de backup das branches.
+
+## Decisões de execução — missão autônoma até a Onda 2 (03/12/2026)
+
+- O proprietário autorizou 05.3.1, baseline local 05.4, sincronização segura 05.5 e implementação/homologação da Onda 2 sem aprovação intermediária, com parada obrigatória antes da Onda 3. Isso substitui o bloqueio processual anterior, sem autorizar push, deploy ou alteração da main.
+- A baseline 05.4 é referência Git local para desenvolvimento. Sua existência não equivale à publicação nem à aprovação visual das alterações futuras da Onda 2.
+- As 16 falhas históricas da 05.3 não autorizam mudança de regra de produto. Dez arquivos de teste foram reconciliados com o shell/locale/identidade já aprovados; nova suíte integral passou sem falhas. A causa individual da 16.ª falha original segue indeterminada por falta do log, sem impedir o gate verde atual.
+- TASK-UX-07 preserva formas de pagamento, cálculo, estoque e idempotência. Ordem ou pré-seleção de pagamento requer regra aprovada. TASK-UX-09 não cria matriz de permissões; as decisões sobre visibilidade de Dashboard, saldos, financeiro, vendas, caixas alheios, configurações e permissões personalizáveis pertencem ao proprietário.
+- TASK-UX-08/10/11 podem evoluir componentes e apresentação de forma incremental e retrocompatível. Identidade Novexa, Sidebar aprovada, TEC-013, contratos REST e regras de negócio permanecem invariantes. As novas interfaces são candidatas à aprovação visual do proprietário.

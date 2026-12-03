@@ -360,3 +360,11 @@ A homologação operacional confirmou login/logout, navegação da Sidebar e tec
 Estado vigente: homologação executada, sem alteração de código da aplicação; NO-GO para estabelecer nova baseline enquanto as falhas da suíte e as verificações interrompidas não forem reconciliadas. As aprovações visual/técnica anteriores permanecem registradas e distintas da homologação, integração e baseline.
 
 Relatório detalhado: [Etapa 05.3 — homologação conjunta](./etapa-05.3-homologacao-conjunta.md). Screenshots representativos: [evidências](./etapa-05.3-evidencias/).
+
+## Atualização 05.3.1 e 05.4 — missão autônoma (03/12/2026)
+
+O saneamento dos testes legados foi registrado no commit `51ebe2b0`; o runner local foi ajustado no commit `7bf2cff1`. A suíte integral frontend passou: 829 testes, 825 aprovados, zero falhas e quatro skips preexistentes (cenários opcionais de evidência visual extensa e integração real com PostgreSQL). Build e TypeScript passaram no `pretest`; lint passou sem erros e com dois avisos preexistentes. O smoke E2E autenticado passou após reinício restrito ao ambiente integration, resolvendo um HTTP 504 temporário do otimizador Vite. A correção TEC-013 permaneceu coberta pela suíte.
+
+Os resultados anteriores da 05.3 permanecem como histórico da execução inicial. O gate atual é o novo run integral verde. A 16.ª falha original não pôde ser individualizada porque seu log detalhado não foi preservado; ela não se repetiu no recorte nem no novo run integral. Nenhuma assertion funcional foi removida e nenhum teste foi desabilitado.
+
+A referência local `refs/baselines/ux-05.4` identifica a baseline de desenvolvimento após o commit documental desta etapa. Ela não autoriza publicação. O backup Git anterior está verificado e o checkpoint contínuo está em [missão autônoma](./coordenacao/missao-autonoma.md). A Onda 2 seguirá em branch local específica, preservando `integration/ux-evolution`; alterações visuais novas serão candidatas à aprovação do proprietário. Permanecem pendentes TEC-009 (advisories NPM), TEC-001 (JWT em localStorage), decisões de permissões do OPERADOR, versão frontend efetivamente implantada e homologação real dos cenários PostgreSQL não cobertos pelo H2.
