@@ -39,6 +39,10 @@ public class ProdutoController {
     public java.util.List<br.com.novexa.erp.service.ComposicaoProdutoService.Dependente> kitsDependentes(@PathVariable Long id,@AuthenticationPrincipal UsuarioAutenticado usuario) {
         return composicoes.kitsDependentes(id,usuario.empresaId());
     }
+    @GetMapping("/{id}/conversao-kit")
+    public br.com.novexa.erp.dto.ContextoConversaoKitDTO contextoConversaoKit(@PathVariable Long id, @AuthenticationPrincipal UsuarioAutenticado usuario) {
+        return produtoService.consultarContextoConversaoKit(id, usuario.empresaId());
+    }
 
     private final ProdutoService produtoService;
     private final ProdutoMapper produtoMapper;

@@ -22,6 +22,7 @@ public interface PublicacaoProdutoLojaRepository extends JpaRepository<Publicaca
             @org.springframework.data.repository.query.Param("lojaId") Long lojaId);
 
     List<PublicacaoProdutoLojaEntity> findAllByEmpresa_IdAndProduto_IdOrderByLoja_IdAsc(Long empresaId, Long produtoId);
+    boolean existsByEmpresa_IdAndProduto_IdAndPublicadoTrue(Long empresaId, Long produtoId);
 
     @org.springframework.data.jpa.repository.Query("""
             select p from ProdutoEntity p join fetch p.empresa left join fetch p.categoria

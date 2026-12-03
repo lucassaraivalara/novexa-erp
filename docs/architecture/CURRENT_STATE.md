@@ -1,3 +1,11 @@
+## Flexibilização de conversão simples → Kit/Combo (`fix-kit-combo-existing-product`, local em `hotfix/produto-kit-combo-edicao`)
+
+Implementação local sobre `ce74133d` (base V82 publicada), ainda não publicada/integrada:
+- Revogada a imutabilidade para conversão `produto simples → Kit/Combo` na edição (`ProdutoService` + `ProdutoForm`), mantendo `Kit/Combo → simples` fora do escopo e bloqueando apenas incompatibilidade real (uso vigente como componente de outro Kit).
+- Migration incremental `V83__flexibilizacao_conversao_kit_combo.sql` remove `ck_composto_sem_saldo` para preservar o saldo físico residual (`produtos.estoque_atual`, exposto em `saldoFisico`) sem zeramento automático e sem misturá-lo à disponibilidade virtual do Kit (`estoqueAtual` via `@Formula`).
+- Operações históricas preservadas por snapshot: cancelamentos (`CancelamentoVendaService`), devoluções (`DevolucaoVendaService`, ajustada para usar apenas snapshot do item) e reversões de entradas (`EntradaMercadoriaService`) anteriores à conversão seguem atuando sobre o saldo físico residual; vendas posteriores consomem apenas os componentes. Saldo residual pode ser regularizado via `AJUSTE` para `0` ou `SAIDA` manual dentro do residual.
+- Novo endpoint `GET /produtos/{id}/conversao-kit`, auditoria ampliada (`composto`, `preco_custo`, `controla_estoque`, `composicao`, `saldo_fisico_residual`), orientações contextuais e diálogo de confirmação na aba `Kit/Combo`.
+
 ## PostgreSQL V82 — produção (01/12/2026)
 
 A V82 foi aplicada em produção a partir da candidata local `integration/postgres-audit-v82`, commit `4e21908bd39d87b7fe894651d89359d941d63973`. Imagem ARM64 `novexa-api:postgres-audit-v82-4e21908`, Image ID `sha256:0d66d3cbb0706cdfbf8c221ebd86150b917d50281424ee7c7c15d32a5940e284`, JAR SHA-256 `dcfbca19c528d7a86de8ac4a045897bd4ce095cead5b4ed266eacca554e1dd85`. PostgreSQL 17.6 registra 74 migrations bem-sucedidas, sem falhas; V82 checksum `663722805`, 11 FKs tenant validadas e índice de histórico válido.

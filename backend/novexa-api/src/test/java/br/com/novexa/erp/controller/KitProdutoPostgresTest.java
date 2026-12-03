@@ -107,7 +107,37 @@ class KitProdutoPostgresTest extends KitProdutoHttpTest {
         } finally { jdbc.execute("drop trigger pausa_stock59 on pagamentos");jdbc.execute("drop function pausa_stock59()"); }
     }
 
-    @Test void schemaAtualV82Validado() { flyway.validate();assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("82"); }
+    @Test void schemaAtualV83Validado() { flyway.validate();assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("83"); }
+
+    @Test void conversaoPreservaSaldoResidualECancelamentoHistoricoEmPostgres() throws Exception {
+        var alvo = new br.com.novexa.erp.entity.ProdutoEntity();
+        alvo.setEmpresa(empresa); alvo.setNome("Simples PG"); alvo.setCodigoInterno("PG-SMP");
+        alvo.setUnidadeMedida("UN"); alvo.setPrecoCusto(new java.math.BigDecimal("3.00"));
+        alvo.setPrecoVenda(new java.math.BigDecimal("12.00")); alvo.setEstoqueAtual(new java.math.BigDecimal("6.000"));
+        alvo.setControlaEstoque(true); alvo.setAtivo(true);
+        alvo = produtos.saveAndFlush(alvo);
+
+        var rAnt = vender(new java.util.HashMap<>(java.util.Map.of("chaveRequisicao", UUID.randomUUID(),
+                "itens", java.util.List.of(java.util.Map.of("produtoId", alvo.getId(), "quantidade", 2, "precoUnitarioEsperado", 12)),
+                "desconto", 0, "totalEsperado", 24, "formaPagamento", "DINHEIRO", "valorRecebido", 24)))
+                .andExpect(status().isCreated()).andReturn();
+        long vendaAnt = json.readTree(rAnt.getResponse().getContentAsString()).get("id").asLong();
+
+        mvc.perform(put("/produtos/" + alvo.getId()).header("Authorization", authorization)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(java.util.Map.of(
+                                "nome", "Simples PG", "codigoInterno", "PG-SMP", "precoVenda", 12, "unidadeMedida", "UN",
+                                "controlaEstoque", true, "ativo", true, "composto", true,
+                                "componentes", java.util.List.of(linha(produto.getId(), 2, 1, "UN"))))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.composto").value(true))
+                .andExpect(jsonPath("$.saldoFisico").value(4))
+                .andExpect(jsonPath("$.estoqueAtual").value(5));
+
+        mvc.perform(post("/vendas/" + vendaAnt + "/cancelar").header("Authorization", authorization))
+                .andExpect(status().isOk());
+        assertThat(produtos.findById(alvo.getId()).orElseThrow().getEstoqueAtual()).isEqualByComparingTo("6");
+    }
     @AfterAll static void limparSchema() throws Exception {
         try(var c=DriverManager.getConnection(URL,"postgres","synthetic-test-password");var s=c.createStatement()){s.execute("drop schema if exists "+SCHEMA+" cascade");}
     }

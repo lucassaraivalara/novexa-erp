@@ -24,7 +24,7 @@ import {
     registrarAjuste, registrarEntrada, registrarSaida, type MovimentacaoEstoque,
     type TipoMovimentacaoEstoque,
 } from "../../services/estoqueService";
-import { impedimentoMovimentacao, novoSaldoEsperado, quantidadeComUnidade, situacaoEstoque, type SituacaoEstoque } from "./estoqueRegras";
+import { impedimentoMovimentacao, novoSaldoEsperado, quantidadeComUnidade, saldoFisicoOperacional, situacaoEstoque, type SituacaoEstoque } from "./estoqueRegras";
 import EntradasMercadoria from "./EntradasMercadoria";
 import AjusteEstoqueMassa from "./AjusteEstoqueMassa";
 
@@ -153,7 +153,10 @@ function SaldoEstoque() {
 
     function abrirMovimentacao(produto: Produto, operacao: Operacao) {
         dialogoSaiu.current = false;
-        setErroMovimentacao(""); setSucesso(""); setQuantidade(""); setMotivo(""); setDialogo({ produto, operacao });
+        setErroMovimentacao(""); setSucesso("");
+        setQuantidade(produto.composto && operacao === "AJUSTE" ? "0" : "");
+        setMotivo(produto.composto ? "Regularização de saldo físico residual após conversão para Kit/Combo" : "");
+        setDialogo({ produto, operacao });
     }
 
     function abrirHistorico(produto: Produto) {
@@ -199,7 +202,7 @@ function SaldoEstoque() {
     }
 
     const colunas: Coluna<ProdutoEstoque>[] = [
-        { campo: "nome", cabecalho: "Produto", largura: 280, pesquisavel: true, ordenavel: true, render: (_, produto) => <Box sx={{ minWidth: 0, overflowWrap: "anywhere" }}><Typography variant="body2" sx={{ fontWeight: 600 }}>{produto.nome}</Typography>{!produto.ativo && <Typography variant="caption" color="text.secondary">Inativo</Typography>}{produto.composto && <Typography variant="caption" sx={{ display: "block" }} color="text.secondary">Kit/Combo · disponibilidade calculada pelos componentes</Typography>}</Box> },
+        { campo: "nome", cabecalho: "Produto", largura: 280, pesquisavel: true, ordenavel: true, render: (_, produto) => <Box sx={{ minWidth: 0, overflowWrap: "anywhere", whiteSpace: "normal" }}><Typography variant="body2" sx={{ fontWeight: 600 }}>{produto.nome}</Typography>{!produto.ativo && <Typography variant="caption" color="text.secondary">Inativo</Typography>}{produto.composto && <Typography variant="caption" sx={{ display: "block", whiteSpace: "normal" }} color="text.secondary">Kit/Combo · disponibilidade calculada pelos componentes</Typography>}{produto.composto && (produto.saldoFisico ?? 0) !== 0 && <Typography variant="caption" sx={{ display: "block", whiteSpace: "normal" }} color="warning.main">Saldo físico residual: {quantidadeComUnidade(produto.saldoFisico ?? 0, produto.unidadeMedida)}</Typography>}</Box> },
         { campo: "codigoEstoque", cabecalho: "Código", largura: 135, pesquisavel: true, ordenavel: true },
         { campo: "estoqueAtual", cabecalho: "Saldo atual", largura: 155, alinhar: "right", ordenavel: true, render: (valor, produto) => <Box component="span" sx={{ fontVariantNumeric: "tabular-nums", fontWeight: 600, ...(saldoNegativo(produto) ? { color: "error.main" } : {}) }}>{quantidadeComUnidade(Number(valor), produto.unidadeMedida)}</Box> },
         { campo: "estoqueMinimo", cabecalho: "Mínimo", largura: 140, alinhar: "right", ordenavel: true, render: (valor, produto) => <Box component="span" sx={{ fontVariantNumeric: "tabular-nums" }}>{quantidadeComUnidade(Number(valor), produto.unidadeMedida)}</Box> },
@@ -207,14 +210,15 @@ function SaldoEstoque() {
     ];
 
     const acoes: AcaoTabela<ProdutoEstoque>[] = [
-        { rotulo: "Entrada avulsa", icone: <InputRoundedIcon fontSize="small" />, onClick: (produto) => abrirMovimentacao(produto, "ENTRADA"), desabilitado: (produto) => !!produto.composto || !produto.controlaEstoque || !produto.ativo, tooltip: "Registrar entrada avulsa" },
-        { rotulo: "Saída", icone: <OutputRoundedIcon fontSize="small" />, onClick: (produto) => abrirMovimentacao(produto, "SAIDA"), desabilitado: (produto) => !!produto.composto || !produto.controlaEstoque || !produto.ativo, cor: "error", tooltip: "Registrar saída" },
-        { rotulo: "Ajuste", icone: <TuneRoundedIcon fontSize="small" />, onClick: (produto) => abrirMovimentacao(produto, "AJUSTE"), desabilitado: (produto) => !!produto.composto || !produto.controlaEstoque || !produto.ativo, tooltip: "Ajustar novo saldo físico" },
+        { rotulo: "Entrada avulsa", icone: <InputRoundedIcon fontSize="small" />, onClick: (produto) => abrirMovimentacao(produto, "ENTRADA"), desabilitado: (produto) => !!impedimentoMovimentacao(produto, "ENTRADA"), tooltip: "Registrar entrada avulsa" },
+        { rotulo: "Saída", icone: <OutputRoundedIcon fontSize="small" />, onClick: (produto) => abrirMovimentacao(produto, "SAIDA"), desabilitado: (produto) => !!impedimentoMovimentacao(produto, "SAIDA"), cor: "error", tooltip: "Registrar saída" },
+        { rotulo: "Ajuste", icone: <TuneRoundedIcon fontSize="small" />, onClick: (produto) => abrirMovimentacao(produto, "AJUSTE"), desabilitado: (produto) => !!impedimentoMovimentacao(produto, "AJUSTE"), tooltip: "Ajustar novo saldo físico" },
         { rotulo: "Histórico", icone: <HistoryRoundedIcon fontSize="small" />, onClick: (produto) => void abrirHistorico(produto), tooltip: "Consultar histórico" },
     ];
     const colunasComAcoes: Coluna<ProdutoEstoque>[] = [...colunas, { campo: "acoes", cabecalho: "Ações", largura: 180, render: (_, produto) => <Stack direction="row" spacing={0.5}>
         {acoes.map(acao => {
-            const impedimento = acao.desabilitado?.(produto) ? impedimentoMovimentacao(produto) : "";
+            const operacaoAcao = acao.rotulo === "Entrada avulsa" ? "ENTRADA" : acao.rotulo === "Saída" ? "SAIDA" : acao.rotulo === "Ajuste" ? "AJUSTE" : undefined;
+            const impedimento = acao.desabilitado?.(produto) ? impedimentoMovimentacao(produto, operacaoAcao) : "";
             const id = `estoque-acao-${produto.id}-${acao.rotulo}`;
             return <Tooltip key={acao.rotulo} title={impedimento || acao.tooltip}><span><IconButton id={id} size="small" aria-label={`${acao.rotulo} · ${produto.nome}`} disabled={!!impedimento}
                 color={acao.cor ?? "inherit"} onClick={() => { if (acao.rotulo !== "Histórico") acaoRetorno.current = id; acao.onClick(produto); }} sx={{ width: 36, height: 36,
@@ -226,7 +230,7 @@ function SaldoEstoque() {
     const tituloOperacao = operacao === "AJUSTE" ? "Ajustar estoque" : operacao === "ENTRADA" ? "Registrar entrada avulsa" : "Registrar saída";
     const valor = numeroDecimal(quantidade, 3);
     const saldoEsperado = dialogo && valor !== null && valor >= 0
-        ? novoSaldoEsperado(operacao!, dialogo.produto.estoqueAtual, valor) : null;
+        ? novoSaldoEsperado(operacao!, saldoFisicoOperacional(dialogo.produto), valor) : null;
     const filtrosAtivos = Boolean(busca || situacao || campoBusca);
     function limparFiltros() { setBusca(""); setSituacao(""); setCampoBusca(null); setPagina(0); }
 
@@ -281,7 +285,8 @@ function SaldoEstoque() {
             <DialogTitle id="estoque-movimentacao-titulo">{tituloOperacao}</DialogTitle>
             <DialogContent>{dialogo && <Stack spacing={2} sx={{ pt: 1 }}>
                 <Box sx={{ overflowWrap: "anywhere" }}><Typography sx={{ fontWeight: 600 }}>{dialogo.produto.nome}</Typography><Typography variant="caption" color="text.secondary">Código {codigoProduto(dialogo.produto)}</Typography></Box>
-                <Typography variant="body2" color="text.secondary">Saldo atual: <strong>{quantidadeComUnidade(dialogo.produto.estoqueAtual, dialogo.produto.unidadeMedida)}</strong></Typography>
+                <Typography variant="body2" color="text.secondary">{dialogo.produto.composto ? "Saldo físico residual" : "Saldo atual"}: <strong>{quantidadeComUnidade(saldoFisicoOperacional(dialogo.produto), dialogo.produto.unidadeMedida)}</strong></Typography>
+                {dialogo.produto.composto && operacao === "AJUSTE" && <Alert severity="info">Para Kit/Combo, o ajuste físico é permitido apenas para zerar (0) o saldo residual sem alterar os componentes.</Alert>}
                 {erroMovimentacao && <Alert severity="error" ref={erroMovimentacaoRef} tabIndex={-1}>{erroMovimentacao}</Alert>}
                 <CampoQuantidade canonico descricaoId="estoque-quantidade-ajuda" placeholder="Ex.: 1,250…" name="quantidade" autoComplete="off" autoFocus required label={operacao === "AJUSTE" ? "Novo saldo físico" : "Quantidade"} value={quantidade}
                     disabled={salvando} onValueChange={v => setQuantidade(v)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void confirmarMovimentacao(); } }}  />
@@ -295,7 +300,9 @@ function SaldoEstoque() {
         <Dialog open={historicoProduto !== null} onClose={() => setHistoricoProduto(null)} fullWidth maxWidth="md" aria-labelledby="estoque-historico-titulo">
             <DialogTitle id="estoque-historico-titulo">Histórico de movimentações{historicoProduto ? ` · ${historicoProduto.nome}` : ""}</DialogTitle>
             {historicoProduto?.composto && <Stack spacing={1} sx={{ px: 3, pb: 2 }}>
-                <Alert severity="info">Kit/Combo não possui movimentos físicos próprios. Consulte o consumo e as reversões no histórico dos componentes ou no detalhe da venda.</Alert>
+                <Alert severity="info">{(historicoProduto.saldoFisico ?? 0) !== 0
+                    ? "Kit/Combo não recebe novo estoque físico; abaixo constam as movimentações históricas próprias e o saldo residual. Consulte os componentes para baixas atuais."
+                    : "Kit/Combo não possui movimentos físicos próprios. Consulte o consumo e as reversões no histórico dos componentes ou no detalhe da venda."}</Alert>
                 {erroComponente && <Alert severity="error">{erroComponente}</Alert>}
                 {historicoProduto.componentes?.map(c => <Button key={c.produtoId} variant="text" sx={{ justifyContent: "flex-start" }}
                     onClick={() => { void buscarProdutoPorId(c.produtoId).then(abrirHistorico).catch(e => setErroComponente(obterMensagemEstoque(e, "Não foi possível consultar o componente."))); }}>Consultar movimentos de {c.nome}</Button>)}

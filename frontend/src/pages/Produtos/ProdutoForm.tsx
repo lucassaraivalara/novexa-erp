@@ -31,9 +31,9 @@ import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import CadastroDialog from "../../components/ui/CadastroDialog";
 import { CampoMonetario, CampoQuantidade } from "../../components/ui/CampoDecimal";
 import { numeroDecimal } from "../../utils/numeroFormulario";
-import type {Produto, ProdutoFornecedorVinculoInput, ProdutoInput} from "../../types/produto";
+import type {ContextoConversaoKit, Produto, ProdutoFornecedorVinculoInput, ProdutoInput} from "../../types/produto";
 import {
-    cadastrarProduto, lerImagemParaPreview, listarKitsDependentes, obterMensagemDaApi,
+    cadastrarProduto, consultarContextoConversaoKit, lerImagemParaPreview, listarKitsDependentes, obterMensagemDaApi,
     validarArquivoImagem, type KitDependente
 } from "../../services/produtoService";
 import FornecedorAutocomplete, { type FornecedorOpcao } from "../../components/fornecedores/FornecedorAutocomplete";
@@ -188,11 +188,18 @@ function ProdutoForm({
     const salvando = salvandoExterno || salvandoRapido;
     const mensagemErro = erroExterno || erroRapido;
     const editando = produto !== null && !duplicando;
+    const editandoKit = editando && Boolean(produto?.composto);
+    const convertendoParaKit = editando && !produto?.composto && composto;
 
     // Kits/Combos cuja composição vigente usa este produto como componente.
     const [kitsDependentes, setKitsDependentes] = useState<KitDependente[] | null>(null);
+    const [contextoConversao, setContextoConversao] = useState<ContextoConversaoKit | null>(null);
+    const [carregandoContextoConversao, setCarregandoContextoConversao] = useState(false);
+    const [erroContextoConversao, setErroContextoConversao] = useState("");
+    const [tentativaContextoConversao, setTentativaContextoConversao] = useState(0);
     // Alteração crítica aguardando confirmação do operador.
     const [pendencia, setPendencia] = useState<null | { campo: "controlaEstoque" | "ativo"; valor: boolean }>(null);
+    const [confirmacaoConversao, setConfirmacaoConversao] = useState<ProdutoInput | null>(null);
 
     useEffect(() => {
         if (!aberto || rapido || !editando || !produto) return;
@@ -202,6 +209,60 @@ function ProdutoForm({
             .catch(() => { if (!controle.signal.aborted) setKitsDependentes([]); });
         return () => controle.abort();
     }, [aberto, rapido, editando, produto]);
+
+    useEffect(() => {
+        if (!aberto || rapido || !convertendoParaKit || !produto) return;
+        const controle = new AbortController();
+        const timer = setTimeout(() => {
+            setCarregandoContextoConversao(true);
+            setErroContextoConversao("");
+            consultarContextoConversaoKit(produto.id, controle.signal)
+                .then((dados) => { if (!controle.signal.aborted) setContextoConversao(dados); })
+                .catch((e) => {
+                    if (!controle.signal.aborted) {
+                        setContextoConversao(null);
+                        setErroContextoConversao(obterMensagemDaApi(e, "Não foi possível analisar o contexto atual do produto."));
+                    }
+                })
+                .finally(() => { if (!controle.signal.aborted) setCarregandoContextoConversao(false); });
+        }, 0);
+        return () => { clearTimeout(timer); controle.abort(); };
+    }, [aberto, rapido, convertendoParaKit, produto, tentativaContextoConversao]);
+
+    const kitsDependentesConversao = contextoConversao?.kitsDependentes ?? kitsDependentes ?? [];
+    const bloqueadoPorKitAninhado = convertendoParaKit && kitsDependentesConversao.length > 0;
+    const consequenciasConversao = (() => {
+        if (!convertendoParaKit || !produto) return [];
+        const itens: string[] = [];
+        const saldoResidual = contextoConversao?.saldoFisicoAtual ?? produto.saldoFisico ?? produto.estoqueAtual ?? 0;
+        const unidade = contextoConversao?.unidadeMedida ?? produto.unidadeMedida;
+        const custoAtual = contextoConversao?.precoCustoAtual ?? produto.precoCusto;
+        const controlaAtual = contextoConversao?.controlaEstoqueAtual ?? produto.controlaEstoque;
+        const qtdBr = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 });
+        const moedaBr = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+        if (saldoResidual !== 0) {
+            itens.push(`O saldo físico residual de ${qtdBr.format(saldoResidual)} ${unidade} será preservado separadamente (não será zerado nem somado ao Kit/Combo) e poderá ser regularizado em Estoque → Saldo.`);
+        }
+        if (contextoConversao?.possuiVendasAnteriores || contextoConversao?.possuiMovimentacoesAnteriores) {
+            itens.push("Vendas, movimentações e entradas anteriores continuarão com suas regras originais (inclusive cancelamentos e devoluções).");
+        }
+        if (custoAtual > 0) {
+            itens.push(`O preço de custo cadastral (${moedaBr.format(custoAtual)}) passará a ser calculado automaticamente pela soma dos componentes.`);
+        }
+        if (!controlaAtual) {
+            itens.push("O controle de estoque será ativado automaticamente (obrigatório para Kit/Combo), com disponibilidade calculada pelos componentes.");
+        }
+        if (contextoConversao?.publicadoLojaVirtual) {
+            itens.push("O produto está publicado na Loja Virtual e será despublicado automaticamente ao salvar, pois Kits/Combos são inelegíveis na loja.");
+        }
+        if (contextoConversao?.possuiEntradasRascunho) {
+            itens.push(`Existem ${contextoConversao.quantidadeEntradasRascunho} entrada(s) de mercadoria em rascunho com este produto; elas não poderão ser confirmadas após a conversão.`);
+        }
+        if (contextoConversao?.possuiVendasAbertas) {
+            itens.push(`Existem ${contextoConversao.quantidadeVendasAbertas} venda(s) em aberto com este produto; após salvar, remova e reinclua o item nessas vendas.`);
+        }
+        return itens;
+    })();
 
     const [erros, setErros] = useState<
         Partial<Record<keyof EstadoFormulario, string>>
@@ -398,6 +459,12 @@ function ProdutoForm({
             return null;
         }
 
+        if (bloqueadoPorKitAninhado) {
+            if (!rapido) setAbaAtual(3);
+            setErroRapido(`Este produto é componente de outro(s) Kit/Combo(s) (${kitsDependentesConversao.map(k => k.nome).join(", ")}). Remova-o dessas composições antes de convertê-lo.`);
+            return null;
+        }
+
         let composicao;
         try { if (composto && componentes !== null) composicao=prepararComposicao(componentes); }
         catch (e) {
@@ -405,6 +472,7 @@ function ProdutoForm({
             setErroRapido(e instanceof Error ? e.message : "Composicao invalida.");
             return null;
         }
+        setErroRapido("");
 
         const vinculosValidos: ProdutoFornecedorVinculoInput[] = [];
         if (!rapido) {
@@ -463,6 +531,14 @@ function ProdutoForm({
         };
     }
 
+    async function concluirEnvio(dados: ProdutoInput) {
+        if (!rapido) { await onSalvar?.(dados, arquivoImagem, imagemRemovida); return; }
+        ocupado.current = true; setSalvandoRapido(true); setErroRapido("");
+        try { onSalvo?.(await cadastrarProduto(dados)); }
+        catch (e) { setErroRapido(obterMensagemDaApi(e, "Não foi possível cadastrar o produto.")); }
+        finally { ocupado.current = false; setSalvandoRapido(false); }
+    }
+
     async function enviar(
         evento: FormEvent<HTMLFormElement>
     ) {
@@ -473,11 +549,11 @@ function ProdutoForm({
         const dados = validar();
 
         if (dados) {
-            if (!rapido) { await onSalvar?.(dados, arquivoImagem, imagemRemovida); return; }
-            ocupado.current = true; setSalvandoRapido(true); setErroRapido("");
-            try { onSalvo?.(await cadastrarProduto(dados)); }
-            catch (e) { setErroRapido(obterMensagemDaApi(e, "Não foi possível cadastrar o produto.")); }
-            finally { ocupado.current = false; setSalvandoRapido(false); }
+            if (!rapido && convertendoParaKit && consequenciasConversao.length > 0) {
+                setConfirmacaoConversao(dados);
+                return;
+            }
+            await concluirEnvio(dados);
         }
     }
 
@@ -1168,10 +1244,62 @@ function ProdutoForm({
 
                         <Divider/>
 
-                        <FormControlLabel control={<Switch checked={composto} disabled={(!!produto && !duplicando) || salvando || !suportaKit} onChange={(_, v) => setComposto(v)} />} label="Produto composto (Kit/Combo)" />
+                        <FormControlLabel control={<Switch checked={composto} disabled={editandoKit || salvando || !suportaKit} onChange={(_, v) => { setComposto(v); setErroRapido(""); }} />} label="Produto composto (Kit/Combo)" />
                         {duplicando && produto?.composto && <Alert severity="info">A composição e o custo calculado do Kit/Combo original não são copiados. Configure os componentes antes de criar um novo Kit/Combo.</Alert>}
-                        {!suportaKit && !produto && <Typography variant="caption" color="text.secondary">Kit/Combo requer API atualizada e disponível. Reabra o formulário após a atualização.</Typography>}
-                        {composto && <ComposicaoProdutoCampos produtoId={duplicando ? undefined : produto?.id} valor={componentes} onChange={setComponentes} disabled={salvando} />}
+                        {!suportaKit && !editandoKit && <Typography variant="caption" color="text.secondary">Kit/Combo requer API atualizada e disponível. Reabra o formulário após a atualização.</Typography>}
+                        {convertendoParaKit && carregandoContextoConversao && <Typography variant="caption" color="text.secondary" role="status">Analisando situação atual do produto…</Typography>}
+                        {convertendoParaKit && erroContextoConversao && <Alert severity="warning" action={<Button color="inherit" size="small" onClick={() => setTentativaContextoConversao(n => n + 1)}>Tentar novamente</Button>}>{erroContextoConversao}</Alert>}
+                        {bloqueadoPorKitAninhado && (
+                            <Alert severity="error">
+                                Este produto é componente de {kitsDependentesConversao.length === 1 ? "1 Kit/Combo" : `${kitsDependentesConversao.length} Kits/Combos`}: {kitsDependentesConversao.map(k => k.nome).join(", ")}. Kits aninhados não são permitidos; remova-o dessas composições antes de convertê-lo.
+                            </Alert>
+                        )}
+                        {convertendoParaKit && !bloqueadoPorKitAninhado && (() => {
+                            const saldoResidual = contextoConversao?.saldoFisicoAtual ?? produto?.saldoFisico ?? produto?.estoqueAtual ?? 0;
+                            const unidade = contextoConversao?.unidadeMedida ?? produto?.unidadeMedida ?? "UN";
+                            const custoAtual = contextoConversao?.precoCustoAtual ?? produto?.precoCusto ?? 0;
+                            const controlaAtual = contextoConversao?.controlaEstoqueAtual ?? produto?.controlaEstoque ?? true;
+                            const qtdBr = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 });
+                            const moedaBr = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+                            return (
+                                <Stack spacing={1}>
+                                    {saldoResidual !== 0 && (
+                                        <Alert severity="warning">
+                                            Este produto possui saldo físico residual de {qtdBr.format(saldoResidual)} {unidade}. Ele será preservado separadamente (sem zeramento automático e sem somar ao Kit/Combo) e poderá ser regularizado em Estoque → Saldo.
+                                        </Alert>
+                                    )}
+                                    {(contextoConversao?.possuiVendasAnteriores || contextoConversao?.possuiMovimentacoesAnteriores) && (
+                                        <Alert severity="info">
+                                            Vendas, movimentações e entradas anteriores serão preservadas com suas regras originais (inclusive cancelamentos e devoluções).
+                                        </Alert>
+                                    )}
+                                    <Alert severity="info">
+                                        {custoAtual > 0
+                                            ? `O preço de custo cadastral (${moedaBr.format(custoAtual)}) passará a ser calculado pelos componentes. `
+                                            : "O custo do Kit/Combo será calculado automaticamente pelos componentes. "}
+                                        {!controlaAtual
+                                            ? "O controle de estoque será ativado automaticamente, com disponibilidade definida pelos componentes."
+                                            : "A disponibilidade passará a ser calculada pelo menor estoque disponível entre os componentes."}
+                                    </Alert>
+                                    {contextoConversao?.publicadoLojaVirtual && (
+                                        <Alert severity="warning">
+                                            Este produto está publicado na Loja Virtual e será despublicado automaticamente ao salvar, pois Kits/Combos são inelegíveis na loja.
+                                        </Alert>
+                                    )}
+                                    {contextoConversao?.possuiEntradasRascunho && (
+                                        <Alert severity="warning">
+                                            Há {contextoConversao.quantidadeEntradasRascunho} entrada(s) de mercadoria em rascunho com este produto. Elas não poderão ser confirmadas após a conversão.
+                                        </Alert>
+                                    )}
+                                    {contextoConversao?.possuiVendasAbertas && (
+                                        <Alert severity="warning">
+                                            Há {contextoConversao.quantidadeVendasAbertas} venda(s) em aberto com este produto. Após a conversão, será necessário remover e reincluir o item nessas vendas.
+                                        </Alert>
+                                    )}
+                                </Stack>
+                            );
+                        })()}
+                        {composto && !bloqueadoPorKitAninhado && <ComposicaoProdutoCampos produtoId={duplicando ? undefined : produto?.id} carregarExistente={Boolean(produto?.composto && !duplicando)} valor={componentes} onChange={setComponentes} disabled={salvando} />}
                     </Stack>}
 
                     {abaAtual === 4 && !rapido && <Stack spacing={1.5}>
@@ -1195,6 +1323,44 @@ function ProdutoForm({
             onConfirmar={confirmarPendencia}
             onCancelar={() => setPendencia(null)}
         />
+        <Dialog
+            open={confirmacaoConversao !== null}
+            onClose={salvando ? undefined : () => setConfirmacaoConversao(null)}
+            fullWidth
+            maxWidth="sm"
+            aria-labelledby="produto-conversao-kit-titulo"
+        >
+            <DialogTitle id="produto-conversao-kit-titulo">Confirmar conversão para Kit/Combo?</DialogTitle>
+            <DialogContent>
+                <Stack spacing={1.25}>
+                    <Typography variant="body2">
+                        O produto <strong>{produto?.nome}</strong> será convertido em Kit/Combo mantendo seu código, preço de venda e histórico cadastral:
+                    </Typography>
+                    <Stack component="ul" spacing={0.75} sx={{ pl: 2.5, m: 0 }}>
+                        {consequenciasConversao.map((texto, idx) => (
+                            <Typography component="li" key={idx} variant="body2" color="text.secondary">
+                                {texto}
+                            </Typography>
+                        ))}
+                    </Stack>
+                </Stack>
+            </DialogContent>
+            <DialogActions sx={{ flexWrap: "wrap", gap: 1 }}>
+                <Button onClick={() => setConfirmacaoConversao(null)} disabled={salvando}>Voltar e revisar</Button>
+                <Button
+                    variant="contained"
+                    color="primary"
+                    disabled={salvando}
+                    onClick={() => {
+                        const dados = confirmacaoConversao;
+                        setConfirmacaoConversao(null);
+                        if (dados) void concluirEnvio(dados);
+                    }}
+                >
+                    Confirmar conversão
+                </Button>
+            </DialogActions>
+        </Dialog>
         </>
     );
 }

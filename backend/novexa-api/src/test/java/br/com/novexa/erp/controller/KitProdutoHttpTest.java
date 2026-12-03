@@ -126,6 +126,9 @@ class KitProdutoHttpTest extends VendaHttpTest {
     }
     @AfterEach void limparKit() {
         jdbc.update("delete from consumos_kit_venda");jdbc.update("delete from componentes_produto");
+        jdbc.update("delete from itens_devolucao_venda");jdbc.update("delete from devolucao_componentes_financeiros");
+        jdbc.update("delete from devolucoes_venda");
+        jdbc.update("delete from itens_entrada_mercadoria");jdbc.update("delete from entradas_mercadoria");
         jdbc.update("delete from fornecedores");
     }
     Map<String,Object> dados(List<Map<String,Object>> componentes) {
@@ -198,5 +201,239 @@ class KitProdutoHttpTest extends VendaHttpTest {
         }
         mvc.perform(post("/produtos").header(HttpHeaders.AUTHORIZATION,authorization).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(dados(linhas))))
                 .andExpect(status().is4xxClientError());assertThat(movimentos.count()).isZero();
+    }
+
+    private br.com.novexa.erp.entity.ProdutoEntity novoSimples(String nome, String codigo, String saldo, boolean controla) {
+        var p = new br.com.novexa.erp.entity.ProdutoEntity();
+        p.setEmpresa(empresa);
+        p.setNome(nome);
+        p.setCodigoInterno(codigo);
+        p.setUnidadeMedida("UN");
+        p.setPrecoCusto(new java.math.BigDecimal("4.50"));
+        p.setPrecoVenda(new java.math.BigDecimal("15.00"));
+        p.setEstoqueAtual(new java.math.BigDecimal(saldo));
+        p.setControlaEstoque(controla);
+        p.setAtivo(true);
+        return produtos.saveAndFlush(p);
+    }
+
+    private Map<String, Object> payloadEdicaoKit(br.com.novexa.erp.entity.ProdutoEntity p, List<Map<String, Object>> componentes) {
+        var m = new HashMap<String, Object>();
+        m.put("nome", p.getNome());
+        m.put("codigoInterno", p.getCodigoInterno());
+        if (p.getCodigoBarras() != null) m.put("codigoBarras", p.getCodigoBarras());
+        if (p.getDescricao() != null) m.put("descricao", p.getDescricao());
+        m.put("precoVenda", p.getPrecoVenda());
+        m.put("unidadeMedida", p.getUnidadeMedida());
+        m.put("controlaEstoque", true);
+        m.put("ativo", true);
+        m.put("composto", true);
+        m.put("componentes", componentes);
+        return m;
+    }
+
+    @Test void converteSimplesSemHistoricoPreservandoIdentificadoresEAuditoria() throws Exception {
+        var alvo = novoSimples("Simples Novo", "SMP-01", "0", true);
+        alvo.setCodigoBarras("7890000000101");
+        alvo.setDescricao("Desc original");
+        produtos.saveAndFlush(alvo);
+
+        mvc.perform(put("/produtos/" + alvo.getId()).header(HttpHeaders.AUTHORIZATION, authorization)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(payloadEdicaoKit(alvo, List.of(linha(produto.getId(), 2, 1, "UN"))))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(alvo.getId()))
+                .andExpect(jsonPath("$.codigoInterno").value("SMP-01"))
+                .andExpect(jsonPath("$.codigoBarras").value("7890000000101"))
+                .andExpect(jsonPath("$.composto").value(true))
+                .andExpect(jsonPath("$.composicaoVersao").value(1))
+                .andExpect(jsonPath("$.estoqueAtual").value(5))
+                .andExpect(jsonPath("$.saldoFisico").value(0));
+
+        assertThat(jdbc.queryForObject("select count(*) from produto_auditoria where produto_id=? and campo='composto' and valor_anterior='false' and valor_novo='true'",
+                Integer.class, alvo.getId())).isEqualTo(1);
+    }
+
+    @Test void converteSimplesComSaldoResidualVendasEMovimentacoesSemZerarSaldo() throws Exception {
+        var alvo = novoSimples("Simples Historico", "SMP-HIST", "7", true);
+        var vendaAnt = vender(new HashMap<>(Map.of("chaveRequisicao", UUID.randomUUID(),
+                "itens", List.of(Map.of("produtoId", alvo.getId(), "quantidade", 2, "precoUnitarioEsperado", 15)),
+                "desconto", 0, "totalEsperado", 30, "formaPagamento", "DINHEIRO", "valorRecebido", 30)))
+                .andExpect(status().isCreated()).andReturn();
+        long vendaAnteriorId = json.readTree(vendaAnt.getResponse().getContentAsString()).get("id").asLong();
+
+        mvc.perform(get("/produtos/" + alvo.getId() + "/conversao-kit").header(HttpHeaders.AUTHORIZATION, authorization))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.saldoFisicoAtual").value(5))
+                .andExpect(jsonPath("$.possuiVendasAnteriores").value(true))
+                .andExpect(jsonPath("$.possuiMovimentacoesAnteriores").value(true));
+
+        mvc.perform(put("/produtos/" + alvo.getId()).header(HttpHeaders.AUTHORIZATION, authorization)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(payloadEdicaoKit(alvo, List.of(linha(produto.getId(), 2, 1, "UN"))))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.composto").value(true))
+                .andExpect(jsonPath("$.estoqueAtual").value(5))
+                .andExpect(jsonPath("$.saldoFisico").value(5));
+
+        assertThat(produtos.findById(alvo.getId()).orElseThrow().getEstoqueAtual()).isEqualByComparingTo("5");
+        assertThat(jdbc.queryForObject("select count(*) from produto_auditoria where produto_id=? and campo='saldo_fisico_residual'",
+                Integer.class, alvo.getId())).isEqualTo(1);
+
+        // Venda posterior à conversão consome componente e preserva saldo residual do kit
+        var vendaPos = vender(new HashMap<>(Map.of("chaveRequisicao", UUID.randomUUID(),
+                "itens", List.of(Map.of("produtoId", alvo.getId(), "quantidade", 1, "precoUnitarioEsperado", 15)),
+                "desconto", 0, "totalEsperado", 15, "formaPagamento", "DINHEIRO", "valorRecebido", 15)))
+                .andExpect(status().isCreated()).andReturn();
+        long vendaPosteriorId = json.readTree(vendaPos.getResponse().getContentAsString()).get("id").asLong();
+        assertThat(produtos.findById(produto.getId()).orElseThrow().getEstoqueAtual()).isEqualByComparingTo("8");
+        assertThat(produtos.findById(alvo.getId()).orElseThrow().getEstoqueAtual()).isEqualByComparingTo("5");
+
+        // Cancelamento de venda posterior repõe apenas componentes
+        mvc.perform(post("/vendas/" + vendaPosteriorId + "/cancelar").header(HttpHeaders.AUTHORIZATION, authorization))
+                .andExpect(status().isOk());
+        assertThat(produtos.findById(produto.getId()).orElseThrow().getEstoqueAtual()).isEqualByComparingTo("10");
+        assertThat(produtos.findById(alvo.getId()).orElseThrow().getEstoqueAtual()).isEqualByComparingTo("5");
+
+        // Cancelamento de venda anterior à conversão repõe exatamente o estoque físico residual do item antigo
+        mvc.perform(post("/vendas/" + vendaAnteriorId + "/cancelar").header(HttpHeaders.AUTHORIZATION, authorization))
+                .andExpect(status().isOk());
+        assertThat(produtos.findById(alvo.getId()).orElseThrow().getEstoqueAtual()).isEqualByComparingTo("7");
+        assertThat(produtos.findById(produto.getId()).orElseThrow().getEstoqueAtual()).isEqualByComparingTo("10");
+
+        // Regularização auditada do saldo residual: entrada/ajuste não-zero bloqueados; saída/ajuste-zero permitidos
+        mvc.perform(post("/estoque/movimentacoes/entrada").header(HttpHeaders.AUTHORIZATION, authorization)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(Map.of("produtoId", alvo.getId(), "quantidade", 1))))
+                .andExpect(status().isConflict());
+        mvc.perform(post("/estoque/movimentacoes/ajuste").header(HttpHeaders.AUTHORIZATION, authorization)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(Map.of("produtoId", alvo.getId(), "quantidade", 3))))
+                .andExpect(status().isConflict());
+        mvc.perform(post("/estoque/movimentacoes/saida").header(HttpHeaders.AUTHORIZATION, authorization)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(Map.of("produtoId", alvo.getId(), "quantidade", 2, "motivo", "Baixa parcial residual"))))
+                .andExpect(status().isCreated());
+        assertThat(produtos.findById(alvo.getId()).orElseThrow().getEstoqueAtual()).isEqualByComparingTo("5");
+        mvc.perform(post("/estoque/movimentacoes/ajuste").header(HttpHeaders.AUTHORIZATION, authorization)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(Map.of("produtoId", alvo.getId(), "quantidade", 0, "motivo", "Regularização residual"))))
+                .andExpect(status().isCreated());
+        assertThat(produtos.findById(alvo.getId()).orElseThrow().getEstoqueAtual()).isEqualByComparingTo("0");
+    }
+
+    @Test void converteSimplesSemControleDeEstoqueNaEmpresaOuNoProduto() throws Exception {
+        empresa.setControlaEstoque(false);
+        empresas.saveAndFlush(empresa);
+        var alvo = novoSimples("Sem Controle", "SMP-NC", "3", false);
+
+        mvc.perform(put("/produtos/" + alvo.getId()).header(HttpHeaders.AUTHORIZATION, authorization)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(payloadEdicaoKit(alvo, List.of(linha(produto.getId(), 1, 1, "UN"))))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.composto").value(true))
+                .andExpect(jsonPath("$.controlaEstoque").value(true))
+                .andExpect(jsonPath("$.saldoFisico").value(3));
+    }
+
+    @Test void bloqueiaConversaoQuandoProdutoEhComponenteDeOutroKitERollbackEmComposicaoInvalida() throws Exception {
+        kit(1, 1, "UN"); // usa `produto` como componente
+        mvc.perform(put("/produtos/" + produto.getId()).header(HttpHeaders.AUTHORIZATION, authorization)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(payloadEdicaoKit(produto, List.of(linha(novoSimples("Outro", "OT-1", "5", true).getId(), 1, 1, "UN"))))))
+                .andExpect(status().isConflict());
+        assertThat(produtos.findById(produto.getId()).orElseThrow().isComposto()).isFalse();
+
+        var alvo = novoSimples("Rollback Test", "SMP-RB", "2", true);
+        var deOutra = new br.com.novexa.erp.entity.ProdutoEntity();
+        deOutra.setEmpresa(outra); deOutra.setNome("Externo"); deOutra.setUnidadeMedida("UN");
+        deOutra.setPrecoVenda(java.math.BigDecimal.TEN); deOutra = produtos.saveAndFlush(deOutra);
+
+        mvc.perform(put("/produtos/" + alvo.getId()).header(HttpHeaders.AUTHORIZATION, authorization)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(payloadEdicaoKit(alvo, List.of(linha(deOutra.getId(), 1, 1, "UN"))))))
+                .andExpect(status().is4xxClientError());
+        var recarregado = produtos.findById(alvo.getId()).orElseThrow();
+        assertThat(recarregado.isComposto()).isFalse();
+        assertThat(recarregado.getComposicaoVersao()).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from produto_auditoria where produto_id=?", Integer.class, alvo.getId())).isZero();
+    }
+
+    @Test void entradaConfirmadaAnteriorPodeSerCanceladaAposConversaoEDraftEhBloqueado() throws Exception {
+        var alvo = novoSimples("Com Entrada", "SMP-ENT", "0", true);
+        var f = new br.com.novexa.erp.entity.FornecedorEntity(); f.setEmpresa(empresa); f.setRazaoSocial("Fornecedor Entrada");
+        fornecedores.saveAndFlush(f);
+
+        var entConfirmada = mvc.perform(post("/estoque/entradas").header(HttpHeaders.AUTHORIZATION, authorization)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(Map.of("fornecedorId", f.getId(),
+                                "itens", List.of(Map.of("produtoId", alvo.getId(), "quantidade", 4, "valorUnitario", 5)),
+                                "chaveRequisicao", UUID.randomUUID()))))
+                .andExpect(status().isCreated()).andReturn();
+        long entId = json.readTree(entConfirmada.getResponse().getContentAsString()).get("id").asLong();
+        mvc.perform(post("/estoque/entradas/" + entId + "/confirmar").header(HttpHeaders.AUTHORIZATION, authorization))
+                .andExpect(status().isOk());
+
+        var entRascunho = mvc.perform(post("/estoque/entradas").header(HttpHeaders.AUTHORIZATION, authorization)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(Map.of("fornecedorId", f.getId(),
+                                "itens", List.of(Map.of("produtoId", alvo.getId(), "quantidade", 2, "valorUnitario", 5)),
+                                "chaveRequisicao", UUID.randomUUID()))))
+                .andExpect(status().isCreated()).andReturn();
+        long rascunhoId = json.readTree(entRascunho.getResponse().getContentAsString()).get("id").asLong();
+
+        mvc.perform(get("/produtos/" + alvo.getId() + "/conversao-kit").header(HttpHeaders.AUTHORIZATION, authorization))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.possuiEntradasRascunho").value(true))
+                .andExpect(jsonPath("$.quantidadeEntradasRascunho").value(1));
+
+        mvc.perform(put("/produtos/" + alvo.getId()).header(HttpHeaders.AUTHORIZATION, authorization)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(payloadEdicaoKit(alvo, List.of(linha(produto.getId(), 1, 1, "UN"))))))
+                .andExpect(status().isOk());
+
+        // Rascunho pendente não confirma após conversão
+        mvc.perform(post("/estoque/entradas/" + rascunhoId + "/confirmar").header(HttpHeaders.AUTHORIZATION, authorization))
+                .andExpect(status().isConflict());
+
+        // Entrada anterior confirmada pode ser cancelada normalmente (saldo 4 -> 0)
+        mvc.perform(post("/estoque/entradas/" + entId + "/cancelar").header(HttpHeaders.AUTHORIZATION, authorization))
+                .andExpect(status().isOk());
+        assertThat(produtos.findById(alvo.getId()).orElseThrow().getEstoqueAtual()).isEqualByComparingTo("0");
+    }
+
+    @Test void contextoConversaoIsoladoPorEmpresaEVendaAbertaExigeRevisao() throws Exception {
+        var alvo = novoSimples("Venda Aberta", "SMP-VA", "4", true);
+        var aberta = mvc.perform(post("/vendas/abertas").header(HttpHeaders.AUTHORIZATION, authorization))
+                .andExpect(status().isCreated()).andReturn();
+        long vendaId = json.readTree(aberta.getResponse().getContentAsString()).get("id").asLong();
+        mvc.perform(post("/vendas/" + vendaId + "/itens").header(HttpHeaders.AUTHORIZATION, authorization)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(Map.of("produtoId", alvo.getId(), "quantidade", 1))))
+                .andExpect(status().isOk());
+
+        var outroUsuario = new br.com.novexa.erp.entity.UsuarioEntity();
+        outroUsuario.setEmpresa(outra); outroUsuario.setCpf("99988877766");
+        outroUsuario.setNomeUsuario("Outro"); outroUsuario.setSenha("hash");
+        outroUsuario.setPerfil(br.com.novexa.erp.entity.PerfilUsuario.ADMIN);
+        String tokenOutraEmpresa = "Bearer " + jwt.gerarToken(usuarios.saveAndFlush(outroUsuario));
+
+        mvc.perform(get("/produtos/" + alvo.getId() + "/conversao-kit").header(HttpHeaders.AUTHORIZATION, tokenOutraEmpresa))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/produtos/" + alvo.getId() + "/conversao-kit").header(HttpHeaders.AUTHORIZATION, authorization))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.possuiVendasAbertas").value(true))
+                .andExpect(jsonPath("$.quantidadeVendasAbertas").value(1));
+
+        mvc.perform(put("/produtos/" + alvo.getId()).header(HttpHeaders.AUTHORIZATION, authorization)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(payloadEdicaoKit(alvo, List.of(linha(produto.getId(), 1, 1, "UN"))))))
+                .andExpect(status().isOk());
+
+        mvc.perform(post("/vendas/" + vendaId + "/faturar").header(HttpHeaders.AUTHORIZATION, authorization)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(Map.of("chaveRequisicao", UUID.randomUUID(),
+                                "totalEsperado", 15, "formaPagamento", "DINHEIRO", "valorRecebido", 15))))
+                .andExpect(status().isConflict());
     }
 }

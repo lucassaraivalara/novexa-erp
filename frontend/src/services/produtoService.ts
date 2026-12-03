@@ -1,5 +1,5 @@
 import axios from "axios";
-import type { Produto, ProdutoInput } from "../types/produto";
+import type { ContextoConversaoKit, Produto, ProdutoInput } from "../types/produto";
 import api from "./api";
 import type { PaginaResponse } from "../types/paginacao";
 
@@ -320,6 +320,11 @@ export type KitDependente = {
 
 export async function listarKitsDependentes(id: number, signal?: AbortSignal): Promise<KitDependente[]> {
     const resposta = await api.get<KitDependente[]>(`/produtos/${id}/kits-dependentes`, { signal });
+    return resposta.data;
+}
+
+export async function consultarContextoConversaoKit(id: number, signal?: AbortSignal): Promise<ContextoConversaoKit> {
+    const resposta = await api.get<ContextoConversaoKit>(`/produtos/${id}/conversao-kit`, { signal });
     return resposta.data;
 }
 

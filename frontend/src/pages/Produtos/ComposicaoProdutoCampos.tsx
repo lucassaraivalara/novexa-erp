@@ -10,8 +10,8 @@ import CampoTexto from "../../components/ui/CampoTexto";
 import CampoDecimal, { CampoQuantidade } from "../../components/ui/CampoDecimal";
 
 type Historico = { id: number; versao: number; produtoId: number; nome: string; quantidade: number; fator: number; unidade: string; unidadeEstoque: string; data: string; usuarioId: number };
-export default function ComposicaoProdutoCampos({ produtoId, valor, onChange, disabled }: {
-    produtoId?: number; valor: LinhaComposicao[] | null; onChange: (linhas: LinhaComposicao[]) => void; disabled: boolean;
+export default function ComposicaoProdutoCampos({ produtoId, carregarExistente = true, valor, onChange, disabled }: {
+    produtoId?: number; carregarExistente?: boolean; valor: LinhaComposicao[] | null; onChange: (linhas: LinhaComposicao[]) => void; disabled: boolean;
 }) {
     const { term: busca, setTerm: setBusca } = useRemoteSearch<Produto>({
         enabled: !disabled,
@@ -24,7 +24,7 @@ export default function ComposicaoProdutoCampos({ produtoId, valor, onChange, di
     const [erro, setErro] = useState("");
     const [tentativa, setTentativa] = useState(0);
     useEffect(() => {
-        if (!produtoId) return;
+        if (!produtoId || !carregarExistente) return;
         const c = new AbortController();
         api.get<Historico[]>(`/produtos/${produtoId}/composicoes`, { signal: c.signal }).then(r => {
             if (c.signal.aborted) return;
@@ -33,7 +33,7 @@ export default function ComposicaoProdutoCampos({ produtoId, valor, onChange, di
             onChange(r.data.filter(l => l.versao === versao).map(l => ({ ...l, quantidade: String(l.quantidade), fator: String(l.fator) })));
         }).catch(e => { if (!c.signal.aborted) setErro(obterMensagemDaApi(e, "Não foi possível consultar a composição. Tente novamente antes de editá-la.")); });
         return () => c.abort();
-    }, [produtoId, tentativa, onChange]);
+    }, [produtoId, carregarExistente, tentativa, onChange]);
     function alterar(indice: number, patch: Partial<LinhaComposicao>) { onChange((valor ?? []).map((l, i) => i === indice ? { ...l, ...patch } : l)); }
     return <Stack component="section" spacing={1.5} sx={{ minWidth: 0 }} aria-label="Composição do Kit/Combo">
         <Typography component="h3" variant="subtitle1">Composição do Kit/Combo</Typography>

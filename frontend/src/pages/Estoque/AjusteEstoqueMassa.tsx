@@ -244,8 +244,8 @@ export default function AjusteEstoqueMassa({ onConcluido, telaAjuste: telaAjuste
                             {carregando ? <Typography role="status" sx={{ p: 1.5 }}>Pesquisando…</Typography> : produtos.length === 0 ? <Typography sx={{ p: 1.5 }} color="text.secondary">Nenhum produto encontrado.</Typography> :
                                 <Stack component="ul" role="list" divider={<Divider />} sx={{ listStyle: "none", p: 0, m: 0 }}>
                                     {produtos.map(p => <Box component="li" key={p.id} sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, px: 1.5, py: 0.75 }}>
-                                        <Box sx={{ minWidth: 0 }}><Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>{p.codigoInterno} · {p.nome}</Typography><Typography variant="caption" color="text.secondary">Saldo: {quantidadeComUnidade(p.estoqueAtual, p.unidadeMedida)}</Typography>{impedimentoMovimentacao(p) && <Typography variant="caption" sx={{ display: "block" }} color="text.secondary">{impedimentoMovimentacao(p)}</Typography>}</Box>
-                                        <Button size="small" startIcon={<AddRoundedIcon />} disabled={!editavel || itens.length >= 200 || itens.some(i => i.produto.id === p.id) || !p.ativo || !p.controlaEstoque || p.composto}
+                                        <Box sx={{ minWidth: 0 }}><Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>{p.codigoInterno} · {p.nome}</Typography><Typography variant="caption" color="text.secondary">Saldo: {quantidadeComUnidade(p.composto ? (p.saldoFisico ?? 0) : p.estoqueAtual, p.unidadeMedida)}</Typography>{impedimentoMovimentacao(p, "AJUSTE") && <Typography variant="caption" sx={{ display: "block" }} color="text.secondary">{impedimentoMovimentacao(p, "AJUSTE")}</Typography>}</Box>
+                                        <Button size="small" startIcon={<AddRoundedIcon />} disabled={!editavel || itens.length >= 200 || itens.some(i => i.produto.id === p.id) || !!impedimentoMovimentacao(p, "AJUSTE")}
                                             aria-label={`Adicionar ${p.nome}`} onClick={() => { setPrevia(null); setItens(atual => [...atual, { produto: p, valor: "" }]); setProdutoHistoricoId(atual => atual || p.id); }}>
                                             {itens.some(i => i.produto.id === p.id) ? "Adicionado" : "Adicionar"}
                                         </Button>
@@ -428,7 +428,7 @@ export default function AjusteEstoqueMassa({ onConcluido, telaAjuste: telaAjuste
                         {!carregando && produtos.length === 0 && <Typography>Nenhum produto encontrado.</Typography>}
                         <Stack spacing={0.5}>{produtos.map(p => <Box key={p.id} sx={{ display: "flex", gap: 1, justifyContent: "space-between", alignItems: "center" }}>
                             <Typography variant="body2">{p.codigoInterno} · {p.nome}</Typography>
-                            <Button disabled={itens.length >= 200 || itens.some(i => i.produto.id === p.id) || !p.ativo || !p.controlaEstoque || p.composto}
+                            <Button disabled={itens.length >= 200 || itens.some(i => i.produto.id === p.id) || !!impedimentoMovimentacao(p, "AJUSTE")}
                                 aria-label={`Adicionar ${p.nome}`} onClick={() => setItens(atual => [...atual, { produto: p, valor: "" }])}>Adicionar</Button>
                         </Box>)}</Stack>
                         <TablePagination component="div" count={total} page={pagina} rowsPerPage={10} rowsPerPageOptions={[10]} onPageChange={(_, p) => setPagina(p)} />
@@ -444,7 +444,7 @@ export default function AjusteEstoqueMassa({ onConcluido, telaAjuste: telaAjuste
                                     const l = linhas?.find(x => x.produtoId === i.produto.id);
                                     return <TableRow key={i.produto.id}>
                                         <TableCell>{i.produto.codigoInterno} · {i.produto.nome}</TableCell>
-                                        <TableCell align="right">{formatar(l?.saldoAnterior ?? i.produto.estoqueAtual)}</TableCell>
+                                        <TableCell align="right">{formatar(l?.saldoAnterior ?? (i.produto.composto ? (i.produto.saldoFisico ?? 0) : i.produto.estoqueAtual))}</TableCell>
                                         <TableCell align="right" sx={{ minWidth: 160 }}>{editavel ? <CampoQuantidade canonico label={`Saldo físico ${i.produto.nome}`} value={i.valor}
                                             onValueChange={valor => setItens(atual => atual.map(x => x.produto.id === i.produto.id ? { ...x, valor } : x))} /> : formatar(l?.saldoFinal ?? null)}</TableCell>
                                         <TableCell align="right">{l?.diferenca != null ? `${l.diferenca > 0 ? "+" : ""}${formatar(l.diferenca)}` : "Solicite a prévia"}</TableCell>
