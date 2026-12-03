@@ -128,7 +128,7 @@ $backendRunner = Join-Path $runtimeDir "$Agent-backend.ps1"
     ".\mvnw.cmd spring-boot:run"
 ) | Set-Content -Path $backendRunner -Encoding UTF8
 
-$backendProcess = Start-Process -FilePath "powershell.exe" -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $backendRunner) -WorkingDirectory $backendDir -PassThru
+$backendProcess = Start-Process -FilePath "powershell.exe" -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $backendRunner) -WorkingDirectory $backendDir -WindowStyle Hidden -PassThru
 Set-Content -Path $backendPidFile -Value $backendProcess.Id -NoNewline
 
 $frontendRunner = Join-Path $runtimeDir "$Agent-frontend.ps1"
@@ -137,7 +137,7 @@ $frontendRunner = Join-Path $runtimeDir "$Agent-frontend.ps1"
     "`$env:VITE_API_URL='http://127.0.0.1:$backendPort'"
     "npx vite --host 127.0.0.1 --port $frontendPort --strictPort"
 ) | Set-Content -Path $frontendRunner -Encoding UTF8
-$frontendProcess = Start-Process -FilePath "powershell.exe" -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $frontendRunner) -WorkingDirectory $frontendDir -PassThru
+$frontendProcess = Start-Process -FilePath "powershell.exe" -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $frontendRunner) -WorkingDirectory $frontendDir -WindowStyle Hidden -PassThru
 Set-Content -Path $frontendPidFile -Value $frontendProcess.Id -NoNewline
 
 Write-Output "Started $Agent backend on http://127.0.0.1:$backendPort"
