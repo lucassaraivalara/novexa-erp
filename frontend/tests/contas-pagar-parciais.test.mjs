@@ -89,7 +89,7 @@ for(const [width,height] of [[1366,768],[390,844]])test(`duas baixas, encargos e
     await page.screenshot({path:`${assets}/principal-${width}.png`,animations:'disabled'});
     await modal.getByRole('button',{name:'Confirmar pagamento'}).click();await expect(modal).toHaveCount(0);
     assert.equal(pedidos[0].principalQuitado,'500.00');assert.equal(pedidos[0].valorPago,'510.00');
-    await expect(page.getByText('Parcialmente paga',{exact:true})).toBeVisible();
+    await expect(page.getByRole('cell',{name:/Parcial/}).first()).toBeVisible();
     await expect(page.getByRole('button',{name:'Pagar conta',exact:true})).toBeEnabled();
     await page.getByRole('button',{name:'Pagar conta',exact:true}).click();const segundo=page.getByRole('dialog',{name:'Pagar conta'});
     await expect(segundo.getByRole('combobox',{name:'Tipo de pagamento',exact:true})).toHaveText('Quitar integralmente');

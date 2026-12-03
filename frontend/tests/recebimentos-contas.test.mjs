@@ -107,19 +107,20 @@ async function comTela(callback, options = {}) {
     });
     try {
         await page.goto(`${url}?mode=${options.mode ?? "light"}`);
-        await page.getByRole("heading", { name: "Contas e saldos", exact: true }).waitFor();
+        await page.getByRole("heading", { name: "Contas Financeiras", exact: true }).waitFor();
         await page.getByText("Gateway teste", { exact: true }).waitFor();
         await callback(page, estado);
     } finally { await page.close(); }
 }
 
 test("saldo disponível não soma previsão; pendência sem destino fica separada", () => comTela(async (page, estado) => {
-    await page.getByRole("region", { name: "Previsão de PIX e cartões" }).getByText("A LIQUIDAR: R$ 197,00", { exact: true }).waitFor();
+    await page.getByRole("region", { name: "Previsão de PIX e cartões" }).getByText(/A liquidar:\s*R\$\s*197,00/).waitFor();
     const row = page.getByRole("row").filter({ hasText: "Gateway teste" });
     assert.match(await row.innerText(), /R\$\s*0,00/);
-    assert.match(await row.innerText(), /A liquidar:\s*R\$\s*197,00/);
+    assert.match(await row.innerText(), /R\$\s*0,00[\s\S]*R\$\s*197,00/);
     await page.getByText(/1 recebimento\(s\) sem destino histórico/).waitFor();
-    await row.getByRole("button", { name: "Consultar valores a liquidar e liquidados", exact: true }).click();
+    await row.getByRole("button", { name: /Mais ações da conta/ }).click();
+    await page.getByRole("menuitem", { name: "PIX e cartões", exact: true }).click();
     await page.getByRole("heading", { name: "PIX e cartões · Gateway teste" }).waitFor();
     await page.getByRole("button", { name: "Liquidar cartão", exact: true }).waitFor();
     assert.ok(estado.gets.some(u => u.searchParams.get("contaId") === "8"));

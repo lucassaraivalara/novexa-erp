@@ -251,6 +251,13 @@ Codex e Copilot. Argon permanece sem homologacao pela interface porque a porta
 5175 estava ocupada por um processo Vite preexistente originado da worktree
 Codex; esse processo nao foi encerrado.
 
+## Etapa 03.3: auditoria tecnica complementar
+
+O diagnóstico técnico consolidado, mapa de componentes, resultados de build,
+lint, testes, performance, segurança, priorização e sequência sugerida estão
+em [etapa-03.3-auditoria-tecnica.md](./etapa-03.3-auditoria-tecnica.md).
+Os IDs TEC e seus estados resumidos estão em [achados.md](./achados.md).
+
 Para iniciar um ambiente, abra a pasta de integracao em um PowerShell e informe
 a senha local do PostgreSQL de forma oculta. O valor fica somente na variavel
 de ambiente do processo; nao o salve em arquivo:

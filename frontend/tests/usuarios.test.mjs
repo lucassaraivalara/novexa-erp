@@ -119,9 +119,9 @@ test("edição preserva senha; inativação exige confirmação; redefinição e
         await expect(linha(p, "Pessoa 02 editada").getByText("Ativo", { exact: true })).toBeVisible();
         assert.deepEqual(chamadas(e, "PATCH", "/usuarios/2/situacao").map(c => c.corpo), [{ ativo: false }, { ativo: true }]);
         await linha(p, "Pessoa 02 editada").getByRole("button", { name: "Redefinir senha", exact: true }).click();
-        await p.locator('input[name="senha"]').fill("nova senha"); await p.getByRole("button", { name: "Salvar", exact: true }).click();
+        await p.locator('input[name="senha"]').fill("NovaSenhaValida123"); await p.getByRole("button", { name: "Salvar", exact: true }).click();
         await expect.poll(() => chamadas(e, "PATCH", "/usuarios/2/senha").length).toBe(1);
-        assert.deepEqual(chamadas(e, "PATCH", "/usuarios/2/senha")[0].corpo, { senha: "nova senha" });
+        assert.deepEqual(chamadas(e, "PATCH", "/usuarios/2/senha")[0].corpo, { senha: "NovaSenhaValida123" });
     } finally { await p.close(); }
 });
 

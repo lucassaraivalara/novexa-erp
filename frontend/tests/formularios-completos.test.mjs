@@ -83,8 +83,17 @@ test('PDV: preserva parser, foco, precisão e formatação com agrupamento brasi
 test('cliente: endereço e contato mantêm campos textuais e persistem no mesmo payload',async()=>withForm('cliente',async(p,w)=>{
  await field(p,'Nome / Razão social').fill('Cliente com endereço');await p.getByRole('tab',{name:'Endereços',exact:true}).click();await p.getByRole('button',{name:'Adicionar endereço'}).click();await field(p,'Logradouro').fill('Rua teste');await field(p,'Número').fill('003');await field(p,'UF').fill('sp');await field(p,'CEP').fill('01001-000');await p.getByRole('button',{name:'Usar endereço'}).click();await p.getByRole('tab',{name:'Contatos',exact:true}).click();await p.getByRole('button',{name:'Adicionar contato'}).click();await field(p,'Nome').fill('Compras');await field(p,'E-mail').fill('compras@example.test');await p.getByRole('button',{name:'Usar contato'}).click();await p.getByRole('button',{name:'Salvar cliente',exact:true}).click();await expect.poll(()=>w.length).toBe(1);assert.equal(w[0].payload.enderecos[0].numero,'003');assert.equal(w[0].payload.enderecos[0].uf,'SP');assert.equal(w[0].payload.contatos[0].email,'compras@example.test');assert.equal(w[0].payload.limiteCredito,null);
 }));
-test('conta financeira: criação recebe saldo brasileiro; edição não regrava saldos',async()=>{
- await withForm('conta',async(p,w)=>{await field(p,'Nome').fill('Cofre novo');await p.getByRole('combobox',{name:'Tipo',exact:true}).click();await p.getByRole('option',{name:'Cofre',exact:true}).click();await field(p,'Saldo inicial \\(R\\$\\)').fill('1.234,56');await p.getByRole('button',{name:'Salvar',exact:true}).click();await expect.poll(()=>w.length).toBe(1);assert.equal(w[0].payload.saldoInicial,1234.56);assert.equal(w[0].payload.tipo,'COFRE');});
+test('conta financeira: interpreta saldos monetários sem ambiguidade; edição não regrava saldos',async()=>{
+ await withForm('conta',async(p,w)=>{
+  await field(p,'Nome').fill('Cofre novo');await p.getByRole('combobox',{name:'Tipo',exact:true}).click();await p.getByRole('option',{name:'Cofre',exact:true}).click();
+  const saldo=field(p,'Saldo inicial \\(R\\$\\)');
+  for(const [entrada,esperado] of [['1.234,56',1234.56],['1234,56',1234.56],['123,45',123.45],['0,01',0.01],['1.000.000,99',1000000.99],['1234.56',1234.56]]){
+   const chamadas=w.length+1;await saldo.fill(entrada);await p.getByRole('button',{name:'Salvar',exact:true}).click();await expect.poll(()=>w.length).toBe(chamadas);assert.equal(w.at(-1).payload.saldoInicial,esperado,entrada);assert.equal(w.at(-1).payload.tipo,'COFRE');
+  }
+  for(const entrada of ['', 'abc', '1,234', '1.234', '1.234.56', '1,234.56', '-0,01', '-1.234,56', '90071992547409,91']){
+   await saldo.fill(entrada);await p.getByRole('button',{name:'Salvar',exact:true}).click();await expect(p.getByRole('alert')).toContainText('Informe um saldo inicial não negativo com até duas casas decimais.');assert.equal(w.length,6,entrada);
+  }
+ });
  await withForm('conta',async(p,w)=>{await expect(field(p,'Saldo inicial')).toBeDisabled();await field(p,'Nome').fill('Cofre editado');await p.getByRole('button',{name:'Salvar',exact:true}).click();await expect.poll(()=>w.length).toBe(1);assert.ok(!('saldoInicial'in w[0].payload));assert.ok(!('saldoAtual'in w[0].payload));},{query:'?edit'});
 });
 test('transferência: entrada brasileira preserva contas, valor e chave; não há spinbox monetário',async()=>withForm('transferencia',async(p,w)=>{

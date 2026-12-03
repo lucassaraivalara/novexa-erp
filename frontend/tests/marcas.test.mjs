@@ -58,7 +58,7 @@ async function abrir(estado, { perfil = "ADMIN", sessao = true, width = 1440, he
         return responder(id ? 200 : 201, item);
     });
     await page.goto(`${url}${rota}`);
-    if (relogio) { await expect(page.getByRole("main").getByRole("heading", { name: "Marcas", exact: true })).toBeVisible(); await page.clock.runFor(20); }
+    if (relogio) { await expect(page.getByRole("heading", { name: "Marcas", exact: true })).toBeVisible(); await page.clock.runFor(20); }
     return page;
 }
 const chamadas = (e, metodo, path = "/produtos/marcas") => e.chamadas.filter(c => c.metodo === metodo && c.path === path);
@@ -165,13 +165,16 @@ test("sem sessão exige login e não carrega marcas", async () => {
     finally { await p.close(); }
 });
 
-test("paginar antes do debounce inicial mantém a página após o timer pendente", async () => {
-    const e = estadoNovo(), p = await abrir(e, { relogio: true });
+test("pesquisar a partir da segunda página reinicia a listagem para a primeira", async () => {
+    const e = estadoNovo(), p = await abrir(e);
     try {
         await expect(p.getByRole("cell", { name: "Marca 01", exact: true })).toBeVisible();
         await p.getByRole("button", { name: "Próxima página" }).click();
-        await p.clock.runFor(500);
         await expect(p.getByRole("cell", { name: "Marca 26", exact: true })).toBeVisible();
-        assert.equal(chamadas(e, "GET").at(-1).params.get("page"), "1");
+        await p.getByRole("textbox", { name: "Buscar por nome…", exact: true }).fill("Marca 30");
+        await expect.poll(() => chamadas(e, "GET").filter(c => c.params.get("termo") === "Marca 30").at(-1)?.params.get("page")).toBe("0");
+        await expect(p.getByRole("cell", { name: "Marca 30", exact: true })).toBeVisible();
+        assert.equal(chamadas(e, "GET").at(-1).params.get("page"), "0");
+        assert.equal(chamadas(e, "GET").at(-1).params.get("termo"), "Marca 30");
     } finally { await p.close(); }
 });

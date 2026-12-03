@@ -5,6 +5,7 @@ import { rotulosTipoContaFinanceira, tiposContaFinanceiraFuncionais, type ContaF
 import { listarContasBancarias } from "../../services/dadosBancariosService";
 import type { ContaBancariaResumo } from "../../types/dadosBancarios";
 import CadastroDialog from "../../components/ui/CadastroDialog";
+import { numeroDecimal } from "../../utils/numeroFormulario";
 
 type Props = { conta: ContaFinanceira | null; onFechar: () => void; onSalvo: (conta: ContaFinanceira) => void };
 
@@ -41,15 +42,15 @@ export default function ContaFinanceiraDrawer({ conta, onFechar, onSalvo }: Prop
             setErro("Selecione uma conta bancária para salvar.");
             return;
         }
-        const saldo = Number(saldoInicial.replace(",", "."));
-        if (!conta && (!Number.isFinite(saldo) || saldo < 0 || Math.abs(saldo * 100 - Math.round(saldo * 100)) > 0.000001)) {
+        const saldo = numeroDecimal(saldoInicial, 2);
+        if (!conta && (saldo === null || saldo < 0)) {
             setErro("Informe um saldo inicial não negativo com até duas casas decimais.");
             return;
         }
         emAndamento.current = true; setSalvando(true); setErro("");
         try { onSalvo(await salvarContaFinanceira({ nome: nome.trim(), tipo,
             contaBancariaId: tipo === "BANCO" ? Number(contaBancariaId) : null,
-            ...(!conta && { saldoInicial: saldo }) }, conta?.id)); }
+            ...(!conta && saldo !== null && { saldoInicial: saldo }) }, conta?.id)); }
         catch (e) { setErro(mensagemContaFinanceira(e, "Não foi possível salvar a conta.")); }
         finally { emAndamento.current = false; setSalvando(false); }
     }

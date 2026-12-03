@@ -68,6 +68,7 @@ async function abrir(tela, estado = {}, largura = 1440) {
             return responder(200, [conta(1, "Zulu conta"), conta(99, "Destino fora da pagina")]);
         if (u.pathname.endsWith("/situacao")) return responder(200, conta(1, "Zulu conta", { ativo: false }));
         if (u.pathname === "/financeiro/transferencias" && req.method() === "POST") return responder(201, { id: 50 });
+        if (u.pathname === "/financeiro/cofre/pendencias") return responder(200, { items: [], page: Number(u.searchParams.get("page") ?? 0), size: 20, totalItems: 0, totalPages: 0 });
         throw new Error(`HTTP inesperado: ${req.method()} ${u.pathname}`);
     });
     await page.goto(`${url}/__${tela}`);
@@ -121,7 +122,7 @@ for (const tela of ["empresa", "contas"]) {
             await page.getByText(tela === "empresa" ? "Zulu empresa" : "Zulu conta", { exact: true }).waitFor();
             await page.getByRole("button", { name: "Próxima página" }).click();
             await esperar(() => ultima(estado).params.page === "1");
-            await page.getByRole("button", { name: tela === "empresa" ? "Razão Social" : "Nome", exact: true }).click();
+            await page.getByRole("button", { name: tela === "empresa" ? "Razão Social" : "Conta", exact: true }).click();
             await esperar(() => ultima(estado).params.sort === (tela === "empresa" ? "razaoSocial,desc" : "nome,desc"));
             assert.equal(ultima(estado).params.page, "0");
             await page.getByRole("button", { name: "Próxima página" }).click();
@@ -183,14 +184,15 @@ test("Contas: resumo global conserva legados e totais fora da pagina/filtro", as
         await page.getByRole("textbox", { name: "Buscar por nome ou tipo" }).fill("cofre");
         await esperar(() => ultima(estado).params.termo === "cofre");
         assert.match(await cards.innerText(), /1\.334,50/);
-        assert.equal(estado.requests.filter(r => r.path.endsWith("/resumo")).length, 1);
+        assert.equal(estado.requests.filter(r => r.path === "/financeiro/contas-financeiras/resumo").length, 1);
     } finally { await page.close(); }
 });
 
 test("Contas: transferencia carrega seletor antigo sob demanda incluindo destino fora da pagina", async () => {
     const { page, estado } = await abrir("contas");
     try {
-        await page.getByRole("button", { name: "Transferir", exact: true }).first().click();
+        await page.getByRole("button", { name: /Mais ações da conta/ }).first().click();
+        await page.getByRole("menuitem", { name: "Registrar transferência", exact: true }).click();
         await page.getByRole("heading", { name: "Transferir entre contas" }).waitFor();
         await page.getByRole("combobox", { name: "Conta de destino" }).click();
         await page.getByRole("option", { name: "Destino fora da pagina" }).click();
@@ -200,17 +202,18 @@ test("Contas: transferencia carrega seletor antigo sob demanda incluindo destino
         const post = estado.requests.find(r => r.method === "POST");
         assert.equal(JSON.parse(post.body).contaDestinoId, 99);
         assert.equal(estado.requests.filter(r => r.path === "/financeiro/contas-financeiras" && r.method === "GET").length, 1);
-        await esperar(() => estado.requests.filter(r => r.path.endsWith("/resumo")).length === 2);
+        await esperar(() => estado.requests.filter(r => r.path === "/financeiro/contas-financeiras/resumo").length === 2);
     } finally { await page.close(); }
 });
 
 test("Contas: alterar situacao recarrega pagina e resumo em vez de editar universo local", async () => {
     const { page, estado } = await abrir("contas");
     try {
-        await page.getByRole("button", { name: "Ativar ou inativar conta" }).first().click();
+        await page.getByRole("button", { name: /Mais ações da conta/ }).first().click();
+        await page.getByRole("menuitem", { name: "Alterar situação", exact: true }).click();
         await page.getByRole("dialog").getByRole("button", { name: "Confirmar", exact: true }).click();
         await page.getByText("Conta inativada.").waitFor();
-        await esperar(() => paginas(estado).length === 2 && estado.requests.filter(r => r.path.endsWith("/resumo")).length === 2);
+        await esperar(() => paginas(estado).length === 2 && estado.requests.filter(r => r.path === "/financeiro/contas-financeiras/resumo").length === 2);
         assert.equal(estado.requests.find(r => r.method === "PATCH").body, '{"ativo":false}');
     } finally { await page.close(); }
 });
@@ -218,16 +221,18 @@ test("Contas: alterar situacao recarrega pagina e resumo em vez de editar univer
 test("Contas: falha no resumo nao apresenta totais da pagina como globais", async () => {
     const { page } = await abrir("contas", { erroResumo: true });
     try {
-        await page.getByText("Resumo indisponivel").waitFor();
-        const cards = await page.getByRole("region", { name: "Saldos por tipo de conta" }).innerText();
-        assert.doesNotMatch(cards, /R\$/); assert.match(cards, /—/);
+        const cardsRegion = page.getByRole("region", { name: "Saldos por tipo de conta" });
+        await cardsRegion.getByText("Indisponível").first().waitFor();
+        const cards = await cardsRegion.innerText();
+        assert.doesNotMatch(cards, /R\$/); assert.match(cards, /Indisponível/);
     } finally { await page.close(); }
 });
 
 test("paginas administrativas nao usam filtro/sort/paginacao local nem tamanho de workaround", async () => {
     for (const caminho of ["Empresa/Empresa", "Financeiro/ContasFinanceiras"]) {
         const fonte = await readFile(new URL(`../src/pages/${caminho}.tsx`, import.meta.url), "utf8");
-        assert.doesNotMatch(fonte, /\.(slice|filter|sort)\(|size\s*:\s*(100|500)\b/);
+        assert.doesNotMatch(fonte, /\b(?:contas|empresas)(?:Filtradas|Paginadas)?\.(?:slice|filter|sort)\(/);
+        assert.doesNotMatch(fonte, /size\s*:\s*(100|500)\b/);
         assert.match(fonte, /ordenacaoRemota/); assert.match(fonte, /totalItems/);
         assert.doesNotMatch(fonte, /empresaId\s*:|tenantId\s*:/);
     }

@@ -140,11 +140,12 @@ test("formulário trata saldo como informação e estoque mínimo conforme o con
 
 test("modal de fechamento soma dinheiro e usa os tipos reais da API", async () => {
     const fonte = await readFile(new URL("../src/pages/Financeiro/Caixa.tsx", import.meta.url), "utf8");
+    const conferencia = await readFile(new URL("../src/pages/Financeiro/conferenciaMeios.ts", import.meta.url), "utf8");
     assert.match(fonte, /filter\(\(forma\) => forma\.tipo === "DINHEIRO"\)/);
     assert.match(fonte, /reduce\(\(total, forma\) => total \+ forma\.total, 0\)/);
-    assert.match(fonte, /filter\(\(forma\) => forma\.tipo !== "DINHEIRO"\)/);
+    assert.match(conferencia, /grupos\.filter\(f => f\.tipo !== "DINHEIRO"\)/);
     assert.doesNotMatch(fonte, /\["PIX", "CARTAO_DEBITO", "CARTAO_CREDITO"\]/);
-    assert.match(fonte, /DEBITO: "Débito", CREDITO: "Crédito"/);
+    assert.match(conferencia, /formaPagamentoId: l\.configuracaoId == null \? l\.formaPagamentoId : null/);
 });
 
 test("Dados Bancários organiza Bancos, Agências e Contas em abas sem pedir empresa ao usuário", async () => {
@@ -258,7 +259,7 @@ test("formulários seguem o padrão de submit, feedback e autofocus", async () =
     assert.match(caixa, /autoFocus/);
     assert.match(caixa, /tipoSalvar="submit"/);
     assert.match(caixa, /onClose=\{salvando \? undefined : onFechar\}/);
-    assert.match(produto, /autoFocus=\{!carregandoProduto\}/);
+    assert.match(produto, /autoFocus=\{!carregandoProduto && \(rapido \|\| abaAtual === 0\)\}/);
     assert.match(cliente, /required autoFocus label="Nome \/ Razão social"/);
     assert.match(empresa, /autoFocus=\{item\.nome === gruposEmpresa\[0\]\?\.campos\[0\]\?\.nome\}/);
     assert.match(cadastroDialog, /variante: "compact" \| "full"/);
@@ -286,8 +287,8 @@ test("listagem e formulário de Produtos preservam campos reais e organização 
     assert.match(listagem, /titulo: termoBusca\.trim\(\) \|\| situacao !== "todas" \? "Nenhum produto encontrado" : "Nenhum produto cadastrado"/);
     assert.match(listagem, /Novo produto/);
     assert.match(formulario, /<Typography variant="subtitle2">\s*Estoque\s*<\/Typography>/s);
-    assert.match(formulario, /<Typography variant="subtitle2">\s*Identificação\s*<\/Typography>/s);
-    assert.match(formulario, /<Typography variant="subtitle2">\s*Preços\s*<\/Typography>/s);
+    assert.match(formulario, /variant="subtitle2">\s*\{rapido \? "Cadastro rápido" : "Identificação"\}\s*<\/Typography>/s);
+    assert.match(formulario, /variant="subtitle2">\s*\{rapido \? "Preços" : "Preços"\}\s*<\/Typography>/s);
     assert.match(formulario, />\s*Controla estoque\s*<\/Typography>/s);
     assert.match(formulario, /label="Estoque mínimo"/);
     assert.match(formulario, /Saldo atual:/);
@@ -363,17 +364,20 @@ test("Caixa mantem abas, acoes e modais acessiveis", async () => {
 
 test("Fechamento de Caixa confere valores por forma de pagamento", async () => {
     const caixa = await readFile(new URL("../src/pages/Financeiro/Caixa.tsx", import.meta.url), "utf8");
+    const conferencia = await readFile(new URL("../src/pages/Financeiro/conferenciaMeios.ts", import.meta.url), "utf8");
+    const campos = await readFile(new URL("../src/pages/Financeiro/ConferenciaMeiosPagamento.tsx", import.meta.url), "utf8");
 
-    // Pré-preenchimento das formas não dinheiro com o valor esperado ao abrir o modal.
-    assert.match(caixa, /valorEditavel\(forma\.total\)/);
-    assert.match(caixa, /formasNaoDinheiro = resumo\?\.totaisPorFormaPagamento\.filter\(\(forma\) => forma\.tipo !== "DINHEIRO"\)/);
-    assert.match(caixa, /linhasConferencia\.map\(\(linha\) => \(\{ formaPagamentoId: linha\.formaPagamentoId, valorInformado: linha\.informado as number \}\)\)/);
-    assert.match(caixa, /formas: linhasConferencia\.map/);
-    assert.match(caixa, /saldoFinal: final, conferencia, cofre \}/);
+    // A conferência ficou encapsulada em helper e componente compartilhado.
+    assert.match(caixa, /const conferencia = conferenciaMeios\(resumo, politicaFechamento, valoresConferidos, totalConferido\)/);
+    assert.match(conferencia, /grupos\.filter\(f => f\.tipo !== "DINHEIRO"\)/);
+    assert.match(conferencia, /const esperado = linhas\.reduce\(/);
+    assert.match(conferencia, /formaPagamentoId: l\.configuracaoId == null \? l\.formaPagamentoId : null/);
+    assert.match(campos, /helperText=\{`Sistema: \$\{moeda\.format\(linha\.total\)\}`\}/);
+    assert.match(caixa, /saldoFinal: final, conferenciaMeios: conferencia\.pedido\(observacaoFechamento\), cofre/);
 
     // Diferença por linha exige observação antes de habilitar o fechamento.
-    assert.match(caixa, /temDiferencaFormas = linhasConferencia\.some/);
-    assert.match(caixa, /podeFechar = saldoFinalInformado !== null && !formasIncompletas && \(!temDiferencaFechamento \|\| observacaoFechamento\.trim\(\) !== ""\)/);
+    assert.match(caixa, /temDiferencaFormas = conferencia\.divergencia/);
+    assert.match(caixa, /!conferencia\.invalido && !formasIncompletas && \(!temDiferencaFechamento \|\| observacaoFechamento\.trim\(\) !== ""\)/);
     assert.match(caixa, /name="observacaoFechamento"/);
     assert.match(caixa, /disabled=\{processando \|\| !podeFechar\}/);
 

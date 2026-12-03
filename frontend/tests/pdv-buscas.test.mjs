@@ -113,6 +113,8 @@ async function abrir({ hasTouch = false, adiarRender = false, sessoes, caixas = 
             dados = u.pathname === "/produtos/buscar" ? (estado.semResultados ? [] : estado.produtos ?? [{ ...produto(registro.termo === "antiga" ? "Resposta antiga" : "Produto remoto", registro.termo === "1" ? "1" : "P1"),
                 controlaEstoque: estado.controlaEstoque ?? true, estoqueAtual: estado.estoqueAtual ?? 100 }])
                 : [cliente(registro.termo === "antiga" ? "Cliente antigo" : "Cliente remoto")];
+        } else if (u.pathname === "/creditos-clientes/saldo") {
+            dados = { clienteId: Number(u.searchParams.get("clienteId")), saldoDisponivel: estado.saldoCredito ?? 0 };
         } else if (u.pathname === "/vendas" && req.method() === "POST") {
             if (estado.atrasarVenda) await new Promise(r => setTimeout(r, 500));
             if (estado.estoqueInsuficiente && !JSON.parse(req.postData()).confirmarEstoqueInsuficiente)
@@ -920,6 +922,7 @@ test("total e pagar permanecem acessiveis em notebook e mobile baixo ao rolar a 
 test("controles de quantidade e inclusao em linha reutilizam o item selecionado sem editar preco ou enviar venda", async () => {
     const { page, busca, estado } = await abrir();
     try {
+        estado.produtos = [{ ...produto(), unidadeMedida: "KG" }];
         await busca.fill("7890001"); await page.getByRole("button", { name: "Adicionar", exact: true }).click();
         const quantidade = page.getByLabel("Quantidade de Produto remoto", { exact: true });
         await esperarFoco(page, quantidade);
@@ -1065,6 +1068,7 @@ const valorMeio = (page, nome) => page.getByLabel(`Valor de ${nome} (R$)`, { exa
 test("quantidade do PDV rejeita letras e colagem inválida nos dois editores, preservando fracionados", async () => {
     const { page, estado, busca } = await abrir();
     try {
+        estado.produtos = [{ ...produto(), unidadeMedida: "KG" }];
         await busca.fill("P1"); await busca.press("Enter"); await conferirQuantidade(page, "Produto remoto", "1");
         await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
         for (const campo of [page.getByLabel("Quantidade de Produto remoto", { exact: true }), page.getByLabel("Quantidade do item selecionado", { exact: true })]) {
