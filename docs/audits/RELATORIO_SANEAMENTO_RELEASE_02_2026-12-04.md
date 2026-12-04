@@ -111,3 +111,10 @@ Como não há migration nova, o rollback normal é apenas de aplicação: restau
 **GO para revisão do Codex 01 da alternativa V83 + UX Evolution ondas 0–2 + TASK-UX-12. A qualificação local ARM64/PG 17.6 passou. NO-GO para publicação em produção agora**, pois backup/restore do snapshot produtivo, preview Vercel com ambiente oficial, reconfirmação remota e autorização da janela não foram executados e não cabem nesta etapa sem push/deploy/acesso invasivo.
 
 A política/legal e a reconciliação histórica bloqueiam somente a UX13.2.1. A alternativa mantém os controles V83 e permite avançar as evoluções concluídas sem alegar que a UX13 ou um parecer legal estejam concluídos.
+## Ambiente local mantido para revisão
+
+- ERP frontend preview: `http://127.0.0.1:5181/` (bundle preview local aponta para a API Java em `http://127.0.0.1:8091`).
+- Backend candidato: `http://127.0.0.1:8091`; runtime `linux/arm64` emulado: `http://127.0.0.1:8092`.
+- PostgreSQL sintético 17.6: `127.0.0.1:55439`, banco principal `novexa_release02_v83`; dump restaurado em `novexa_release02_restore`.
+- Readiness HTTP 200 observado nos dois backends e HTTP 200 no preview frontend. O smoke autenticado ARM64 usou a credencial sintética de administrador.
+- Credenciais sintéticas ficam fora do repositório em `C:\Users\lucas\AppData\Local\Temp\novexa-release02-synthetic-credentials.env`. Consulte as chaves `UX_ADMIN_CPF` / `UX_ADMIN_PASSWORD`, `UX_OPERATOR_CPF` / `UX_OPERATOR_PASSWORD` ou `UX_OTHER_ADMIN_CPF` / `UX_OTHER_ADMIN_PASSWORD`; não copiar esses valores para commits ou logs.
