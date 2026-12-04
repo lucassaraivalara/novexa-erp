@@ -115,3 +115,19 @@ Os snapshots anteriores deste arquivo descrevem o estado de suas respectivas dat
 | TASK-UX-11 Configurações | Codex 02 | Autorizada na Onda 2 | Rótulos, legibilidade e responsividade, sem mudar parâmetros ou permissões |
 
 Pendências transversais: TEC-009 (NPM inconclusivo), TEC-001 (JWT), confirmação do frontend implantado, cenários PostgreSQL reais não homologados e aprovação visual das novas interfaces da Onda 2. O backup Git anterior à sincronização foi criado e verificado; o checkpoint da missão contém a localização e o hash.
+
+## Quadro vigente — resultado da execução da Onda 2 (03/12/2026)
+
+| Atividade | Responsável | Estado confirmado | Dependências e próximo passo |
+|---|---|---|---|
+| 05.4 baseline estável | Codex 02 | PASS; `2905cfc1ccb8a6248e498e2b90bf6c801c5cc06a`, ref local `refs/baselines/ux-05.4` | Preservar como base; não mover nesta execução |
+| 05.5 sincronização | Codex 02 | PASS COM RESSALVAS; Copilot sincronizado por fast-forward; Codex e Argon preservados | Só retomar sincronização com ociosidade comprovada e autorização aplicável |
+| TASK-UX-07 PDV/caixa | Codex 02 | PASS COM RESSALVAS; aviso de todos os caixas ocupados e atualização do resumo de caixa após abrir/fechar | Ordem/pré-seleção de pagamento não alteradas sem regra de produto aprovada |
+| TASK-UX-08 AppTable 2.0 | Codex 02 | PASS COM RESSALVAS; cards em painéis estreitos, ações acessíveis, prioridades e estados preservados; testes integralmente aprovados | `DetailDrawer`, `ConfirmDialog` e `CampoDataPtBr` previstos no backlog amplo não foram implementados nesta execução, cujo escopo detalhado se limitou ao AppTable |
+| TASK-UX-09 OPERADOR | Produto / Codex 02 | BLOCKED POR DECISÃO DE PRODUTO; nenhuma permissão alterada | Definir matriz de leitura/ação antes de qualquer recorte visual ou de acesso |
+| TASK-UX-10 Financeiro | Codex 02 | PASS COM RESSALVAS; tabelas adaptáveis, status e valores legíveis; TEC-013 preservado | Aprovação visual da candidata; cenários PostgreSQL permanecem fora da validação H2 |
+| TASK-UX-11 Configurações e cadastros administrativos | Codex 02 | PASS COM RESSALVAS; rótulos pt-BR, filtros, CPF formatado e URL de Dados Bancários | CPF codificado em regra visual de bloqueio não removido por risco de alterar permissões; validar solução com autorização server-side antes de mudar |
+| Nova baseline Onda 2 | Proprietário / Codex 02 | NO-GO; não estabelecida | Aguarda decisão de produto para UX-09 e aprovação visual das mudanças candidatas |
+| Onda 3 | Proprietário / Codex 02 | NÃO INICIADA; parada obrigatória respeitada | Aguardar novas instruções; não iniciar nesta missão |
+
+Gate automatizado final: 837 frontend (833 PASS, 0 FAIL, 4 SKIP); build/TypeScript PASS; lint PASS, 0 erros e 2 avisos preexistentes; E2E autenticado skip por falta de credenciais locais. Pendências transversais mantidas: TEC-009 (registry indisponível), TEC-001 (JWT em `localStorage`), matriz OPERADOR, frontend efetivamente implantado não confirmado, cenários PostgreSQL reais e estratégia futura de backup das branches.

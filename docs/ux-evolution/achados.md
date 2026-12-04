@@ -89,3 +89,17 @@ Dados sintéticos de homologação permanecem no banco local novexa_ux_evolution
 | TEC-009 / TEC-001 / UX-ARG-005 / PROD-FRONTEND | Pendências de advisories NPM, JWT em localStorage, matriz de permissões do OPERADOR e versão efetivamente implantada do frontend. | Sem alteração de política, dependências ou acesso à produção nesta missão |
 
 A recomendação NO-GO da execução 05.3 refere-se ao run anterior e foi superada pelo novo gate verde 05.3.1 para desenvolvimento local. A baseline não equivale à aprovação visual das entregas futuras da Onda 2.
+
+## Estado vigente — validação e execução da Onda 2 (03/12/2026)
+
+| Achado / risco | Estado confirmado | Ação / limite |
+|---|---|---|
+| 16 falhas reportadas na 05.3 | 15 falhas reproduzidas foram causadas por fixtures e expectativas obsoletas do shell/locale/tokens; correções preservaram assertions funcionais. A 16.ª falha antiga não teve log individual e não foi reproduzida | Nova suíte Onda 2: 837 testes, 833 PASS, 0 FAIL, 4 SKIP. Causa histórica da 16.ª permanece indeterminada |
+| Duas falhas no primeiro run final Onda 2 | Teste de tema exigia linha `tbody` quando AppTable escolheu cartões; teste da topbar aguardava breadcrumb antes de sincronizar a rota | Expectativa de apresentação tornou-se compatível com lista/cartões e tabela; teste da topbar aguarda URL e valida breadcrumb. Ambos passaram isolados e no run integral |
+| AppTable ações cortadas em painel estreito | Resolvido nos consumidores autorizados por apresentação em cartões quando a largura útil não comporta o `minWidth` | Ver capturas em `onda-2-evidencias/onda2-final-*`; nenhuma rolagem horizontal do documento em 1366 ou 390 |
+| TEC-013 / entrada monetária brasileira | Resolvido e preservado | Teste focado de saldo de conta e parser: 12/12 PASS; suíte integral PASS |
+| Smoke autenticado da Onda 2 | Não executado: `E2E_USER_CPF` e `E2E_USER_PASSWORD` ausentes | `npm run test:e2e` reportou 1 skip; nenhum contorno de login |
+| TEC-009 / advisories NPM | INCONCLUSIVO; tentativa controlada ao endpoint bulk do registry falhou | Nenhum pacote atualizado; sem `npm audit fix` |
+| TASK-UX-09 / permissões OPERADOR | BLOCKED POR DECISÃO DE PRODUTO | Nenhuma alteração de direitos; JWT em `localStorage` permanece risco separado |
+| PostgreSQL e produção | Cenários PostgreSQL reais fora da suíte H2; versão efetiva do frontend produtivo não confirmada | Nenhum acesso à produção ou banco produtivo nesta missão |
+| Baseline Onda 2 | NO-GO | Baseline estável 05.4 preservada; aprovação visual candidata e decisões pendentes necessárias antes de promoção |

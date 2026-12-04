@@ -68,3 +68,12 @@ As falhas de testes classificadas como seletores, chamadas de shell ou tokens an
 - As 16 falhas históricas da 05.3 não autorizam mudança de regra de produto. Dez arquivos de teste foram reconciliados com o shell/locale/identidade já aprovados; nova suíte integral passou sem falhas. A causa individual da 16.ª falha original segue indeterminada por falta do log, sem impedir o gate verde atual.
 - TASK-UX-07 preserva formas de pagamento, cálculo, estoque e idempotência. Ordem ou pré-seleção de pagamento requer regra aprovada. TASK-UX-09 não cria matriz de permissões; as decisões sobre visibilidade de Dashboard, saldos, financeiro, vendas, caixas alheios, configurações e permissões personalizáveis pertencem ao proprietário.
 - TASK-UX-08/10/11 podem evoluir componentes e apresentação de forma incremental e retrocompatível. Identidade Novexa, Sidebar aprovada, TEC-013, contratos REST e regras de negócio permanecem invariantes. As novas interfaces são candidatas à aprovação visual do proprietário.
+
+## Decisões e limites confirmados — encerramento da execução Onda 2 (03/12/2026)
+
+- A candidata permanece em `feat/ux-wave2`; a baseline 05.4 em `integration/ux-evolution` e `refs/baselines/ux-05.4` não foi movida. O commit local de implementação é `773999652eb41cbcbb7c43cf057b8879635bdb1c`.
+- A AppTable pode apresentar cartões quando a tabela exceder a largura útil do painel, desde que o consumidor habilite `mobileCards`/`renderMobileCard`; filtros, ordenação, paginação, seleção e ações existentes permanecem disponíveis. Consumidores migrados de forma pontual e retrocompatível, sem nova biblioteca.
+- A situação de caixa é atualizada no header após abertura/fechamento e o PDV explica quando todos os caixas ativos já estão ocupados. A ordem e o meio de pagamento pré-selecionado permanecem inalterados até existir regra explícita do produto.
+- TASK-UX-09 continua bloqueada: não foi criada matriz de permissões e nenhum direito foi alterado. A remoção do CPF literal que influencia ação de usuário requer substituição comprovada por autorização do backend; esta execução não alterou o controle.
+- Os componentes auxiliares `DetailDrawer`, `ConfirmDialog` e `CampoDataPtBr` listados no backlog abrangente não foram adicionados; a implementação concentrou-se nos critérios explícitos de AppTable desta missão.
+- A Onda 2 não estabelece nova baseline: além de UX-09 e itens pendentes de escopo/decisão, as telas candidatas ainda não têm aprovação visual final. A execução parou antes da Onda 3 conforme instruído.
