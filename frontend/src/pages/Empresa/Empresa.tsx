@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, Button, Chip, MenuItem, Snackbar, Stack, FormControl, InputLabel, Select } from "@mui/material";
+import { Alert, Button, Chip, MenuItem, Snackbar, FormControl, InputLabel, Select } from "@mui/material";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import PageHeader from "../../components/ui/PageHeader";
+import PageContainer from "../../components/layout/PageContainer";
+import PageFilters from "../../components/ui/PageFilters";
 import AppTable, { type Coluna, type AcaoTabela } from "../../components/ui/AppTable";
 import { buscarEmpresa, listarEmpresasPaginado, mensagemEmpresa } from "../../services/empresaService";
 import type { EmpresaCompleta, EmpresaResumo } from "../../types/empresa";
@@ -82,13 +84,13 @@ export default function Empresa() {
     const renderAtivo = (valor: unknown): React.ReactNode => <Chip size="small" label={valor ? "Ativa" : "Inativa"} color={valor ? "success" : "default"} variant={valor ? "filled" : "outlined"} />;
 
     const colunas: Coluna<EmpresaResumo>[] = [
-        { campo: "id", cabecalho: "Código", largura: 80, ordenavel: true },
-        { campo: "razaoSocial", cabecalho: "Razão Social", largura: 280, ordenavel: true },
-        { campo: "nomeFantasia", cabecalho: "Nome Fantasia", largura: 200, render: renderFantasia },
-        { campo: "cnpj", cabecalho: "CNPJ / CPF", largura: 160, render: renderCnpj },
-        { campo: "cadastro.regimeTributario", cabecalho: "Regime Tributário", largura: 200, render: renderRegime },
-        { campo: "cadastro.uf", cabecalho: "UF", largura: 80, render: renderUf },
-        { campo: "ativo", cabecalho: "Ativo", largura: 100, render: renderAtivo },
+        { campo: "id", cabecalho: "Código", largura: 80, ordenavel: true, prioridade: 5 },
+        { campo: "razaoSocial", cabecalho: "Razão Social", largura: 280, ordenavel: true, prioridade: 0 },
+        { campo: "nomeFantasia", cabecalho: "Nome Fantasia", largura: 200, render: renderFantasia, prioridade: 1 },
+        { campo: "cnpj", cabecalho: "CNPJ / CPF", largura: 160, render: renderCnpj, prioridade: 2 },
+        { campo: "cadastro.regimeTributario", cabecalho: "Regime Tributário", largura: 200, render: renderRegime, prioridade: 3 },
+        { campo: "cadastro.uf", cabecalho: "UF", largura: 80, render: renderUf, prioridade: 4 },
+        { campo: "ativo", cabecalho: "Ativo", largura: 100, render: renderAtivo, prioridade: 4.5 },
     ];
 
     const acoes: AcaoTabela<EmpresaResumo>[] = [
@@ -109,7 +111,7 @@ export default function Empresa() {
     ];
 
     return (
-        <Stack spacing={2.5}>
+        <PageContainer>
             <PageHeader
                 titulo="Empresas"
                 descricao="Consulte e mantenha os dados cadastrais e fiscais das empresas."
@@ -122,26 +124,23 @@ export default function Empresa() {
                 </Alert>
             )}
 
+            <PageFilters busca={{ placeholder: "Buscar por Razão Social ou CNPJ / CPF", valor: busca,
+                onChange: valor => { setBusca(valor); setPagina(0); }, carregando }}>
+                <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 160 } }}>
+                    <InputLabel id="empresa-situacao-label">Situação</InputLabel>
+                    <Select labelId="empresa-situacao-label" label="Situação" value={situacao}
+                        inputProps={{ "aria-label": "Filtrar empresas por situação" }}
+                        onChange={e => { setSituacao(e.target.value); setPagina(0); }}>
+                        <MenuItem value="todas">Todas</MenuItem><MenuItem value="ativas">Ativas</MenuItem><MenuItem value="inativos">Inativas</MenuItem>
+                    </Select>
+                </FormControl>
+            </PageFilters>
+
             <AppTable
                 colunas={colunas}
                 linhas={empresas}
                 carregando={carregando}
                 obterChaveLinha={(e) => e.id}
-                busca={{
-                    placeholder: "Buscar por Razão Social ou CNPJ / CPF",
-                    onChange: (v) => { setBusca(v); setPagina(0); },
-                    valor: busca,
-                }}
-                filtros={
-                    <FormControl size="small" sx={{ minWidth: 160 }}>
-                        <InputLabel id="empresa-situacao-label">Situação</InputLabel>
-                        <Select labelId="empresa-situacao-label" label="Situação" value={situacao} onChange={(e) => { setSituacao(e.target.value); setPagina(0); }}>
-                            <MenuItem value="todas">Todas</MenuItem>
-                            <MenuItem value="ativas">Ativas</MenuItem>
-                            <MenuItem value="inativos">Inativas</MenuItem>
-                        </Select>
-                    </FormControl>
-                }
                 vazio={{
                     titulo: "Nenhuma empresa encontrada",
                     descricao: erro ? "Listagem indisponível." : "Cadastre uma nova empresa para começar.",
@@ -161,6 +160,7 @@ export default function Empresa() {
                     opcoesLinhasPorPagina: [10, 25, 50],
                 }}
                 minWidth={1000}
+                stickyActions mobileCards obterAriaLabel={empresa => `Empresa: ${empresa.razaoSocial}`}
             />
 
             {editor && <EmpresaForm empresa={editor.empresa} abaInicial={editor.aba} onFechar={() => setEditor(null)} onSalvo={salvo} />}
@@ -168,6 +168,6 @@ export default function Empresa() {
             <Snackbar open={sucesso} autoHideDuration={5000} onClose={() => setSucesso(false)}>
                 <Alert severity="success" onClose={() => setSucesso(false)}>Empresa salva com sucesso.</Alert>
             </Snackbar>
-        </Stack>
+        </PageContainer>
     );
 }

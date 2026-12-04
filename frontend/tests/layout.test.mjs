@@ -96,7 +96,8 @@ test("Novos labels preservam URLs e titulos da topbar", () => withLayout(async p
         const link = nav.getByRole("link",{name:label,exact:true});
         assert.equal(await link.getAttribute("href"),path);
         await link.click();
-        await breadcrumb.getByText(title,{exact:true}).waitFor();
+        await page.waitForURL(`${url}${path}`);
+        await expect(breadcrumb.getByText(title,{exact:true})).toBeVisible();
         await page.getByRole("heading",{name:`Conteudo ${path}`,exact:true}).waitFor();
         assert.equal(new URL(page.url()).pathname,path);
         await expect(link).toHaveAttribute("aria-current","page");
@@ -195,6 +196,25 @@ test("Rotas administrativas diretas mantem Configuracoes ativa, retorno e histor
         await page.getByRole("main").getByRole("heading",{name:title,exact:true}).waitFor();
         assert.equal(new URL(page.url()).pathname,path);
     }
+}));
+
+test("Dados Bancários restaura a aba pela URL e preserva outros parâmetros", () => withLayout(async page => {
+    await mockCatalogs(page);
+    await page.goto(`${url}/financeiro/dados-bancarios?real&origem=atalho&aba=agencias`);
+    const tabs = page.getByRole("tablist", { name: "Cadastros de dados bancários" });
+    await expect(tabs.getByRole("tab", { name: "Agências", exact: true })).toHaveAttribute("aria-selected", "true");
+
+    await tabs.getByRole("tab", { name: "Contas Bancárias", exact: true }).click();
+    let parametros = new URL(page.url()).searchParams;
+    assert.equal(parametros.get("aba"), "contas");
+    assert.equal(parametros.get("origem"), "atalho");
+    await expect(tabs.getByRole("tab", { name: "Contas Bancárias", exact: true })).toHaveAttribute("aria-selected", "true");
+
+    await tabs.getByRole("tab", { name: "Bancos", exact: true }).click();
+    parametros = new URL(page.url()).searchParams;
+    assert.equal(parametros.has("aba"), false);
+    assert.equal(parametros.get("origem"), "atalho");
+    await expect(tabs.getByRole("tab", { name: "Bancos", exact: true })).toHaveAttribute("aria-selected", "true");
 }));
 
 test("Vender abre o PDV real na rota protegida e sem duplicar layout", () => withLayout(async page => {

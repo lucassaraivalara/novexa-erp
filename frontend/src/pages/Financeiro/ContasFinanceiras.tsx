@@ -256,7 +256,8 @@ export default function ContasFinanceiras() {
                 </Stack>
             </Collapse>
         </PageFilters>
-        <AppTable colunas={colunas} linhas={contas} ordenacaoRemota
+        <AppTable colunas={colunas} linhas={contas} ordenacaoRemota stickyActions mobileCards
+            obterAriaLabel={conta => `Conta financeira: ${conta.nome}`}
             sx={{ "& tbody .MuiTableCell-root": { py: 1, px: 1.5, verticalAlign: "middle" }, "& thead .MuiTableCell-root": { px: 1.5 },
                 "& > footer": { gap: 1, py: 0.75, alignItems: { xs: "flex-start", sm: "center" } },
                 "& .MuiTablePagination-actions .MuiIconButton-root": { width: 36, height: 36, border: 1, borderColor: "divider", borderRadius: 1 } }}

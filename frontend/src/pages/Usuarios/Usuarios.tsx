@@ -5,7 +5,7 @@ import PersonOffOutlinedIcon from "@mui/icons-material/PersonOffOutlined";
 import PersonOutlineRoundedIcon from "@mui/icons-material/PersonOutlineRounded";
 import VpnKeyOutlinedIcon from "@mui/icons-material/VpnKeyOutlined";
 import {
-    Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Snackbar, MenuItem, TextField,
+    Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Snackbar, MenuItem, TextField, Typography,
 } from "@mui/material";
 
 import PageContainer from "../../components/layout/PageContainer";
@@ -17,6 +17,7 @@ import { alterarSituacaoUsuario, listarUsuariosPagina, mensagemUsuario } from ".
 import type { Usuario } from "../../types/usuario";
 import { obterSessao } from "../../utils/auth/sessao";
 import UsuarioDrawer from "./UsuarioDrawer";
+import { formatarCPF } from "../../utils/masks/cpfMask";
 
 export default function Usuarios() {
     const [dados, setDados] = useState<PaginaResponse<Usuario> | null>(null);
@@ -88,13 +89,15 @@ export default function Usuarios() {
     }
 
     const colunas: Coluna<Usuario>[] = [
-        { campo: "id", cabecalho: "Código", largura: 100, ordenavel: true },
-        { campo: "nomeUsuario", cabecalho: "Nome", largura: 240, ordenavel: true },
-        { campo: "cpf", cabecalho: "CPF", largura: 155 },
-        { campo: "login", cabecalho: "Login", largura: 160, ordenavel: true },
-        { campo: "email", cabecalho: "E-mail", largura: 260 },
-        { campo: "perfil", cabecalho: "Perfil", largura: 135, render: (_, usuario) => usuario.perfil === "ADMIN" ? "Administrador" : (usuario.perfil === "GERENTE" || usuario.perfil === "GESTOR") ? "Gestor" : "Operador" },
-        { campo: "ativo", cabecalho: "Situação", largura: 120, render: (_, usuario) => <Chip size="small" variant="outlined" color={usuario.ativo === false ? "default" : "success"} label={usuario.ativo === false ? "Inativo" : "Ativo"} /> },
+        { campo: "id", cabecalho: "Código", largura: 100, ordenavel: true, prioridade: 5 },
+        { campo: "nomeUsuario", cabecalho: "Nome", largura: 240, ordenavel: true, prioridade: 0 },
+        { campo: "cpf", cabecalho: "CPF / Login", largura: 190, prioridade: 1, render: (_, usuario) => <Box sx={{ minWidth: 0 }}>
+            <Typography variant="body2" sx={{ fontVariantNumeric: "tabular-nums" }}>{formatarCPF(usuario.cpf)}</Typography>
+            {usuario.login && <Typography variant="caption" color="text.secondary" sx={{ display: "block", overflowWrap: "anywhere" }}>Login: {usuario.login}</Typography>}
+        </Box> },
+        { campo: "email", cabecalho: "E-mail", largura: 260, prioridade: 2 },
+        { campo: "perfil", cabecalho: "Perfil", largura: 135, prioridade: 3, render: (_, usuario) => usuario.perfil === "ADMIN" ? "Administrador" : (usuario.perfil === "GERENTE" || usuario.perfil === "GESTOR") ? "Gestor" : "Operador" },
+        { campo: "ativo", cabecalho: "Situação", largura: 120, prioridade: 4, render: (_, usuario) => <Chip size="small" variant="outlined" color={usuario.ativo === false ? "default" : "success"} label={usuario.ativo === false ? "Inativo" : "Ativo"} /> },
     ];
 
     const acoes: AcaoTabela<Usuario>[] = [
@@ -135,6 +138,7 @@ export default function Usuarios() {
                 colunas={colunas}
                 linhas={dados?.items ?? []}
                 acoes={acoes}
+                stickyActions mobileCards obterAriaLabel={usuario => `Usuário: ${usuario.nomeUsuario}`}
                 carregando={carregando}
                 obterChaveLinha={(usuario) => usuario.id}
                 vazio={{

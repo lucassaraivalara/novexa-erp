@@ -71,6 +71,7 @@ async function abrir(operacional = false, opcoes = {}) {
             };
         }
         else if (/^\/vendas\/(30|31)\/pagamentos$/.test(u.pathname)) {
+            if (estado.atrasoPagamentos) await new Promise(r => setTimeout(r, estado.atrasoPagamentos));
             if (estado.erroPagamentos) { status = 503; data = { detail: "Não foi possível carregar os pagamentos." }; }
             else data = estado.pagamentos ?? [{ id: 1, vendaId: 30, formaPagamento: "DINHEIRO", valor: 50,
                 status: "REGISTRADO", configuracaoNomeExibicao: "Dinheiro" }];
@@ -596,7 +597,7 @@ test("apenas uma venda expande; mudança de página preserva filtros/sort e não
 });
 
 test("expansão trata loading e falha de pagamentos com retry sem apresentar total fictício", async () => {
-    const { page, estado } = await abrir(false, opcoesConsulta({ atrasoDetalhe: 350, erroPagamentos: true }));
+    const { page, estado } = await abrir(false, opcoesConsulta({ atrasoDetalhe: 350, atrasoPagamentos: 350, erroPagamentos: true }));
     try {
         await page.getByRole("button", { name: "Expandir venda #30" }).click();
         const regiao = regiaoConsulta(page);

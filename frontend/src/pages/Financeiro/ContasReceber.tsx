@@ -106,18 +106,18 @@ export default function ContasReceber() {
         finally { abrindoRef.current = false; setAbrindo(false); }
     }
     const colunas: Coluna<ContaReceber>[] = [
-        { campo: "cliente.nome", cabecalho: "Cliente", largura: 160, render: (_, c) => <Box sx={{ whiteSpace: "normal", overflowWrap: "anywhere" }}>{c.cliente.nome}</Box> },
-        { campo: "cliente.cpfCnpj", cabecalho: "Documento do cliente", largura: 175, render: (_, c) => <Box component="span" title="CPF/CNPJ do cliente" sx={{ whiteSpace: "normal", overflowWrap: "anywhere", fontVariantNumeric: "tabular-nums" }}>{c.cliente.cpfCnpj || "—"}</Box> },
-        { campo: "descricao", cabecalho: "Descrição", largura: 220, ordenavel: true, render: (_, c) => <Box sx={{ whiteSpace: "normal", overflowWrap: "anywhere" }}>
+        { campo: "cliente.nome", cabecalho: "Cliente", largura: 160, prioridade: 4, render: (_, c) => <Box sx={{ whiteSpace: "normal", overflowWrap: "anywhere" }}>{c.cliente.nome}</Box> },
+        { campo: "cliente.cpfCnpj", cabecalho: "Documento do cliente", largura: 175, prioridade: 5, render: (_, c) => <Box component="span" title="CPF/CNPJ do cliente" sx={{ whiteSpace: "normal", overflowWrap: "anywhere", fontVariantNumeric: "tabular-nums" }}>{c.cliente.cpfCnpj || "—"}</Box> },
+        { campo: "descricao", cabecalho: "Descrição", largura: 220, ordenavel: true, prioridade: 0, render: (_, c) => <Box sx={{ whiteSpace: "normal", overflowWrap: "anywhere" }}>
             <Typography variant="body2" sx={{ fontWeight: 600 }}>{c.descricao}</Typography>
             <Typography variant="caption" color="text.secondary">{c.origem === "VENDA_A_PRAZO" ? "Venda a prazo" : "Manual"} · Parcela {c.numeroParcela}/{c.totalParcelas}</Typography>
         </Box> },
-        { campo: "dataVencimento", cabecalho: "Vencimento", largura: 125, ordenavel: true, render: v => formatarData(String(v)) },
-        { campo: "status", cabecalho: "Status", largura: 165, ordenavel: true, render: (_, c) => <ContaReceberStatus conta={c} /> },
-        { campo: "saldo", cabecalho: "Saldo a receber", largura: 150, alinhar: "right", render: v => <Typography component="span" variant="body2" sx={{ fontWeight: 700, color: Number(v) > 0 ? "primary.main" : "text.secondary", fontVariantNumeric: "tabular-nums" }}>{moeda.format(Number(v))}</Typography> },
-        { campo: "valorOriginal", cabecalho: "Valor original", largura: 140, alinhar: "right", ordenavel: true, render: v => moeda.format(Number(v)) },
-        { campo: "valorRecebido", cabecalho: "Recebido", largura: 130, alinhar: "right", ordenavel: true, render: v => moeda.format(Number(v)) },
-        { campo: "acoes", cabecalho: "Ações", largura: 216, render: (_, c) => <ContaReceberAcoes conta={c} abrindo={abrindo} onDetalhe={abrirDetalhe} onEditar={c => void abrirEdicao(c)} onReceber={c => void abrirRecebimento(c)} /> },
+        { campo: "dataVencimento", cabecalho: "Vencimento", largura: 125, ordenavel: true, prioridade: 3, render: v => formatarData(String(v)) },
+        { campo: "status", cabecalho: "Status", largura: 165, ordenavel: true, prioridade: 2, render: (_, c) => <ContaReceberStatus conta={c} /> },
+        { campo: "saldo", cabecalho: "Saldo a receber", largura: 150, alinhar: "right", prioridade: 1, render: v => <Typography component="span" variant="body2" sx={{ fontWeight: 700, color: Number(v) > 0 ? "primary.main" : "text.secondary", fontVariantNumeric: "tabular-nums" }}>{moeda.format(Number(v))}</Typography> },
+        { campo: "valorOriginal", cabecalho: "Valor original", largura: 140, alinhar: "right", ordenavel: true, prioridade: 6, render: v => moeda.format(Number(v)) },
+        { campo: "valorRecebido", cabecalho: "Recebido", largura: 130, alinhar: "right", ordenavel: true, prioridade: 7, render: v => moeda.format(Number(v)) },
+        { campo: "acoes", cabecalho: "Ações", largura: 216, prioridade: 8, render: (_, c) => <ContaReceberAcoes conta={c} abrindo={abrindo} onDetalhe={abrirDetalhe} onEditar={c => void abrirEdicao(c)} onReceber={c => void abrirRecebimento(c)} /> },
     ];
     const resumos = [
         ["vencidas", "Vencidas", "error.main"], ["seteDias", "A vencer em 7 dias", "warning.main"],
@@ -177,7 +177,8 @@ export default function ContasReceber() {
         {mobile ? <ContaReceberMobileList contas={contas} carregando={carregando && !erroPeriodo} abrindo={abrindo} vazio={vazio}
             onDetalhe={abrirDetalhe} onEditar={c => void abrirEdicao(c)} onReceber={c => void abrirRecebimento(c)} paginacao={paginacao}
             ordenacao={{ ...ordenacao, onSort: ordenar }} camposOrdenacao={colunas.flatMap(c => c.ordenavel ? [{ campo: String(c.campo), rotulo: c.cabecalho }] : [])} />
-            : <AppTable colunas={colunas} linhas={contas} carregando={carregando && !erroPeriodo} minWidth={1481}
+            : <AppTable colunas={colunas} linhas={contas} carregando={carregando && !erroPeriodo} minWidth={1481} mobileCards
+            stickyActions obterAriaLabel={conta => `Conta a receber: ${conta.descricao}`}
             sx={{ "& tbody .MuiTableCell-root": { py: 1, px: 1.5, verticalAlign: "middle" }, "& thead .MuiTableCell-root": { px: 1.5 },
                 "& tbody .MuiTableCell-root:nth-of-type(6)": { bgcolor: "action.hover" },
                 "& > footer": { gap: 1, py: 0.75 }, "& .MuiTablePagination-actions .MuiIconButton-root": { width: 36, height: 36, border: 1, borderColor: "divider", borderRadius: 1 } }}

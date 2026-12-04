@@ -750,7 +750,7 @@ test("redesign: capturas desktop e mobile com categoria e estados reais do contr
         { ...produtoLoja(12, "Produto a classificar"), unidadeMedida: "CX-LEGACY", codigoInterno: "PROD-12", precoVenda: 9.5 },
     ];
     const { page } = await gestaoProdutos(t, { itens, viewport: { width: 1672, height: 941 } });
-    const pasta = resolve("../docs/audits/assets/loja-virtual-redesign");
+    const pasta = resolve(process.env.NOVEXA_LOJA_VIRTUAL_SCREENSHOTS ?? "../docs/audits/assets/loja-virtual-redesign");
     await mkdir(pasta, { recursive: true });
     await expect(page.getByRole("cell", { name: "Bebidas", exact: true }).first()).toBeVisible();
     for (const [tamanho, viewport] of [["desktop", { width: 1672, height: 941 }], ["mobile", { width: 390, height: 844 }]]) {

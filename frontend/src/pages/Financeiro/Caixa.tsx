@@ -295,6 +295,7 @@ export default function Caixa() {
             if (cofre.valor > 0 && (!cofre.contaCofreId || !cofre.responsavel))
                 throw new Error("Informe cofre e responsável pelo recebimento.");
             await fecharSessaoCaixa(sessaoAtual.caixaId, sessaoId, { saldoFinal: final, conferenciaMeios: conferencia.pedido(observacaoFechamento), cofre });
+            window.dispatchEvent(new Event("novexa:caixa-atualizado"));
             setModalFechamento(false); setSaldo(""); setObservacaoFechamento(""); setValoresConferidos({});
             await recarregar(false);
         } catch (e) {

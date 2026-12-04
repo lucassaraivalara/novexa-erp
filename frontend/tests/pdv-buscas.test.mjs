@@ -404,6 +404,17 @@ for (const sessoes of [[], [sessaoCaixa(10, 2)]]) {
     });
 }
 
+test("PDV explica quando todos os Caixas ativos já têm sessão aberta", async () => {
+    const { page, estado } = await abrir({ sessoes: [sessaoCaixa(10, 2)],
+        caixas: [{ id: 10, descricao: "Caixa ocupado", ativo: true }], resolverCaixa: false });
+    try {
+        const dialogo = page.getByRole("dialog", { name: "Abrir Caixa" });
+        await dialogo.getByText(/Todos os Caixas ativos já possuem sessão aberta/).waitFor();
+        assert.equal(await dialogo.getByRole("button", { name: "Confirmar abertura" }).isDisabled(), true);
+        assert.equal(estado.requests.some(r => r.method === "POST"), false);
+    } finally { await page.close(); }
+});
+
 test("services usam endpoints limitados, signal e JWT sem tenant no payload; vazio nao faz HTTP", async () => {
     globalThis.localStorage = { getItem: () => null };
     const requests = []; api.defaults.adapter = async config => {

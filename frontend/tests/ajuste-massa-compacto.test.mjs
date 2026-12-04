@@ -8,7 +8,7 @@ let vite, browser, base;
 const beforeView = process.env.NOVEXA_G1_BEFORE === '1';
 const beforeG4 = process.env.NOVEXA_G4_BEFORE === '1';
 const sampleG4 = process.env.NOVEXA_G4_SAMPLE === '1';
-const output = '../docs/audits/assets/sprint20g4';
+const output = process.env.NOVEXA_AJUSTE_MASSA_SCREENSHOTS ?? '../docs/audits/assets/sprint20g4';
 before(async () => {
     fs.mkdirSync(output, { recursive: true });
     const component = beforeView ? 'AjusteEstoqueMassa20g1Before' : 'AjusteEstoqueMassa';

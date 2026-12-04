@@ -18,17 +18,25 @@ import {
     TextField,
     Stack,
     Box,
+    Alert,
+    Button,
+    Checkbox,
+    Skeleton,
+    useMediaQuery,
+    useTheme,
 } from "@mui/material";
 import ArrowUpwardRoundedIcon from "@mui/icons-material/ArrowUpwardRounded";
 import ArrowDownwardRoundedIcon from "@mui/icons-material/ArrowDownwardRounded";
 import SwapVertRoundedIcon from "@mui/icons-material/SwapVertRounded";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
-import { Fragment, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { layoutTokens } from "../layout/layoutTokens";
 import { visualTokens } from "../../theme/theme";
 import { darkTokens } from "../../theme/darkTokens";
 import EmptyState from "./EmptyState";
 import LoadingState from "./LoadingState";
+
+const LIMIAR_TABELA_NO_PAINEL = 0.9;
 import type { SxProps } from "@mui/system";
 
 export interface Coluna<T> {
@@ -40,6 +48,10 @@ export interface Coluna<T> {
     ordenavel?: boolean;
     pesquisavel?: boolean;
     render?: (valor: unknown, linha: T, indice: number) => ReactNode;
+    /** Ordem de leitura no cartão móvel; todas as colunas continuam presentes. */
+    prioridade?: number;
+    /** Mantém esta coluna visível ao rolar horizontalmente. */
+    fixaDireita?: boolean;
 }
 
 export interface AcaoTabela<T> {
@@ -106,6 +118,18 @@ interface AppTableProps<T> {
     compacta?: boolean;
     /** Altura minima reservada em desktop, sem limitar a rolagem da pagina. */
     alturaCorpo?: number | string;
+    /** Fixa a coluna de ações (incluindo uma última coluna com campo "acoes"). */
+    stickyActions?: boolean;
+    obterAriaLabel?: (linha: T) => string;
+    /** Cartões responsivos optativos para mobile ou painéis mais estreitos que minWidth. */
+    mobileCards?: boolean;
+    renderMobileCard?: (linha: T, indice: number) => ReactNode;
+    selecao?: {
+        selecionadas: readonly (string | number)[];
+        onAlterar: (linha: T, selecionada: boolean) => void;
+        onAlterarPagina?: (linhas: T[], selecionadas: boolean) => void;
+    };
+    erro?: { mensagem: string; onTentarNovamente?: () => void };
 }
 
 export default function AppTable<T extends Record<string, unknown>>({
@@ -130,11 +154,41 @@ export default function AppTable<T extends Record<string, unknown>>({
     minWidth = 1000,
     compacta = false,
     alturaCorpo,
+    stickyActions = false,
+    obterAriaLabel,
+    mobileCards = false,
+    renderMobileCard,
+    selecao,
+    erro,
 }: AppTableProps<T>) {
+    const theme = useTheme();
+    const mobile = useMediaQuery(theme.breakpoints.down("sm"));
+    const painelRef = useRef<HTMLDivElement>(null);
+    const [larguraPainel, setLarguraPainel] = useState(0);
     const [ordemLocal, setOrdemLocal] = useState<{ campo: string; direcao: "asc" | "desc" } | null>(null);
 
     const ordenacaoAtiva = ordenacao ?? ordemLocal;
     const controlesCabecalhoSeparados = Boolean(buscaPorColuna || ordenacaoComIcone);
+    const usarCardsMoveis = mobileCards || Boolean(renderMobileCard);
+    useLayoutEffect(() => {
+        const painel = painelRef.current;
+        if (!usarCardsMoveis || typeof minWidth !== "number" || !painel || typeof ResizeObserver === "undefined") return;
+        const atualizarLargura = () => {
+            const largura = painel.clientWidth;
+            setLarguraPainel(atual => atual === largura ? atual : largura);
+        };
+        atualizarLargura();
+        const observador = new ResizeObserver(atualizarLargura);
+        observador.observe(painel);
+        return () => observador.disconnect();
+    }, [usarCardsMoveis, minWidth]);
+    const cabemCartoesEmPainel = typeof minWidth === "number" && larguraPainel > 0
+        && larguraPainel < minWidth * LIMIAR_TABELA_NO_PAINEL;
+    const mostrarCartoesMoveis = usarCardsMoveis && (mobile || cabemCartoesEmPainel);
+    const chavesSelecionadas = new Set(selecao?.selecionadas.map(String) ?? []);
+    const todasPaginaSelecionadas = linhas.length > 0 && linhas.every(linha => chavesSelecionadas.has(String(obterChaveLinha(linha))));
+    const algumaPaginaSelecionada = linhas.some(linha => chavesSelecionadas.has(String(obterChaveLinha(linha))));
+    const colunasCartao = useMemo(() => [...colunas].sort((a, b) => (a.prioridade ?? 100) - (b.prioridade ?? 100)), [colunas]);
 
     const linhasOrdenadas = useMemo(() => {
         if (ordenacaoRemota || !ordenacaoAtiva) return linhas;
@@ -177,7 +231,11 @@ export default function AppTable<T extends Record<string, unknown>>({
     }
 
     return (
-        <Paper data-app-table variant="outlined" sx={{ minWidth: 0, maxWidth: "100%", overflow: "hidden", bgcolor: "background.paper", borderRadius: `${visualTokens.radius.surface}px`, boxShadow: visualTokens.shadow.surface, ...sx }}>
+        <Paper ref={painelRef} data-app-table variant="outlined" sx={{ minWidth: 0, maxWidth: "100%", overflow: "hidden", bgcolor: "background.paper", borderRadius: `${visualTokens.radius.surface}px`, boxShadow: visualTokens.shadow.surface, ...sx }}>
+            {erro?.mensagem && !carregando && <Alert severity="error" sx={{ m: 1.5 }}
+                action={erro.onTentarNovamente ? <Button color="inherit" onClick={erro.onTentarNovamente}>Tentar novamente</Button> : undefined}>
+                {erro.mensagem}
+            </Alert>}
             {/* Compatibilidade temporária para páginas ainda não migradas para PageFilters. */}
             {(busca || filtros) && (
                 <Toolbar
@@ -230,7 +288,7 @@ export default function AppTable<T extends Record<string, unknown>>({
                 </Toolbar>
             )}
 
-            <TableContainer
+            {!mostrarCartoesMoveis && <TableContainer
                 sx={{
                     minHeight: alturaCorpo ? { md: alturaCorpo } : undefined,
                     maxWidth: "100%",
@@ -248,7 +306,13 @@ export default function AppTable<T extends Record<string, unknown>>({
                 >
                     <TableHead>
                         <TableRow>
-                            {colunas.map((coluna) => (
+                            {selecao && <TableCell padding="checkbox" sx={{ backgroundColor: theme => theme.palette.mode === "dark" ? darkTokens.tableHead : layoutTokens.table.headerBg }}>
+                                {selecao.onAlterarPagina && <Checkbox slotProps={{ input: { "aria-label": "Selecionar todos os registros da página" } }}
+                                    checked={todasPaginaSelecionadas} indeterminate={algumaPaginaSelecionada && !todasPaginaSelecionadas}
+                                    disabled={carregando || linhas.length === 0}
+                                    onChange={(_, checked) => selecao.onAlterarPagina?.(linhas, checked)} />}
+                            </TableCell>}
+                            {colunas.map((coluna, indiceColuna) => (
                                 <TableCell
                                     key={String(coluna.campo)}
                                     align={coluna.alinhar ?? "left"}
@@ -268,6 +332,8 @@ export default function AppTable<T extends Record<string, unknown>>({
                                         whiteSpace: "nowrap",
                                         overflow: "hidden",
                                         textOverflow: "ellipsis",
+                                        ...((coluna.fixaDireita || (stickyActions && !acoes?.length && indiceColuna === colunas.length - 1 && coluna.campo === "acoes"))
+                                            ? { position: "sticky", right: 0, zIndex: 2, boxShadow: "-8px 0 12px -12px rgba(0,0,0,.5)" } : {}),
                                     }}
                                 >
                                     {controlesCabecalhoSeparados ? (
@@ -334,6 +400,7 @@ export default function AppTable<T extends Record<string, unknown>>({
                                         borderColor: "divider",
                                         whiteSpace: "nowrap",
                                         width: acoes.length * 44 + 16,
+                                        ...(stickyActions ? { position: "sticky", right: 0, zIndex: 2, boxShadow: "-8px 0 12px -12px rgba(0,0,0,.5)" } : {}),
                                     }}
                                 >
                                     Ações
@@ -343,16 +410,22 @@ export default function AppTable<T extends Record<string, unknown>>({
                     </TableHead>
                     <TableBody>
                         {carregando ? (
+                            <Fragment>
                             <TableRow>
-                                <TableCell colSpan={colunas.length + (acoes && acoes.length > 0 ? 1 : 0)} align="center">
+                                <TableCell colSpan={colunas.length + (acoes && acoes.length > 0 ? 1 : 0) + (selecao ? 1 : 0)} align="center">
                                     <Box sx={{ width: "calc(100cqw - 32px)", position: "sticky", left: 16 }}>
                                         <LoadingState tamanho="pequeno" mensagem="Carregando dados…" />
                                     </Box>
                                 </TableCell>
                             </TableRow>
+                            {[0, 1, 2, 3, 4].map(indice => <TableRow key={`skeleton-${indice}`} aria-hidden="true">
+                                {Array.from({ length: colunas.length + (acoes?.length ? 1 : 0) + (selecao ? 1 : 0) }, (_, coluna) =>
+                                    <TableCell key={coluna}><Skeleton variant="text" animation="wave" sx={{ maxWidth: coluna === 0 ? 160 : 100 }} /></TableCell>)}
+                            </TableRow>)}
+                            </Fragment>
                         ) : linhasOrdenadas.length === 0 ? (
                             <TableRow>
-                                <TableCell colSpan={colunas.length + (acoes && acoes.length > 0 ? 1 : 0)} align="center">
+                                <TableCell colSpan={colunas.length + (acoes && acoes.length > 0 ? 1 : 0) + (selecao ? 1 : 0)} align="center">
                                     <Box sx={{ width: "calc(100cqw - 32px)", position: "sticky", left: 16 }}>
                                     {vazio ? (
                                         <EmptyState
@@ -376,7 +449,8 @@ export default function AppTable<T extends Record<string, unknown>>({
                                 return <Fragment key={obterChaveLinha(linha)}>
                                 <TableRow
                                     hover
-                                    selected={Boolean(detalhe)}
+                                    selected={Boolean(detalhe) || chavesSelecionadas.has(String(obterChaveLinha(linha)))}
+                                    aria-label={obterAriaLabel?.(linha)}
                                     sx={{
                                         height: compacta ? 40 : 48,
                                         bgcolor: "background.paper",
@@ -395,7 +469,13 @@ export default function AppTable<T extends Record<string, unknown>>({
                                     } : undefined}
                                     tabIndex={linhaCliqueavel || onLinhaClick ? 0 : undefined}
                                 >
-                                    {colunas.map((coluna) => {
+                                    {selecao && <TableCell padding="checkbox">
+                                        <Checkbox slotProps={{ input: { "aria-label": `Selecionar ${obterAriaLabel?.(linha) ?? `linha ${obterChaveLinha(linha)}`}` } }}
+                                            checked={chavesSelecionadas.has(String(obterChaveLinha(linha)))}
+                                            onClick={evento => evento.stopPropagation()}
+                                            onChange={(_, checked) => selecao.onAlterar(linha, checked)} />
+                                    </TableCell>}
+                                    {colunas.map((coluna, indiceColuna) => {
                                         const valor = String(coluna.campo).split(".").reduce((obj: unknown, key: string) => (obj as Record<string, unknown>)?.[key], linha as Record<string, unknown>);
                                         return (
                                             <TableCell
@@ -412,6 +492,8 @@ export default function AppTable<T extends Record<string, unknown>>({
                                                     whiteSpace: "nowrap",
                                                     overflow: "hidden",
                                                     textOverflow: "ellipsis",
+                                                    ...((coluna.fixaDireita || (stickyActions && !acoes?.length && indiceColuna === colunas.length - 1 && coluna.campo === "acoes"))
+                                                        ? { position: "sticky", right: 0, zIndex: 1, backgroundColor: "background.paper", boxShadow: "-8px 0 12px -12px rgba(0,0,0,.5)" } : {}),
                                                 }}
                                             >
                                                 {coluna.render ? coluna.render(valor, linha, indice) : String(valor ?? "—")}
@@ -419,7 +501,8 @@ export default function AppTable<T extends Record<string, unknown>>({
                                         );
                                     })}
                                     {acoes && acoes.length > 0 && (
-                                        <TableCell align="center" sx={{ padding: "4px 8px", whiteSpace: "nowrap" }}>
+                                        <TableCell align="center" sx={{ padding: "4px 8px", whiteSpace: "nowrap",
+                                            ...(stickyActions ? { position: "sticky", right: 0, zIndex: 1, backgroundColor: "background.paper", boxShadow: "-8px 0 12px -12px rgba(0,0,0,.5)" } : {}) }}>
                                             <Stack
                                                 sx={{
                                                     flexDirection: "row",
@@ -440,8 +523,8 @@ export default function AppTable<T extends Record<string, unknown>>({
                                                                 disabled={acao.desabilitado?.(linha)}
                                                                 aria-label={acao.tooltip ?? acao.rotulo}
                                                                 sx={{
-                                                                    width: 32,
-                                                                    height: 32,
+                                                                    width: { xs: 44, sm: 36 },
+                                                                    height: { xs: 44, sm: 36 },
                                                                     borderRadius: `${visualTokens.radius.control}px`,
                                                                     border: "1px solid",
                                                                     borderColor: acao.cor === "error" ? "error.light" : "divider",
@@ -467,7 +550,7 @@ export default function AppTable<T extends Record<string, unknown>>({
                                         </TableCell>
                                     )}
                                 </TableRow>
-                                {detalhe && <TableRow><TableCell colSpan={colunas.length + (acoes?.length ? 1 : 0)} sx={{ p: 0, whiteSpace: "normal" }}>
+                                {detalhe && <TableRow><TableCell colSpan={colunas.length + (acoes?.length ? 1 : 0) + (selecao ? 1 : 0)} sx={{ p: 0, whiteSpace: "normal" }}>
                                     {detalhe}
                                 </TableCell></TableRow>}
                                 </Fragment>;
@@ -475,7 +558,59 @@ export default function AppTable<T extends Record<string, unknown>>({
                         )}
                     </TableBody>
                 </Table>
-            </TableContainer>
+            </TableContainer>}
+
+            {mostrarCartoesMoveis && <Box sx={{ px: 1.5, py: 1 }}>
+                {!carregando && linhasOrdenadas.length > 0 && colunas.some(coluna => coluna.ordenavel) && <Stack direction="row" sx={{ gap: 0.5, overflowX: "auto", pb: 1 }}>
+                    {colunas.filter(coluna => coluna.ordenavel).map(coluna => <Button key={String(coluna.campo)} size="small"
+                        variant={ordenacaoAtiva?.campo === String(coluna.campo) ? "contained" : "outlined"}
+                        onClick={() => handleOrdenar(String(coluna.campo))} sx={{ whiteSpace: "nowrap", flexShrink: 0 }}>
+                        {coluna.cabecalho}{ordenacaoAtiva?.campo === String(coluna.campo) ? ` ${ordenacaoAtiva.direcao === "asc" ? "↑" : "↓"}` : ""}
+                    </Button>)}
+                </Stack>}
+                {carregando ? <>
+                    <LoadingState tamanho="pequeno" mensagem="Carregando dados…" />
+                    <Stack aria-hidden="true" sx={{ gap: 1 }}>
+                        {[0, 1, 2].map(indice => <Paper key={indice} variant="outlined" sx={{ p: 1.5 }}>
+                            <Skeleton variant="text" width="38%" />
+                            <Skeleton variant="text" width="72%" />
+                            <Skeleton variant="text" width="54%" />
+                        </Paper>)}
+                    </Stack>
+                </> : linhasOrdenadas.length === 0 ? <EmptyState
+                    titulo={vazio?.titulo ?? "Nenhum registro encontrado"}
+                    descricao={vazio?.descricao}
+                    icone={vazio?.icone}
+                    acao={vazio?.acao}
+                /> : <Stack role="list" aria-label="Resultados em cartões" sx={{ gap: 1 }}>
+                    {linhasOrdenadas.map((linha, indice) => <Box role="listitem" key={obterChaveLinha(linha)}
+                        aria-label={obterAriaLabel?.(linha)}
+                        sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: `${visualTokens.radius.control}px`, bgcolor: "background.paper" }}>
+                        {selecao && <Checkbox slotProps={{ input: { "aria-label": `Selecionar ${obterAriaLabel?.(linha) ?? `linha ${obterChaveLinha(linha)}`}` } }}
+                            checked={chavesSelecionadas.has(String(obterChaveLinha(linha)))}
+                            onChange={(_, checked) => selecao.onAlterar(linha, checked)} />}
+                        {renderMobileCard ? renderMobileCard(linha, indice) : <Stack sx={{ gap: 0.75 }}>
+                            {colunasCartao.map(coluna => {
+                                const valor = String(coluna.campo).split(".").reduce((obj: unknown, key: string) => (obj as Record<string, unknown>)?.[key], linha as Record<string, unknown>);
+                                return <Stack key={String(coluna.campo)} direction="row" sx={{ justifyContent: "space-between", gap: 1.5, alignItems: "start" }}>
+                                    <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>{coluna.cabecalho}</Typography>
+                                    <Box sx={{ minWidth: 0, textAlign: coluna.alinhar === "right" ? "right" : "left", overflowWrap: "anywhere" }}>
+                                        {coluna.render ? coluna.render(valor, linha, indice) : String(valor ?? "—")}
+                                    </Box>
+                                </Stack>;
+                            })}
+                        </Stack>}
+                        {acoes?.length ? <Stack direction="row" sx={{ gap: 1, flexWrap: "wrap", mt: 1 }}>
+                            {acoes.map((acao, indiceAcao) => <Button key={indiceAcao} size="small" color={acao.cor ?? "primary"} startIcon={acao.icone}
+                                sx={{ minHeight: { xs: 44, sm: 36 }, px: 1.5 }}
+                                aria-label={acao.tooltip ?? acao.rotulo} disabled={acao.desabilitado?.(linha)} onClick={() => acao.onClick(linha)}>
+                                {acao.rotulo}
+                            </Button>)}
+                        </Stack> : null}
+                        {onLinhaClick && <Button size="small" onClick={() => onLinhaClick(linha)} sx={{ mt: 1 }}>Ver detalhes</Button>}
+                    </Box>)}
+                </Stack>}
+            </Box>}
 
             {contagemExibida && (
                 <Toolbar

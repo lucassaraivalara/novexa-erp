@@ -175,24 +175,24 @@ export default function ContasPagar() {
     }
 
     const colunas: Coluna<ContaPagar>[] = [
-        { campo: "descricao", cabecalho: "Descrição", largura: 220, render: (_, conta) => <Box sx={{ whiteSpace: "normal", overflowWrap: "anywhere" }}>
+        { campo: "descricao", cabecalho: "Descrição", largura: 220, prioridade: 0, render: (_, conta) => <Box sx={{ whiteSpace: "normal", overflowWrap: "anywhere" }}>
             <Typography variant="body2" sx={{ fontWeight: 600 }}>{conta.descricao}</Typography>
             {conta.entradaMercadoriaId && <Link variant="caption" href={`/estoque?aba=entradas&entradaId=${conta.entradaMercadoriaId}`} target="_blank" rel="noopener noreferrer">
                 {conta.origemVinculoEntrada === "GERADA" ? "Gerada pela entrada" : "Vinculada à entrada"} #{conta.entradaMercadoriaId}
             </Link>}
         </Box> },
-        { campo: "dataVencimento", cabecalho: "Vencimento", largura: 125, render: (valor) => <Box component="span" sx={{ fontVariantNumeric: "tabular-nums" }}>{data(String(valor))}</Box> },
-        { campo: "id", cabecalho: "Saldo pendente", largura: 150, alinhar: "right", render: (_, conta) =>
+        { campo: "dataVencimento", cabecalho: "Vencimento", largura: 125, prioridade: 3, render: (valor) => <Box component="span" sx={{ fontVariantNumeric: "tabular-nums" }}>{data(String(valor))}</Box> },
+        { campo: "id", cabecalho: "Saldo pendente", largura: 150, alinhar: "right", prioridade: 1, render: (_, conta) =>
             <Typography component="span" variant="body2" sx={{ fontWeight: 700, color: emAberto(conta) > 0 ? "primary.main" : "text.secondary", fontVariantNumeric: "tabular-nums" }}>{moeda.format(emAberto(conta))}</Typography> },
-        { campo: "status", cabecalho: "Status", largura: 165, render: (_, conta) =>
+        { campo: "status", cabecalho: "Status", largura: 165, prioridade: 2, render: (_, conta) =>
             <Chip size="small" variant="outlined" sx={{ height: 28, fontWeight: 600 }} label={emAberto(conta) > 0 && conta.dataVencimento < hojeLocal
                 ? conta.status === "PARCIALMENTE_PAGA" ? "Parcial · Vencida" : "Vencida" : rotulos[conta.status]}
                 color={conta.status === "PAGA" ? "success" : conta.status === "CANCELADA" ? "default" : conta.dataVencimento < hojeLocal ? "error" : "warning"} /> },
-        { campo: "fornecedorNome", cabecalho: "Fornecedor", largura: 160, render: (valor) => <Box component="span" sx={{ whiteSpace: "normal", overflowWrap: "anywhere" }}>{String(valor || "—")}</Box> },
-        { campo: "documento", cabecalho: "Documento", largura: 115, render: (valor) => <Box component="span" sx={{ whiteSpace: "normal", overflowWrap: "anywhere", fontVariantNumeric: "tabular-nums" }}>{String(valor || "—")}</Box> },
-        { campo: "valor", cabecalho: "Valor original", largura: 140, alinhar: "right", render: (valor) => <Box component="span" sx={{ fontVariantNumeric: "tabular-nums" }}>{moeda.format(Number(valor))}</Box> },
-        { campo: "valorPago", cabecalho: "Desembolsado", largura: 140, alinhar: "right", render: (valor) => <Box component="span" sx={{ fontVariantNumeric: "tabular-nums" }}>{moeda.format(Number(valor ?? 0))}</Box> },
-        { campo: "acoes", cabecalho: "Ações", largura: 208, render: (_, conta) => <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", "& .MuiIconButton-root": { width: 32, height: 32, "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: 2 } } }}>
+        { campo: "fornecedorNome", cabecalho: "Fornecedor", largura: 160, prioridade: 4, render: (valor) => <Box component="span" sx={{ whiteSpace: "normal", overflowWrap: "anywhere" }}>{String(valor || "—")}</Box> },
+        { campo: "documento", cabecalho: "Documento", largura: 115, prioridade: 5, render: (valor) => <Box component="span" sx={{ whiteSpace: "normal", overflowWrap: "anywhere", fontVariantNumeric: "tabular-nums" }}>{String(valor || "—")}</Box> },
+        { campo: "valor", cabecalho: "Valor original", largura: 140, alinhar: "right", prioridade: 6, render: (valor) => <Box component="span" sx={{ fontVariantNumeric: "tabular-nums" }}>{moeda.format(Number(valor))}</Box> },
+        { campo: "valorPago", cabecalho: "Desembolsado", largura: 140, alinhar: "right", prioridade: 7, render: (valor) => <Box component="span" sx={{ fontVariantNumeric: "tabular-nums" }}>{moeda.format(Number(valor ?? 0))}</Box> },
+        { campo: "acoes", cabecalho: "Ações", largura: 208, prioridade: 8, render: (_, conta) => <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", "& .MuiIconButton-root": { width: 32, height: 32, "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: 2 } } }}>
             {(conta.status === "ABERTA" || conta.status === "PARCIALMENTE_PAGA") && <Button size="small" variant="contained" disableElevation sx={{ minWidth: 58 }} aria-label="Pagar conta" onClick={() => abrirPagamento(conta)}>Pagar</Button>}
             {acoes.slice(0, 2).map(acao => <Tooltip key={acao.rotulo} title={acao.tooltip ?? acao.rotulo}><span><IconButton size="small" aria-label={acao.tooltip ?? acao.rotulo} disabled={acao.desabilitado?.(conta)} color={acao.cor ?? "inherit"} onClick={() => acao.onClick(conta)}>{acao.icone}</IconButton></span></Tooltip>)}
             <Tooltip title="Mais ações"><IconButton size="small" aria-label={`Mais ações da conta #${conta.id}`} aria-haspopup="menu"
@@ -257,7 +257,8 @@ export default function ContasPagar() {
                 Limpar filtros
             </Button>
         </PageFilters>
-        <AppTable colunas={[...colunas].sort((a, b) => ordemColunas.indexOf(String(a.campo)) - ordemColunas.indexOf(String(b.campo))).map(coluna => ({ ...coluna,
+        <AppTable stickyActions mobileCards obterAriaLabel={conta => `Conta a pagar: ${conta.descricao}`}
+            colunas={[...colunas].sort((a, b) => ordemColunas.indexOf(String(a.campo)) - ordemColunas.indexOf(String(b.campo))).map(coluna => ({ ...coluna,
             ordenavel: ["dataVencimento", "valor", "status"].includes(coluna.campo) }))}
             sx={{
                 "& tbody .MuiTableCell-root": { py: 1, px: 1.5, verticalAlign: "middle" },

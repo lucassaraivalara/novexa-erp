@@ -110,6 +110,10 @@ test("sete telas reais usam camadas escuras em desktop, notebook, mobile e janel
                     await page.getByLabel("Quantidade de Café especial 500g").waitFor();
                     const borda = await page.locator(viewport.width >= 600 ? "tbody td" : "tbody tr").first().evaluate(e => getComputedStyle(e).borderBottomColor);
                     assert.ok(luminancia(borda) < .15, "PDV: separador discreto");
+                } else if (["usuarios", "empresas"].includes(nome)) {
+                    const registros = page.locator("tbody tr, [aria-label='Resultados em cartões'] [role='listitem']")
+                        .filter({ hasText: /Administrador|demonstração/ }).first();
+                    await registros.waitFor();
                 } else if (nome !== "configuracoes") {
                     await page.locator("tbody tr").filter({ hasText: /especial|demonstração|Administrador/ }).first().waitFor();
                 } else await page.getByRole("heading", { name: "Configurações", exact: true }).last().waitFor();

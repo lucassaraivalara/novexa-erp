@@ -52,7 +52,11 @@ async function ambiente(t, op = {}) {
     t.after(() => page.close());
     const posts = [], consultas = [], consoleErros = [];
     page.on("pageerror", e => consoleErros.push(e.message));
-    await page.addInitScript(() => localStorage.setItem("novexa-auth", JSON.stringify({ token: "fixture", perfil: "ADMIN", id: 4, empresa: { id: 1 } })));
+    await page.addInitScript(() => {
+        localStorage.setItem("novexa-auth", JSON.stringify({ token: "fixture", perfil: "ADMIN", id: 4, empresa: { id: 1 } }));
+        window.caixaAtualizado = 0;
+        window.addEventListener("novexa:caixa-atualizado", () => { window.caixaAtualizado += 1; });
+    });
     const headers = { "access-control-allow-origin": "*", "access-control-allow-methods": "*", "access-control-allow-headers": "*" };
     let falhasContexto = op.falhasContexto ?? 0;
     await page.route("**/financeiro/**", async route => {
@@ -169,8 +173,10 @@ test("erro de rede preserva a mesma chave no retry e impede duplo submit", async
     const a = await ambiente(t, { erroPost: true, demoraPost: true }); await fundo(a, "100");
     await a.dialog.getByRole("button", { name: "Confirmar abertura" }).evaluate(b => { b.click(); b.click(); });
     await expect(a.dialog.getByRole("alert")).toContainText("Servidor indisponível");
-    assert.equal(a.posts.length, 1); await a.confirmar(); await expect(a.page.getByText("Abertura confirmada")).toBeVisible();
+    assert.equal(a.posts.length, 1); assert.equal(await a.page.evaluate(() => window.caixaAtualizado), 0);
+    await a.confirmar(); await expect(a.page.getByText("Abertura confirmada")).toBeVisible();
     assert.equal(a.posts.length, 2); assert.deepEqual(a.posts[0].dados, a.posts[1].dados);
+    assert.equal(await a.page.evaluate(() => window.caixaAtualizado), 1);
 });
 test("erro de contexto oferece retry e não permite abertura prematura", async t => {
     const a = await ambiente(t, { falhasContexto: 1 });
@@ -204,6 +210,7 @@ test("fechamento exige classificação completa e mantém entrega pendente expl�
     await a.dialog.getByLabel("Responsável pelo recebimento").fill("Responsável local");
     await a.dialog.getByRole("button", { name: "Confirmar fechamento", exact: true }).click(); await expect(a.dialog).toHaveCount(0);
     assert.equal(a.posts.length, 1);
+    assert.equal(await a.page.evaluate(() => window.caixaAtualizado), 1);
     assert.deepEqual([a.posts[0].dados.cofre.valorTroco, a.posts[0].dados.cofre.valor, a.posts[0].dados.cofre.confirmarEntrega], [100,55.3,false]);
 });
 

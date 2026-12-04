@@ -35,6 +35,7 @@ export default function SessaoCaixaPDVDialog({ resolvida, onResolvida }: Props) 
     const [modo, setModo] = useState<Modo>("CARREGANDO");
     const [sessoes, setSessoes] = useState<SessaoCaixaAberta[]>([]);
     const [caixas, setCaixas] = useState<CaixaResumo[]>([]);
+    const [caixasOcupados, setCaixasOcupados] = useState(false);
     const [sessaoId, setSessaoId] = useState<number | null>(null);
     const [erro, setErro] = useState("");
 
@@ -51,8 +52,9 @@ export default function SessaoCaixaPDVDialog({ resolvida, onResolvida }: Props) 
                 setModo("SELECIONAR");
                 return;
             }
-            const ativas = (await listarCaixas(signal)).filter(caixa => caixa.ativo
-                && !abertas.some(sessao => sessao.caixaId === caixa.id));
+            const cadastradosAtivos = (await listarCaixas(signal)).filter(caixa => caixa.ativo);
+            const ativas = cadastradosAtivos.filter(caixa => !abertas.some(sessao => sessao.caixaId === caixa.id));
+            setCaixasOcupados(cadastradosAtivos.length > 0 && ativas.length === 0);
             setCaixas(ativas);
             setModo("ABRIR");
         }).catch((e) => {
@@ -78,6 +80,9 @@ export default function SessaoCaixaPDVDialog({ resolvida, onResolvida }: Props) 
     if (resolvida) return null;
     if (modo === "ABRIR") return <AberturaCaixaDialog caixasAtivos={caixas}
         aviso="Não há sessão de caixa aberta para o seu usuário."
+        avisoComplementar={caixasOcupados
+            ? "Todos os Caixas ativos já possuem sessão aberta. Consulte o responsável pela sessão existente antes de tentar outra abertura."
+            : undefined}
         onClose={() => navigate("/dashboard")} onSucesso={onResolvida} />;
 
     return (

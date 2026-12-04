@@ -7,7 +7,7 @@ import zlib from 'node:zlib';
 import path from 'node:path';
 
 let server, browser, base;
-const evidence = path.resolve('../docs/audits/assets/sprint20h');
+const evidence = path.resolve(process.env.NOVEXA_LAZY_ROUTE_EVIDENCE ?? '../docs/audits/assets/sprint20h');
 before(async () => {
     server = await preview({ preview: { host: '127.0.0.1', port: 0 } });
     base = `http://127.0.0.1:${server.httpServer.address().port}`;

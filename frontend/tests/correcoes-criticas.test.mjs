@@ -184,7 +184,9 @@ test("configurações de pagamento possuem rota, menu, service e listagem empres
     assert.match(service, /api\.get<ConfiguracaoFormaPagamento\[\]>/);
     assert.match(pagina, /cabecalho: "Nome"/);
     assert.match(pagina, /cabecalho: "Tipo"/);
-    assert.match(pagina, /label=\{valor \? "Ativa" : "Inativa"\}/);
+    assert.match(pagina, /StatusChip/);
+    assert.match(pagina, /status=\{valor \? "ATIVA" : "INATIVA"\}/);
+    assert.match(pagina, /<PageFilters/);
     assert.match(pagina, /Nova Configuração/);
     assert.match(pagina, /ConfiguracaoFormaPagamentoForm/);
 });
