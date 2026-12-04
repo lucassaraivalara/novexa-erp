@@ -30,6 +30,14 @@ public class ProdutoService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private CatalogoPublicoLojaService catalogoPublicoLojaService;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private br.com.novexa.erp.repository.ItemVendaRepository itensVenda;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private br.com.novexa.erp.repository.MovimentacaoEstoqueRepository movimentacoesEstoque;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private br.com.novexa.erp.repository.EntradaMercadoriaRepository entradasMercadoria;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private br.com.novexa.erp.repository.PublicacaoProdutoLojaRepository publicacoesProdutoLoja;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
     private br.com.novexa.erp.storage.ProdutoImagemProcessador processadorImagem = new br.com.novexa.erp.storage.ProdutoImagemProcessador();
 
     private static final BigDecimal ZERO = BigDecimal.ZERO;
@@ -221,6 +229,32 @@ public class ProdutoService {
         return atualizar(id, dadosNovos, empresaId, fornecedorId, fornecedorInformado, classificacao, null);
     }
 
+    @Transactional(readOnly = true)
+    public br.com.novexa.erp.dto.ContextoConversaoKitDTO consultarContextoConversaoKit(Long id, Long empresaId) {
+        ProdutoEntity produto = buscarPorId(id, empresaId);
+        boolean vendasAnt = itensVenda != null && itensVenda.existsVendaFaturadaComProduto(empresaId, id);
+        long vendasAbertas = itensVenda == null ? 0L : itensVenda.contarVendasAbertasComProduto(empresaId, id);
+        boolean movsAnt = movimentacoesEstoque != null && movimentacoesEstoque.existsByEmpresaIdAndProdutoId(empresaId, id);
+        long entradasRascunho = entradasMercadoria == null ? 0L : entradasMercadoria.contarEntradasRascunhoComProduto(empresaId, id);
+        boolean publicadoLoja = publicacoesProdutoLoja != null && publicacoesProdutoLoja.existsByEmpresa_IdAndProduto_IdAndPublicadoTrue(empresaId, id);
+        var dependentes = composicoes == null ? List.<ComposicaoProdutoService.Dependente>of() : composicoes.kitsDependentes(id, empresaId);
+        return new br.com.novexa.erp.dto.ContextoConversaoKitDTO(
+                produto.isComposto(),
+                produto.getEstoqueAtual() == null ? ZERO : produto.getEstoqueAtual(),
+                produto.getUnidadeMedida(),
+                Boolean.TRUE.equals(produto.getControlaEstoque()),
+                produto.getPrecoCusto() == null ? ZERO : produto.getPrecoCusto(),
+                vendasAnt,
+                movsAnt,
+                entradasRascunho > 0,
+                entradasRascunho,
+                vendasAbertas > 0,
+                vendasAbertas,
+                publicadoLoja,
+                dependentes
+        );
+    }
+
     @Transactional
     public ProdutoEntity atualizar(Long id, ProdutoEntity dadosNovos, Long empresaId,
                                   Long fornecedorId, boolean fornecedorInformado, br.com.novexa.erp.dto.ProdutoRequestDTO classificacao,
@@ -229,11 +263,27 @@ public class ProdutoService {
         ProdutoEntity produtoExistente = buscarPorId(id, empresaId);
         if (classificacao != null && classificacao.getComponentes() != null) composicoes.bloquearEdicao(id, empresaId, classificacao.getComponentes());
         else if (composicoes != null) composicoes.bloquearEdicao(id,empresaId,java.util.List.of());
+        var compostoAntes = produtoExistente.isComposto();
         var controlaEstoqueAntes = produtoExistente.getControlaEstoque();
+        var precoCustoAntes = produtoExistente.getPrecoCusto();
+        var estoqueFisicoAntes = produtoExistente.getEstoqueAtual();
         var ativoAntes = produtoExistente.getAtivo();
         var composicaoVersaoAntes = produtoExistente.getComposicaoVersao();
-        if (classificacao != null && classificacao.getComposto() != null && classificacao.getComposto() != produtoExistente.isComposto())
-            throw new ProdutoInvalidoException("O tipo simples/composto nao pode ser alterado; preserve o historico e cadastre outro produto.");
+        if (classificacao != null && classificacao.getComposto() != null) {
+            if (compostoAntes && !Boolean.TRUE.equals(classificacao.getComposto())) {
+                throw new ProdutoInvalidoException("A conversão de Kit/Combo para produto simples não é permitida nesta operação.");
+            }
+            if (!compostoAntes && Boolean.TRUE.equals(classificacao.getComposto()) && composicoes != null) {
+                var kits = composicoes.kitsDependentes(id, empresaId);
+                if (!kits.isEmpty()) {
+                    String dependentes = kits.stream()
+                            .map(ComposicaoProdutoService.Dependente::nome)
+                            .collect(Collectors.joining(", "));
+                    throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
+                            "Este produto é componente de outro(s) Kit/Combo(s) (" + dependentes + "). Remova-o dessas composições antes de convertê-lo em Kit/Combo, pois kits aninhados não são permitidos.");
+                }
+            }
+        }
         aplicarClassificacao(produtoExistente, empresaId, classificacao);
         prepararDados(dadosNovos, produtoExistente);
         // Vazio na edição preserva o código; geração é exclusiva da criação.
@@ -261,6 +311,13 @@ public class ProdutoService {
         if (publicacoesLoja != null) publicacoesLoja.invalidarSeInelegivel(produtoExistente, usuarioAuditoriaId);
         if (classificacao != null) gravarVinculos(salvo, empresaId, classificacao);
         if (usuarioAuditoriaId != null) {
+            registrarAuditoria(produtoExistente, "composto", compostoAntes, produtoExistente.isComposto(), usuarioAuditoriaId);
+            if (!compostoAntes && produtoExistente.isComposto()) {
+                registrarAuditoria(produtoExistente, "preco_custo", precoCustoAntes, "0.00 (Kit/Combo)", usuarioAuditoriaId);
+                if (estoqueFisicoAntes != null && estoqueFisicoAntes.signum() != 0) {
+                    registrarAuditoria(produtoExistente, "saldo_fisico_residual", estoqueFisicoAntes.toPlainString(), estoqueFisicoAntes.toPlainString() + " (preservado)", usuarioAuditoriaId);
+                }
+            }
             registrarAuditoria(produtoExistente, "controla_estoque", controlaEstoqueAntes, produtoExistente.getControlaEstoque(), usuarioAuditoriaId);
             registrarAuditoria(produtoExistente, "ativo", ativoAntes, produtoExistente.getAtivo(), usuarioAuditoriaId);
             registrarAuditoria(produtoExistente, "composicao", "v" + composicaoVersaoAntes, "v" + produtoExistente.getComposicaoVersao(), usuarioAuditoriaId);

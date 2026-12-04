@@ -126,7 +126,9 @@ public class AjusteEstoqueLoteService {
             if(e==null) erros.add("Produto não encontrado para esta empresa.");
             else {
                 if(!e.ativo()) erros.add("Produto inativo. Reative o cadastro.");
-                if(!e.controle() || e.composto()) erros.add("Produto sem controle individual ou Kit/Combo não recebe ajuste físico.");
+                boolean regularizacaoResidualKit = e.composto() && e.controle() && e.saldo().signum() != 0
+                        && i.valor() != null && i.valor().signum() == 0;
+                if((!e.controle() || e.composto()) && !regularizacaoResidualKit) erros.add("Produto sem controle individual ou Kit/Combo não recebe ajuste físico.");
             }
             if(ocorrencias.get(i.produtoId()==null?-1L:i.produtoId())>1) erros.add("Produto duplicado no lote.");
             if(!quantidadeValida(i.valor())) erros.add("Saldo deve ser não negativo, até 16 inteiros e 3 casas decimais.");

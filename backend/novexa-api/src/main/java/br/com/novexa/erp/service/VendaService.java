@@ -316,7 +316,9 @@ public class VendaService {
             ProdutoEntity produto = produtosMap.get(item.getProduto().getId());
             if (produto == null || !Boolean.TRUE.equals(produto.getAtivo())) throw conflito("Produto indisponível.");
             if(produto.isComposto() && item.getComposicaoVersao()!=produto.getComposicaoVersao())
-                throw conflito("A composição do Kit/Combo '"+produto.getNome()+"' foi alterada após a inclusão na venda. Remova o item e adicione novamente para conferir os componentes.");
+                throw conflito(item.getComposicaoVersao() == 0
+                        ? "O produto '" + produto.getNome() + "' foi convertido em Kit/Combo após a inclusão na venda. Remova o item e adicione novamente para conferir os componentes."
+                        : "A composição do Kit/Combo '"+produto.getNome()+"' foi alterada após a inclusão na venda. Remova o item e adicione novamente para conferir os componentes.");
             validarUnidadeItem(item, produto);
             validarQuantidade(item.getQuantidade(), produto);
             if (item.getPrecoUnitario() == null || item.getPrecoUnitario().signum() < 0) throw conflito("Preço inválido.");

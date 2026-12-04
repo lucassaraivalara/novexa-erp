@@ -40,7 +40,12 @@ async function abrir(e, viewport = { width: 1440, height: 900 }) {
         const responder = (status, dados) => route.fulfill({ status, headers: cors, contentType: "application/json", body: JSON.stringify(dados) });
         if(u.pathname==="/produtos/composicao/capacidade")return responder(e.kitIndisponivel?404:200,{habilitado:!e.kitIndisponivel});
         if (/^\/produtos\/\d+\/kits-dependentes$/.test(u.pathname)) return responder(200, e.kitsDependentes ?? []);
-        if (u.pathname === "/produtos/buscar") return responder(200, [produto]);
+        if (/^\/produtos\/\d+\/conversao-kit$/.test(u.pathname)) return responder(200, e.conversaoKit ?? {
+            compostoAtual: false, saldoFisicoAtual: 0, unidadeMedida: "UN", controlaEstoqueAtual: true, precoCustoAtual: 3,
+            possuiVendasAnteriores: false, possuiMovimentacoesAnteriores: false, possuiEntradasRascunho: false, quantidadeEntradasRascunho: 0,
+            possuiVendasAbertas: false, quantidadeVendasAbertas: 0, publicadoLojaVirtual: false, kitsDependentes: e.kitsDependentes ?? []
+        });
+        if (u.pathname === "/produtos/buscar") return responder(200, e.produtosBusca ?? [produto]);
         if (/\/produtos\/\d+\/composicoes$/.test(u.pathname)) return responder(200, e.composicoes ?? []);
         const tipo = u.pathname.match(/^\/produtos\/(categorias|subcategorias|marcas)$/)?.[1];
         if (tipo) {
@@ -453,5 +458,57 @@ test("filtros de classificação são remotos e mantêm contexto da consulta", a
         const q=e.chamadas.filter(c => c.path === "/produtos" && c.metodo === "GET").at(-1).params;
         assert.equal(q.get("categoriaId"), "10"); assert.equal(q.get("subcategoriaId"), "20"); assert.equal(q.get("page"), "0");
         assert.equal(new URL(p.url()).searchParams.get("origem"), "consulta");
+    } finally { await p.close(); }
+});
+
+test("edição permite converter produto simples em Kit/Combo com orientações contextuais e confirmação", async () => {
+    const comp = { ...produto, id: 11, codigoInterno: "COMP-11", nome: "Componente físico" };
+    const e = novoEstado();
+    e.produtos[0] = { ...e.produtos[0], estoqueAtual: 5, saldoFisico: 5 };
+    e.produtosBusca = [e.produtos[0], comp];
+    e.conversaoKit = {
+        compostoAtual: false, saldoFisicoAtual: 5, unidadeMedida: "UN", controlaEstoqueAtual: true, precoCustoAtual: 3,
+        possuiVendasAnteriores: true, possuiMovimentacoesAnteriores: true,
+        possuiEntradasRascunho: true, quantidadeEntradasRascunho: 1,
+        possuiVendasAbertas: true, quantidadeVendasAbertas: 1,
+        publicadoLojaVirtual: true, kitsDependentes: []
+    };
+    const p = await abrir(e);
+    try {
+        const d = await editar(p);
+        await aba(d, "Kit/Combo");
+        const sw = d.getByRole("switch", { name: "Produto composto (Kit/Combo)" });
+        await expect(sw).toBeEnabled();
+        await sw.check();
+        await expect(d.getByText(/saldo físico residual de 5 UN/i)).toBeVisible();
+        await expect(d.getByText(/publicado na Loja Virtual/i)).toBeVisible();
+        await expect(d.getByText(/entrada.*rascunho/i)).toBeVisible();
+        await expect(d.getByText(/venda.*em aberto/i)).toBeVisible();
+        const busca = d.getByRole("combobox", { name: "Adicionar componente por nome, código ou EAN" });
+        await busca.fill("Componente");
+        await p.getByRole("option", { name: /Componente físico/ }).click();
+        await d.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+        const confirmacao = p.getByRole("dialog", { name: /Confirmar conversão para Kit\/Combo/i });
+        await expect(confirmacao).toBeVisible();
+        await confirmacao.getByRole("button", { name: "Confirmar conversão", exact: true }).click();
+        await expect(d).toHaveCount(0);
+        const body = gravacoes(e).at(-1).body;
+        assert.equal(body.composto, true);
+        assert.deepEqual(body.componentes, [{ produtoId: 11, quantidade: 1, fator: 1, unidade: "UN" }]);
+    } finally { await p.close(); }
+});
+
+test("conversão bloqueia com mensagem específica quando produto é componente de outro Kit/Combo", async () => {
+    const e = novoEstado();
+    e.kitsDependentes = [{ id: 50, nome: "Kit Pai" }];
+    const p = await abrir(e);
+    try {
+        const d = await editar(p);
+        await aba(d, "Kit/Combo");
+        const sw = d.getByRole("switch", { name: "Produto composto (Kit/Combo)" });
+        await sw.check();
+        await expect(d.getByText(/Kit Pai/)).toBeVisible();
+        await d.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+        assert.equal(gravacoes(e).length, 0);
     } finally { await p.close(); }
 });

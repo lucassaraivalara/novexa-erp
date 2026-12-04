@@ -68,7 +68,7 @@ public class MovimentacaoEstoqueService {
         if (!Boolean.TRUE.equals(produto.getAtivo()))
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
                     "Produto inativo. Reative o cadastro antes de registrar uma nova movimentação.");
-        validarProdutoControlaEstoque(produto);
+        validarProdutoControlaEstoque(produto, tipo, quantidade);
         validarEmpresaUsuario(produto, usuario, empresa);
 
         return aplicarMovimentacao(empresa, produto, usuario, tipo, origem, quantidade, motivo);
@@ -78,7 +78,7 @@ public class MovimentacaoEstoqueService {
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
     MovimentacaoEstoqueEntity ajustarLote(EmpresaEntity empresa, ProdutoEntity produto, UsuarioEntity usuario,
             BigDecimal saldoFinal, String motivo) {
-        validarProdutoControlaEstoque(produto);
+        validarProdutoControlaEstoque(produto, TipoMovimentacaoEstoque.AJUSTE, saldoFinal);
         validarEmpresaUsuario(produto,usuario,empresa);
         return aplicarMovimentacao(empresa,produto,usuario,TipoMovimentacaoEstoque.AJUSTE,
                 OrigemMovimentacaoEstoque.AJUSTE,saldoFinal,motivo);
@@ -211,6 +211,31 @@ public class MovimentacaoEstoqueService {
 
     private void validarProdutoControlaEstoque(ProdutoEntity produto) {
         if(produto.isComposto()) throw new ProdutoNaoControlaEstoqueException("Kit/Combo não recebe estoque físico. Movimente os componentes.");
+        if (Boolean.FALSE.equals(produto.getControlaEstoque())) {
+            throw new ProdutoNaoControlaEstoqueException(
+                    "Produto não controla estoque. Movimentação não permitida."
+            );
+        }
+    }
+
+    private void validarProdutoControlaEstoque(ProdutoEntity produto, TipoMovimentacaoEstoque tipo, BigDecimal quantidade) {
+        if (produto.isComposto()) {
+            BigDecimal saldoResidual = produto.getEstoqueAtual() == null ? ZERO : produto.getEstoqueAtual();
+            if (tipo == TipoMovimentacaoEstoque.AJUSTE) {
+                if (saldoResidual.signum() == 0) {
+                    throw new ProdutoNaoControlaEstoqueException("Kit/Combo não recebe estoque físico. Movimente os componentes.");
+                }
+                if (quantidade.signum() != 0) {
+                    throw new ProdutoNaoControlaEstoqueException("Kit/Combo permite ajuste físico apenas para zerar o saldo residual (0).");
+                }
+            } else if (tipo == TipoMovimentacaoEstoque.SAIDA) {
+                if (saldoResidual.signum() <= 0) {
+                    throw new ProdutoNaoControlaEstoqueException("Kit/Combo não recebe estoque físico. Movimente os componentes.");
+                }
+            } else {
+                throw new ProdutoNaoControlaEstoqueException("Kit/Combo não recebe estoque físico. Movimente os componentes.");
+            }
+        }
         if (Boolean.FALSE.equals(produto.getControlaEstoque())) {
             throw new ProdutoNaoControlaEstoqueException(
                     "Produto não controla estoque. Movimentação não permitida."

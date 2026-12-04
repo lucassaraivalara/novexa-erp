@@ -190,8 +190,7 @@ public class DevolucaoVendaService {
             produtos.forEach(em::refresh);
             for (var solicitada : pedido.itens()) {
                 var item = itensVenda.get(solicitada.itemVendaId());
-                if (item.getProduto().isComposto())
-                    throw conflito("Kit/Combo não pode ser devolvido nesta fase.");
+                validarNaoKit(item);
             }
         }
 
@@ -387,8 +386,7 @@ public class DevolucaoVendaService {
     }
 
     private void validarNaoKit(ItemVendaEntity item) {
-        if (item.getComposicaoVersao() > 0 || !item.getComponentesConsumidos().isEmpty()
-                || item.getProduto().isComposto())
+        if (item.getComposicaoVersao() > 0 || !item.getComponentesConsumidos().isEmpty())
             throw conflito("Kit/Combo não pode ser devolvido nesta fase.");
     }
 

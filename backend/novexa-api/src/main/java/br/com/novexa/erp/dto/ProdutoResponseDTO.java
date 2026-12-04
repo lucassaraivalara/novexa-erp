@@ -53,6 +53,7 @@ public class ProdutoResponseDTO {
     private BigDecimal precoCusto;
     private BigDecimal precoVenda;
     private BigDecimal estoqueAtual;
+    private BigDecimal saldoFisico;
     private BigDecimal estoqueMinimo;
     private Boolean controlaEstoque;
     private String imagemPath;
@@ -141,6 +142,14 @@ public class ProdutoResponseDTO {
 
     public void setEstoqueAtual(BigDecimal estoqueAtual) {
         this.estoqueAtual = estoqueAtual;
+    }
+
+    public BigDecimal getSaldoFisico() {
+        return saldoFisico;
+    }
+
+    public void setSaldoFisico(BigDecimal saldoFisico) {
+        this.saldoFisico = saldoFisico;
     }
 
     public BigDecimal getEstoqueMinimo() {

@@ -44,6 +44,7 @@ public class ProdutoMapper {
         response.setPrecoCusto(produto.getCustoCalculado());
         response.setPrecoVenda(produto.getPrecoVenda());
         response.setEstoqueAtual(produto.getSaldoDisponivel());
+        response.setSaldoFisico(produto.getEstoqueAtual());
         response.setEstoqueMinimo(produto.getEstoqueMinimo());
         response.setControlaEstoque(produto.getControlaEstoque());
         response.setImagemPath(produto.getImagemPath());

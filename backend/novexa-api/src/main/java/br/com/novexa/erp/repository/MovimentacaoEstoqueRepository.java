@@ -18,4 +18,5 @@ public interface MovimentacaoEstoqueRepository extends JpaRepository<Movimentaca
 
 
     List<MovimentacaoEstoqueEntity> findByEmpresaIdAndProdutoIdOrderByDataHoraDesc(Long empresaId, Long produtoId);
+    boolean existsByEmpresaIdAndProdutoId(Long empresaId, Long produtoId);
 }

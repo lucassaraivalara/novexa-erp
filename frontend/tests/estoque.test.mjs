@@ -45,6 +45,9 @@ test("quantidade mantém unidade, frações e saldo negativo sem presumir UN", (
     assert.equal(quantidadeComUnidade(0, ""), "0 (unidade não informada)");
     assert.equal(impedimentoMovimentacao({ ativo: true, controlaEstoque: true }), "");
     assert.match(impedimentoMovimentacao({ composto: true }), /componentes/);
+    assert.equal(impedimentoMovimentacao({ ativo: true, composto: true, controlaEstoque: true, saldoFisico: 4 }, "SAIDA"), "");
+    assert.equal(impedimentoMovimentacao({ ativo: true, composto: true, controlaEstoque: true, saldoFisico: 4 }, "AJUSTE"), "");
+    assert.match(impedimentoMovimentacao({ ativo: true, composto: true, controlaEstoque: true, saldoFisico: 4 }, "ENTRADA"), /componentes/);
     assert.match(impedimentoMovimentacao({ ativo: false }), /Reative/);
     assert.match(impedimentoMovimentacao({ ativo: true, controlaEstoque: false }), /sem controle/);
 });

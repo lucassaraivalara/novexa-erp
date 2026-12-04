@@ -31,6 +31,9 @@ public interface EntradaMercadoriaRepository extends JpaRepository<EntradaMercad
     Optional<EntradaMercadoriaEntity> findByContaPagarIdAndEmpresaId(Long contaPagarId, Long empresaId);
     Optional<EntradaMercadoriaEntity> findByEmpresaIdAndUsuarioCadastroIdAndChaveRequisicao(Long empresaId, Long usuarioId, UUID chave);
 
+    @Query("select count(distinct i.entrada.id) from ItemEntradaMercadoriaEntity i where i.empresa.id = :empresaId and i.entrada.empresa.id = :empresaId and i.produto.id = :produtoId and i.entrada.status = br.com.novexa.erp.entity.StatusEntradaMercadoria.RASCUNHO")
+    long contarEntradasRascunhoComProduto(Long empresaId, Long produtoId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from EntradaMercadoriaEntity e where e.id = :id and e.empresa.id = :empresaId")
     Optional<EntradaMercadoriaEntity> bloquear(Long id, Long empresaId);

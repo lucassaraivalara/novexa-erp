@@ -477,6 +477,27 @@ class DevolucaoVendaServiceTest {
                 .stream().filter(m -> m.getTipo() == TipoMovimentacaoCaixa.REEMBOLSO_DEVOLUCAO)).hasSize(1);
     }
 
+    @Test void permiteDevolucaoDeVendaSimplesMesmoAposProdutoSerConvertidoEmKit() {
+        var c = prepararVenda(25, 30, true, true, false);
+        new TransactionTemplate(transactions).executeWithoutResult(tx -> {
+            var p = produtos.findById(c.produto().getId()).orElseThrow();
+            p.setComposto(true);
+            p.setComposicaoVersao(1);
+            produtos.saveAndFlush(p);
+        });
+
+        var resposta = service.confirmar(request(c, UUID.randomUUID(), 1), c.autenticado());
+        assertThat(resposta.valorReembolso()).isEqualByComparingTo("10.00");
+        assertThat(saldo(c.produto())).isEqualByComparingTo("9.000");
+    }
+
+    @Test void continuaBloqueandoDevolucaoDeVendaFaturadaJaComoKit() {
+        var c = prepararVenda(25, 30, true, true, true);
+        assertThatThrownBy(() -> service.confirmar(request(c, UUID.randomUUID(), 1), c.autenticado()))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("Kit/Combo não pode ser devolvido");
+    }
+
     private long movimentosFinanceirosPorEmpresa(Long empresaId) {
         return em.createQuery("select count(m) from MovimentacaoFinanceiraEntity m where m.empresa.id = :empresaId", Long.class)
                 .setParameter("empresaId", empresaId).getSingleResult();

@@ -16,6 +16,7 @@ export type Produto = {
     precoCusto: number;
     precoVenda: number;
     estoqueAtual: number;
+    saldoFisico?: number;
     estoqueMinimo: number;
     controlaEstoque: boolean;
     imagemPath: string | null;
@@ -57,4 +58,20 @@ export type ProdutoInput = {
     estoqueMinimo: number;
     controlaEstoque: boolean;
     ativo: boolean;
+};
+
+export type ContextoConversaoKit = {
+    compostoAtual: boolean;
+    saldoFisicoAtual: number;
+    unidadeMedida: string;
+    controlaEstoqueAtual: boolean;
+    precoCustoAtual: number;
+    possuiVendasAnteriores: boolean;
+    possuiMovimentacoesAnteriores: boolean;
+    possuiEntradasRascunho: boolean;
+    quantidadeEntradasRascunho: number;
+    possuiVendasAbertas: boolean;
+    quantidadeVendasAbertas: number;
+    publicadoLojaVirtual: boolean;
+    kitsDependentes: { id: number; nome: string }[];
 };
