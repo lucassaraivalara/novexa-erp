@@ -62,7 +62,7 @@ Para retomar a UX13, o responsável precisa aprovar a regra comercial/regulatór
 | Dois cenários de concorrência Caixa/Venda com override PostgreSQL | 2/2 PASS em schema isolado; schemas temporários do teste foram removidos pelo próprio teste. |
 | PostgreSQL limpo → V83 | Flyway aplicou 75 migrations, zero falhas; checksum V83 1768329388. |
 | Banco sintético já em V83 | Flyway validou 75 migrations, reportou schema atualizado, sem migration pendente; Hibernate validate. |
-| Backup/restauração sintéticos | Dump custom 355.714 bytes, 789 entradas, SHA-256 9d3a6e90ad46821b73f28e7ad4844cadc236b80f431f8bdd9bf50554cb92bf8b. Restore separado em PG 17.6 manteve V83, checksum e contagens: 2 empresas, 3 usuários, 6 produtos, 3 vendas. |
+| Backup/restauração sintéticos | Dump custom 355.714 bytes, 778 entradas TOC conforme o cabeçalho de pg_restore --list (789 foi erro documental de contagem), SHA-256 9d3a6e90ad46821b73f28e7ad4844cadc236b80f431f8bdd9bf50554cb92bf8b. Restore separado em PG 17.6 manteve V83, checksum e contagens: 2 empresas, 3 usuários, 6 produtos, 3 vendas. |
 | API autenticada / isolamento multiempresa | Admin A listou 6 produtos; Admin B listou 0 e recebeu 404 em produto da empresa A. |
 | Venda/estoque/cancelamento | Três vendas sintéticas criadas; a venda 1 foi cancelada pela API, status CANCELADA, com movimentos de entrada restaurando o estoque. |
 | Loja Virtual e catálogo público | Loja sintética ativada, publicação explícita do produto UX03-001, catálogo com 1 item e sacola permitida/sem divergências. |

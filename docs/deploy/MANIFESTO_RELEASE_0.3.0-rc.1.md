@@ -22,12 +22,14 @@
 | Artefato | Identificação | SHA-256 |
 |---|---|---|
 | Backend JAR | backend/novexa-api/target/novexa-api-0.1.0-rc.1.jar; 76.318.555 bytes | a7fcaf5c2cd33034c7ab46e80bfdb21fc57cd94b7ba4ddcb94fb4b8b6499c9aa |
-| Imagem Docker OCI | novexa-api:release02-0.3.0-rc.1-be88c72; linux/arm64; Docker image ID sha256:2d8f7d2e1c6c7dca8324d99eaf867f55b24ddde14b538a63788635283fa6e840 (digest de registry ainda não existe) | sha256:2d8f7d2e1c6c7dca8324d99eaf867f55b24ddde14b538a63788635283fa6e840 |
+| Índice OCI do pacote | digest do índice OCI sha256:2d8f7d2e1c6c7dca8324d99eaf867f55b24ddde14b538a63788635283fa6e840; sem digest de registry | sha256:2d8f7d2e1c6c7dca8324d99eaf867f55b24ddde14b538a63788635283fa6e840 |
+| Manifesto da plataforma | linux/arm64; sha256:00f6b9562b158057b043de25a5e286e27cee0ebb9168013d362f49be405d5ca6 | sha256:00f6b9562b158057b043de25a5e286e27cee0ebb9168013d362f49be405d5ca6 |
+| Configuração da imagem / ID local | digest de configuração sha256:7cabccddef629d7857cffabbd6d574100f174aa57378f5e588c5f3419c6b23e7; distinto do digest do índice OCI | sha256:7cabccddef629d7857cffabbd6d574100f174aa57378f5e588c5f3419c6b23e7 |
 | JAR dentro da imagem | Copiado sobre o runtime da imagem V83 sha256:2f352021534c54d625d02c784c76f206fa0a70a8ff8ceb90c7dfcd3e6f1a160b | a7fcaf5c2cd33034c7ab46e80bfdb21fc57cd94b7ba4ddcb94fb4b8b6499c9aa |
 | Arquivo Docker save | novexa-api-release02-0.3.0-rc.1-arm64.tar; 233.454.592 bytes | 0621f4379c53d3d31baa2a3c4fdbea62b9f70328f0dd182b6905fe06c7d630eb |
 | Frontend build local | frontend/dist; 110 arquivos, 2.135.982 bytes; API local 127.0.0.1:8091 | árvore sha256 ab1fd8e9704c7dadb61b7fbe8027199318ec0170e71b5972e6faa738897cbf21; index sha256 beb2405ca8c03137944002222b7f7e6eefe64a5ccfe2d71ad09ad73a9e83b23c |
 | ZIP do frontend local | frontend-release02-0.3.0-rc.1-local-preview.zip; 710.021 bytes | 331ed830ae31961fd12a044f3753c4c67a503d37430f8a31800ea1e36ea3de44 |
-| Dump sintético PG 17.6 | novexa-release02-pg176-v83.dump; 355.714 bytes; 789 entradas pg_restore --list | 9d3a6e90ad46821b73f28e7ad4844cadc236b80f431f8bdd9bf50554cb92bf8b |
+| Dump sintético PG 17.6 | novexa-release02-pg176-v83.dump; 355.714 bytes; 778 entradas TOC conforme cabeçalho de pg_restore --list (789 foi erro documental de contagem) | 9d3a6e90ad46821b73f28e7ad4844cadc236b80f431f8bdd9bf50554cb92bf8b |
 
 A imagem foi construída usando o runtime V83 local já qualificado, substituindo apenas /app/app.jar; o JAR extraído da imagem confere com o hash acima. O container linux/arm64 emulado iniciou contra PG 17.6 sintético; readiness HTTP 200/UP, login autenticado e leitura de produtos passaram. A imagem ainda não foi enviada a registry e, portanto, não há digest remoto. O ZIP frontend aponta para API loopback e serve apenas à homologação local; nunca promovê-lo à Vercel.
 
