@@ -9,11 +9,11 @@
 - **Migration incluída:** `V83__flexibilizacao_conversao_kit_combo.sql` (checksum Flyway PostgreSQL `1768329388`)
 - **Migrations excluídas:** `V54` e `V64–V70` (permanecem fora da sequência produtiva)
 - **JAR local (`target/novexa-api-0.1.0-rc.1.jar`):** SHA-256 `2D4052E548F753A510102B401F5DEE759F4121FB4D217A3FEAB91EBC98C40623`
-- **Imagem Docker ARM64:** `novexa-api:kit-combo-v83-220583fe` (`linux/arm64`, `541MB`)
+- **Imagem Docker ARM64:** `novexa-api:kit-combo-v83-220583fe` (`linux/arm64`, `541MB`, imagem local carregada via `--load`; digest de registry será atribuído somente após push autorizado ao registry)
   - Image ID: `sha256:2f352021534c54d625d02c784c76f206fa0a70a8ff8ceb90c7dfcd3e6f1a160b`
-  - SHA-256 `/app/app.jar` dentro da imagem: `304d6bbf27a0a92a3f2fa0c9ddbaae007cdb50ede08e275725749f1e60637b8f`
+  - SHA-256 `/app/app.jar` dentro da imagem: `304d6bbf27a0a92a3f2fa0c9ddbaae007cdb50ede08e275725749f1e60637b8f` (construído diretamente do commit funcional `220583fe`; todas as `634` entradas de classes compiladas e migrations em `BOOT-INF/classes/*` possuem tamanho e `CRC32` idênticos ao JAR local; a diferença de hash decorre exclusivamente da exclusão de `application-local.properties` pelo `.dockerignore` linha 12 na imagem prod e dos timestamps de empacotamento sem `project.build.outputTimestamp`)
   - Labels OCI: `org.opencontainers.image.title="Novexa ERP API"`, `org.opencontainers.image.version="0.1.0-rc.1"`, `org.opencontainers.image.revision="220583fe5115ea798915d5b29a774b948ce91d3d"`, `com.novexa.flyway.migrations="V1-V63-except-V54,V71-V83"`
-- **Compose override preparado:** [compose.release-v83.yml](../../backend/novexa-api/compose.release-v83.yml) (`SPRING_FLYWAY_TARGET: "83"`)
+- **Compose override e procedimento:** [compose.release-v83.yml](../../backend/novexa-api/compose.release-v83.yml) (`SPRING_FLYWAY_TARGET: "83"`) e [PROCEDIMENTO_PUBLICACAO_V83.md](PROCEDIMENTO_PUBLICACAO_V83.md)
 - **Frontend build produção (`frontend/dist/`):** 110 arquivos gerados via `npm run build` (`vite v8.3.5`, `built in 722ms`); `dist/index.html` SHA-256 `39DC248B79312413AE5E871A8CB46693BBC85E0EA2AECAFDC3F96B0903794718`
 
 ## 2. Escopo Incluído e Excluído
@@ -38,6 +38,7 @@
 - **`ControleEstoqueHttpPostgresTest`:** `1` teste executado, `0` falhas, `0` erros, `0` skips.
 - **Testes históricos de versão fixa no mesmo lote (`task-757`):** `VendaEstoquePostgresTest` (`142/144` aprovados, `2` falhas em asserções fixas de versão/contagem pré-V83 `V44`), `CancelamentoVendaMigrationTest` (`1` falha de contagem fixa `1 vs 61`), `ControleEstoqueMigrationTest` (`2` falhas de contagem fixa `1 vs 17`), `EntradaMercadoriaMigrationTest` (`1` falha de contagem fixa `1 vs 42`) — todos decorrentes de não fixarem `target` pré-V83 nas asserções legadas de migration única.
 - **Container `linux/arm64` em profile `prod`:** Flyway aplicou `75` migrations até `v83` (`V82` checksum `663722805`, `V83` checksum `1768329388`), Hibernate `ddl-auto=validate` concluído, `/actuator/health/readiness` e `/actuator/health/liveness` responderam `HTTP 200` (`{"status":"UP"}`).
+- **Atualização real V82 → V83 em base sintética populada:** base migrada até V82 (`74` migrations, `ck_composto_sem_saldo` ativa bloqueando `composto=true` com saldo `5.000`), populada com `produtos`, `vendas`, `itens_venda` e `movimentacoes_estoque`, atualizada via Flyway para V83 (`1` migration executada, `ck_composto_sem_saldo` removida, registros históricos intactos e saldos separados: `saldo_fisico=5.000` vs `saldo_virtual=10.000`).
 
 ### Suíte Global Backend e Frontend
 - **Backend global (`./mvnw -B test`):** `3.250` executados, `0` erros, `1.250` skips (classes PostgreSQL/OCI opt-in e skips pré-existentes), `1` falha pré-existente já documentada no baseline V82 (`LojaVirtualRedeTest.fluxoAdministrativoPorRedeComTenantELoteParcial:52`); classes do escopo integralmente aprovadas (`KitProdutoHttpTest`: `174`/2 skips, `PublicacaoProdutoLojaHttpTest`: `15/15`, `MovimentacaoEstoqueHttpTest`: `25/25`, `EntradaMercadoriaHttpTest`: `49/49`, `VendaHttpTest`: `142`/2 skips, `DevolucaoVendaServiceTest`: `24/24`, `ProdutoServiceTest`: `17/17`).
