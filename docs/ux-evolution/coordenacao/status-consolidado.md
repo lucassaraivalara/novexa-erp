@@ -391,3 +391,13 @@ As falhas repetidas são detalhadas no relatório da Etapa 05.3. A classificaç�
 - NPM advisories continuam inconclusivos após falha no endpoint do registry. Permanecem JWT em `localStorage`, versão do frontend efetivamente implantada não confirmada, PostgreSQL não homologado por esta suíte H2 e estratégia futura de backup de branches pendente.
 - Worktrees preservadas: `integration/ux-evolution` em `2905cfc1`; Codex em `feat/ux-operator-auth`/`c39f6b13` com seis diretórios não rastreados preservados; Argon em `audit/ux-review`/`5bdf97dd`, sem mudanças locais e com serviços 5175/8082 ativos; Copilot em `chore/ux-quality`/`2905cfc1`, limpo. Nenhuma sincronização adicional ocorreu.
 - Recomendação final: NO-GO para nova baseline Onda 2; concluir aprovações/decisões pendentes com o proprietário. Onda 3 não iniciada.
+
+## Estado vigente — Etapa 06.2 / V83 (04/12/2026)
+
+- Candidata em `feat/ux-wave2`, merge V83 `e814699606bde3b567e320ddfbec64246b901688`; release Git consultada `fb9ea28481ed1a8a7c524dea58ab2ab3bee0541d`; sem conflitos. V83 funcional `220583fe…` incluída uma única vez.
+- Baseline estável `integration/ux-evolution` e `refs/baselines/ux-05.4` permanecem em `2905cfc1ccb8a6248e498e2b90bf6c801c5cc06a`. Sem sync de agentes, push, deploy, produção ou mudança na main.
+- Flyway V83/checksum `1768329388` aplicado ao banco sintético candidato, mantendo nome físico `_v82` e dados existentes. OpenSpec permanente e change arquivada preservadas.
+- Gate final frontend 839/835 PASS/0 FAIL/4 SKIP; build/TS PASS; lint 0 erros/2 avisos preexistentes; smoke autenticado 1/1; conversão Kit/Combo pelo navegador; backend H2/PG e isolamento direcionados aprovados com skips/limites documentados.
+- Pendências: registro NPM inconclusivo; JWT em `localStorage`; decisões de permissões OPERADOR; confirmar frontend produtivo efetivamente implantado; avaliação visual do proprietário; confirmar cenários PostgreSQL com versão suportada. O cluster de teste PG temporário foi parado; o diretório foi preservado.
+- Estado das tarefas: UX-07/08/10/11 tecnicamente PASS COM RESSALVAS; UX-09 BLOCKED POR DECISÃO DE PRODUTO. GO para inspeção local; NO-GO para promoção da baseline até aprovação visual e decisões de produto. Onda 3 não iniciada.
+- Relatório completo, matriz TASK-UX-07…11, decisões UX-09 e roteiro visual: [`Etapa 06.2 — consolidação Onda 2 + V83`](../etapa-06.2-consolidacao-onda2-v83.md).

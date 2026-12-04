@@ -183,3 +183,13 @@ Registros posteriores serão acrescentados sem apagar os anteriores. Estados per
 - O stage do commit documental não incluiu `frontend/test-results/.last-run.json`, `onda-2-evidencias/test-output/`, a imagem diagnóstica da captura, nem as pastas não rastreadas antigas de `docs/audits/assets/`; todos permanecem preservados localmente.
 - Gate final: suíte frontend 837/833 PASS/0 FAIL/4 SKIP, build/TypeScript PASS, lint sem erros, TEC-013 PASS; smoke autenticado skip por falta de credenciais. Readiness local 5173/8080 mantida para inspeção.
 - TASK-UX-09 continua BLOCKED POR DECISÃO DE PRODUTO; a candidata visual aguarda aprovação; nova baseline Onda 2 NO-GO. Onda 3 não iniciada. A missão está encerrada e aguarda novas instruções do proprietário.
+
+## Checkpoint 19 — Etapa 06.2 V83 integrada e homologada (04/12/2026)
+
+- Estado recuperado: merge local V83 `e814699606bde3b567e320ddfbec64246b901688` em `feat/ux-wave2`, com pais `91dec641…` e `fb9ea284…`; baseline estável 05.4 continua em `2905cfc1…`. Nenhum conflito, nenhum agente/worktree sincronizado.
+- Migration V83 (checksum `1768329388`) aplicada no banco sintético chamado `_v82` por compatibilidade do runner; dados preservados. Conversão do produto sintético ID 10 para Kit/Combo salvou e reabriu no navegador; smoke autenticado passou 1/1. Captura nova em `etapa-06.2-evidencias/`.
+- Homologação final frontend: 839 total, 835 PASS, 0 FAIL, 4 SKIP; `886091.9 ms` no reporter, 905 s parede, exit 0. Build/TypeScript PASS; lint 0 erros e 2 avisos preexistentes. H2 198/0 falha/2 skips; PostgreSQL isolado 184/0/2; isolamento de produto 41/41; testes frontend direcionados 220/220.
+- O primeiro run integral pós-merge teve uma reprovação no teste de paginação de categorias. Ajustado somente o teste para esperar a chamada `page=1`; teste dirigido e run integral final passaram. Nenhum código funcional foi alterado.
+- Pendências: quatro skips da suíte; compatibilidade do PostgreSQL 18.6 (Flyway validado até 17); advisories NPM inconclusivos; JWT em `localStorage`; decisões do produto para UX-09; versão efetivamente implantada do frontend não confirmada; aprovação visual da candidata pendente.
+- Candidato permanece em `feat/ux-wave2`; baseline 05.4 não promovida. Serviços 5173/8080 permanecem ativos. Cluster temporário PG foi encerrado sem excluir dados do diretório temporário. Nenhuma produção, `main`, push/deploy ou Onda 3.
+- Relatório entregue em `docs/ux-evolution/etapa-06.2-consolidacao-onda2-v83.md`. Próximo passo: avaliação visual pelo proprietário usando o roteiro do relatório; somente após decisão UX-09 e aprovação visual poderá ser discutida a promoção da baseline. Parada obrigatória antes da Onda 3 respeitada.

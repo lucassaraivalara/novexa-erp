@@ -77,3 +77,12 @@ As falhas de testes classificadas como seletores, chamadas de shell ou tokens an
 - TASK-UX-09 continua bloqueada: não foi criada matriz de permissões e nenhum direito foi alterado. A remoção do CPF literal que influencia ação de usuário requer substituição comprovada por autorização do backend; esta execução não alterou o controle.
 - Os componentes auxiliares `DetailDrawer`, `ConfirmDialog` e `CampoDataPtBr` listados no backlog abrangente não foram adicionados; a implementação concentrou-se nos critérios explícitos de AppTable desta missão.
 - A Onda 2 não estabelece nova baseline: além de UX-09 e itens pendentes de escopo/decisão, as telas candidatas ainda não têm aprovação visual final. A execução parou antes da Onda 3 conforme instruído.
+
+## Decisões registradas — Etapa 06.2 / V83 (04/12/2026)
+
+- Incorporar `origin/main` confirmado em V83 na branch local candidata `feat/ux-wave2`, por merge rastreável. O merge `e814699606bde3b567e320ddfbec64246b901688` não teve conflitos; a baseline 05.4 permanece preservada em `integration/ux-evolution`/`refs/baselines/ux-05.4` (`2905cfc1…`).
+- Preservar a migration V83, a especificação permanente Kit/Combo e a change arquivada. A conversão simples → Kit/Combo pode reclassificar produto existente, mantendo estoque residual físico, histórico e auditoria conforme OpenSpec.
+- Manter o banco local com nome físico `novexa_ux_evolution_v82` para preservar dados; Flyway schema é V83. Nenhum outro ambiente/banco foi atualizado.
+- Na falha integral do teste de paginação, acrescentar espera pela requisição remota `page=1` antes da assertion de “Grupo 26”. A expectativa funcional permaneceu idêntica; a suíte integral seguinte passou. Nenhuma alteração de aplicação foi necessária.
+- Recomendação: GO apenas para inspeção local da candidata. Promoção da baseline permanece NO-GO até aprovação visual e decisões pendentes de UX-09.
+- NPM, JWT/localStorage, permissões e publicação de produção permanecem sem alteração; nenhum deploy, push, acesso de produção ou início de Onda 3.

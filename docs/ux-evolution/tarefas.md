@@ -131,3 +131,21 @@ Pendências transversais: TEC-009 (NPM inconclusivo), TEC-001 (JWT), confirmaç�
 | Onda 3 | Proprietário / Codex 02 | NÃO INICIADA; parada obrigatória respeitada | Aguardar novas instruções; não iniciar nesta missão |
 
 Gate automatizado final: 837 frontend (833 PASS, 0 FAIL, 4 SKIP); build/TypeScript PASS; lint PASS, 0 erros e 2 avisos preexistentes; E2E autenticado skip por falta de credenciais locais. Pendências transversais mantidas: TEC-009 (registry indisponível), TEC-001 (JWT em `localStorage`), matriz OPERADOR, frontend efetivamente implantado não confirmado, cenários PostgreSQL reais e estratégia futura de backup das branches.
+
+## Quadro vigente — Etapa 06.2 / V83 (04/12/2026)
+
+| Tarefa/gate | Responsável | Estado | Próximo passo / dependência |
+|---|---|---|---|
+| Merge V83 na candidata | Codex 02 | PASS; `e814699606bde3b567e320ddfbec64246b901688`, sem conflitos | Avaliação do proprietário; não promover baseline ainda |
+| Migration V83 | Codex 02 | PASS; checksum `1768329388`, aplicada no PostgreSQL sintético | Manter nome de banco `_v82` somente como identificador físico histórico |
+| TASK-UX-07 | Codex 02 | PASS COM RESSALVAS | Não definir pagamento padrão/ordem sem decisão de produto |
+| TASK-UX-08 | Codex 02 | PASS COM RESSALVAS | AppTable 2.0 integrada; componentes auxiliares do backlog amplo seguem fora do escopo |
+| TASK-UX-09 | Produto / Codex 02 | BLOCKED POR DECISÃO DE PRODUTO | Ver decisões pendentes no relatório 06.2; nenhuma permissão foi modificada |
+| TASK-UX-10 | Codex 02 | PASS COM RESSALVAS; TEC-013 preservado | Aguardar aprovação visual; sem mudança financeira de regra/contrato |
+| TASK-UX-11 | Codex 02 | PASS COM RESSALVAS | Aguardar aprovação visual; nenhum parâmetro ou direito alterado |
+| Homologação frontend final | Codex 02 | PASS; 839 (835 PASS, 0 FAIL, 4 SKIP), 886.092 ms | Quatro skips explicitados no relatório; não repetir a suíte sem mudança relevante |
+| Smoke autenticado / Kit-Combo navegador | Codex 02 | PASS; 1 smoke e fluxo de conversão com salvamento/reabertura | Dados sintéticos preservados |
+| Baseline Onda 2 | Proprietário / Codex 02 | NO-GO; não promovida | Aguardar aprovação visual e decisão de produto UX-09 |
+| Onda 3 | Proprietário / Codex 02 | NÃO INICIADA | Parada obrigatória mantida |
+
+Pendências: advisories NPM inconclusivos por registry indisponível; risco JWT em `localStorage`; decisões de permissões OPERADOR; versão de frontend efetivamente implantada não confirmada; limitação de teste PostgreSQL 18.6 versus suporte validado do Flyway até 17; demais cenários PostgreSQL conforme relatório. Worktrees de outros agentes não foram sincronizadas.

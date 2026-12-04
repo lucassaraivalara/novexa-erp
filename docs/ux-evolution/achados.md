@@ -103,3 +103,18 @@ A recomendação NO-GO da execução 05.3 refere-se ao run anterior e foi supera
 | TASK-UX-09 / permissões OPERADOR | BLOCKED POR DECISÃO DE PRODUTO | Nenhuma alteração de direitos; JWT em `localStorage` permanece risco separado |
 | PostgreSQL e produção | Cenários PostgreSQL reais fora da suíte H2; versão efetiva do frontend produtivo não confirmada | Nenhum acesso à produção ou banco produtivo nesta missão |
 | Baseline Onda 2 | NO-GO | Baseline estável 05.4 preservada; aprovação visual candidata e decisões pendentes necessárias antes de promoção |
+
+## Atualização de achados — Etapa 06.2 / V83 (04/12/2026)
+
+| Achado | Situação após consolidação | Evidência / ação |
+|---|---|---|
+| Conversão Kit/Combo de produto existente | RESOLVIDO NA CANDIDATA V83 | Migration `1768329388`; produto sintético existente convertido, salvo e reaberto no navegador, mantendo residual físico de 5 unidades; screenshot em `etapa-06.2-evidencias/` |
+| Compatibilidade de paginação em categorias | RESOLVIDO NO TESTE | Espera explícita pela requisição page=1; teste direcionado e suíte integral final aprovados; sem alteração de código da aplicação |
+| TEC-013 | PRESERVADO | Parser monetário direcionado e suíte final aprovados |
+| Isolamento multiempresa produto | APROVADO NO RECORTE | `ProdutoIsolamentoTest` 41/41; não substitui homologação de todos os cenários PostgreSQL |
+| Registry NPM / advisories | INCONCLUSIVO | Consulta controlada continuou indisponível; nenhuma dependência atualizada |
+| JWT em `localStorage` | PENDENTE / RISCO CONHECIDO | Nenhuma migração arquitetural autorizada/executada |
+| Permissões OPERADOR | BLOCKED POR DECISÃO DE PRODUTO | Ver alternativas e estado atual no relatório Etapa 06.2; nenhuma permissão alterada |
+| Testes PostgreSQL | PASS COM LIMITAÇÃO | 184 direcionados, 0 falhas, 2 skips; execução local usou PG 18.6 (Flyway avisou máximo validado 17) |
+| Frontend produtivo efetivamente implantado | NÃO CONFIRMADO | Sem acesso ou evidência de runtime produtivo nesta etapa |
+| Candidata / baseline Onda 2 | CANDIDATA INTEGRADA / BASELINE NO-GO | Merge V83 local `e8146996…`; aprovação visual e decisão UX-09 pendentes |

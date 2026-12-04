@@ -67,6 +67,7 @@ test("consulta paginada, busca, situação e ordenação são remotas e levam au
         await expect(p.getByRole("cell", { name: "Grupo 01", exact: true })).toBeVisible();
         assert.equal(await p.getByRole("cell", { name: "Grupo 26", exact: true }).count(), 0);
         await p.getByRole("button", { name: "Próxima página" }).click();
+        await expect.poll(() => chamadas(e, "GET", "/produtos/categorias").at(-1).params.get("page")).toBe("1");
         await expect(p.getByRole("cell", { name: "Grupo 26", exact: true })).toBeVisible();
         await p.getByRole("textbox", { name: "Buscar por nome…", exact: true }).fill("Grupo 30");
         await expect(p.getByRole("cell", { name: "Grupo 30", exact: true })).toBeVisible();
