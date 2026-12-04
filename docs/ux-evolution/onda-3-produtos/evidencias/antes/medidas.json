@@ -1,0 +1,42 @@
+[
+  {
+    "mobile": false,
+    "dark": false,
+    "color": "rgb(71, 85, 105)",
+    "opacity": "1",
+    "background": "rgb(255, 255, 255)",
+    "contraste": 7.577663953533317,
+    "larguraCampo": 402.171875,
+    "alturaCampo": 40.125
+  },
+  {
+    "mobile": false,
+    "dark": true,
+    "color": "rgb(167, 184, 204)",
+    "opacity": "1",
+    "background": "rgb(16, 29, 48)",
+    "contraste": 8.360800719654984,
+    "larguraCampo": 402.171875,
+    "alturaCampo": 40.125
+  },
+  {
+    "mobile": true,
+    "dark": false,
+    "color": "rgb(71, 85, 105)",
+    "opacity": "1",
+    "background": "rgb(255, 255, 255)",
+    "contraste": 7.577663953533317,
+    "larguraCampo": 227.15625,
+    "alturaCampo": 40.125
+  },
+  {
+    "mobile": true,
+    "dark": true,
+    "color": "rgb(167, 184, 204)",
+    "opacity": "1",
+    "background": "rgb(16, 29, 48)",
+    "contraste": 8.360800719654984,
+    "larguraCampo": 227.15625,
+    "alturaCampo": 40.125
+  }
+]
