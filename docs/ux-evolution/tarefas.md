@@ -160,3 +160,44 @@ Pendências: advisories NPM inconclusivos por registry indisponível; risco JWT 
 | Onda 3 | Proprietário / Codex 02 | NÃO INICIADA | Aguardar novas instruções; não iniciar nesta etapa. |
 
 Backlog futuro — quando o proprietário priorizar: revisar exposição do resumo do Dashboard a OPERADOR, permissões de leitura/ação financeira, escopo de consulta e operação de caixas/sessões, manutenção de produtos/estoque e permissões de configurações. A análise 06.1A e as propostas existentes permanecem preservadas. Esta pendência não autoriza mudança de código nem de regras atuais.
+
+## Etapa 06.4 — homologação manual (04/12/2026)
+
+- PDV: no navegador local, `/pdv` falhava antes de montar a tela porque o Vite respondia `504 Outdated Optimize Dep` para módulos MUI durante o import dinâmico de `Vendas.tsx`. Reiniciar o Vite da integração com reotimização forçada corrigiu o cache; a tela carregou. Não foi regressão de API nem da regra de sessão. A orientação já existente para todos os Caixas ocupados foi confirmada pelo teste direcionado `PDV explica quando todos os Caixas ativos já têm sessão aberta`.
+- Fechamento: `GET /financeiro/cofre/resumo` respondeu `200` com `contas: []`; o ambiente sintético não tinha conta COFRE ativa. Foi criada pela tela **Contas e saldos** a conta local ativa `UX06.4 Cofre Sintético`, com saldo inicial zero. Nenhum movimento ou fechamento foi confirmado.
+- Condições de fechamento: dinheiro contado e conferência dos meios continuam obrigatórios. Quando há recolhimento, o botão agora também aguarda conta COFRE e responsável; os campos orientam o próximo passo. Soma da destinação, divergências, conferência PIX e validações do backend permanecem intactas.
+- Reprodução local sem gravação: esperado R$ 48,50; contado R$ 48,50; PIX conferido R$ 25,00; cofre R$ 48,50; troco R$ 0,00. O botão habilitou somente após selecionar a conta e preencher o responsável; a janela foi cancelada e a sessão permaneceu aberta.
+
+### Backlog futuro do Caixa — Onda 3, não iniciado
+
+- Simplificar o fechamento e reduzir burocracia operacional.
+- Exibir campos conforme o contexto da conferência.
+- Organizar melhor a conferência dos meios de pagamento.
+- Adequar o fluxo à rotina do pequeno empreendedor que trabalha sozinho.
+
+Esses itens são apenas backlog; não houve reformulação do módulo Caixa nesta etapa.
+
+## Quadro vigente — encerramento da Onda 2 (Etapa 06.5, 04/12/2026)
+
+| Tarefa/gate | Responsável | Estado | Observação |
+|---|---|---|---|
+| TASK-UX-07 — PDV e Caixa | Codex 02 | **PASS; aprovada visual e operacionalmente** | Correções pontuais 06.4 integradas; pagamento padrão/ordem não alterados. |
+| TASK-UX-08 — AppTable 2.0 | Codex 02 | **PASS; aprovada visual e operacionalmente** | Comportamentos existentes e consumidores preservados. |
+| TASK-UX-09 — acesso | Proprietário / Codex 02 | **DEFERRED / FROZEN** | Fora do gate; permissões atuais e riscos permanecem documentados. |
+| TASK-UX-10 — Financeiro | Codex 02 | **PASS; aprovada visual e operacionalmente** | TEC-013 preservado. |
+| TASK-UX-11 — Configurações | Codex 02 | **PASS; aprovada visual e operacionalmente** | Sem mudança de parâmetros ou regras. |
+| Baseline Onda 2 | Codex 02 | **PASS — local, desenvolvimento** | `refs/baselines/ux-06.5` → `12cd9b7a`; anterior 05.4 preservada. |
+| Onda 3 | Proprietário / Codex 02 | **NÃO INICIADA** | Aguardar nova instrução do proprietário. |
+
+### Gate e pendências técnicas
+
+- Suíte integral frontend: 841 testes, 837 aprovados, 0 falhas, 4 ignorados; 809.256 ms. Build/TypeScript PASS. Lint sem erros, dois avisos preexistentes (`ConfiguracaoFormaPagamentoForm.tsx:104`, `ContaBancariaForm.tsx:53`).
+- Quatro testes ignorados continuam documentados como pendência, não resolvidos. Advisories NPM permanecem inconclusivos por indisponibilidade do registry.
+- PostgreSQL local 18.6 com Flyway V83/checksum `1768329388`; compatibilidade do PostgreSQL 18.6 e cenários não cobertos pelo H2 ainda pendentes.
+- Risco JWT em `localStorage`, exposições registradas sob UX-09 e SHA do frontend efetivamente implantado permanecem pendentes.
+
+### Roadmap futuro — Onda 3 (nenhuma implementação iniciada)
+
+- **Produtos:** reorganizar o cadastro e suas abas de preço, estoque, fornecedores, Kit/Combo e fiscal; simplificar vínculos e cadastros contextuais; tornar a composição mais intuitiva; avaliar distinção entre Kit/Combo, insumos e fracionamento; reaproveitar as regras e a arquitetura existentes.
+- **Caixa:** simplificar abertura e fechamento, reduzir burocracia, contextualizar campos, organizar conferência dos pagamentos e adequar o fluxo ao pequeno empreendedor que trabalha sozinho.
+- **PDV:** refinar alinhamento das miniaturas aprovadas e avaliar cache. Preservar o pagamento padrão atual até decisão do proprietário.

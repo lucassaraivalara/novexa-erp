@@ -167,3 +167,15 @@ A execução encerrou em `feat/ux-wave2`, sobre o commit de código/testes `7739
 ### Adendo posterior — decisão de produto sobre TASK-UX-09 (04/12/2026)
 
 O proprietário congelou temporariamente a evolução de permissões (**DEFERRED / FROZEN**) porque o cliente atual utiliza o ERP com apenas um usuário proprietário. Isso remove TASK-UX-09 como bloqueador de encerramento da Onda 2, sem alterar direitos ou riscos documentados. A recomendação histórica acima permanece como registro da decisão vigente à época; a atualização 06.3 determina que a Onda 2 aguarda somente aprovação visual do proprietário. A baseline continua não promovida. O relatório da Etapa 06.2 contém o roteiro visual e seu adendo atualizado.
+
+## Adendo final — Etapa 06.5 e encerramento da Onda 2 (04/12/2026)
+
+Este estado substitui as recomendações NO-GO anteriores, que permanecem como histórico das etapas em que foram registradas. O proprietário aprovou integralmente a avaliação visual/operacional, inclusive miniaturas da busca avançada do PDV. TASK-UX-09 continua **DEFERRED / FROZEN** e não bloqueia o encerramento.
+
+As correções da Etapa 06.4 foram commitadas em `12cd9b7a`. No navegador, a sessão sintética #1 foi fechada com R$ 48,50 contados, PIX R$ 25,00, diferença zero e recolhimento confirmado ao COFRE de R$ 48,50. A consulta posterior confirmou sessão encerrada e saldo local de R$ 48,50; a sessão sintética #2 ficou aberta.
+
+Gate final: 841 testes frontend, 837 aprovados, zero reprovados e quatro ignorados (`809256.0218 ms`); build/TypeScript PASS; lint sem erros e dois avisos preexistentes; quatro testes direcionados PASS; TEC-013 preservado. PostgreSQL local 18.6/Flyway V83 checksum `1768329388`. A baseline local `refs/baselines/ux-06.5` foi estabelecida no código validado; `refs/baselines/ux-05.4` continua preservada. A branch `integration/ux-evolution` avançou localmente; nenhuma publicação.
+
+Pendências que não foram reclassificadas como resolvidas: quatro skips, dois avisos de lint, vulnerabilidades NPM inconclusivas, compatibilidade PostgreSQL 18.6 e cenários não cobertos pelo H2, risco JWT em `localStorage`, riscos de acesso preservados sob UX-09 e frontend efetivamente implantado não confirmado.
+
+Onda 3 não foi iniciada. O roadmap futuro de Produtos/Caixa e os ajustes de alinhamento/cache das miniaturas permanecem em backlog; pagamento padrão atual permanece sem alteração. Detalhes e evidências desta etapa estão em [Etapa 06.5](../etapa-06.5-encerramento-onda2.md). Recomendação: GO técnico para a próxima etapa após nova instrução do proprietário.

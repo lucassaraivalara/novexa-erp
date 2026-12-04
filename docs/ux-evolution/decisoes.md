@@ -94,3 +94,13 @@ As falhas de testes classificadas como seletores, chamadas de shell ou tokens an
 - Nenhuma regra, permissão, restrição, dado ou código foi alterado. A leitura e propostas da auditoria 06.1A, os achados e riscos ficam preservados no backlog futuro, sem prazo/onda definidos.
 - O único gate de aprovação de produto ainda pendente para encerrar a Onda 2 é a aprovação visual do proprietário. A baseline continua sem promoção até essa aprovação.
 - A decisão não inicia a Onda 3 nem autoriza implementar a política de acesso futuramente congelada.
+
+## Decisões do proprietário — encerramento da Onda 2 (Etapa 06.5, 04/12/2026)
+
+- A aprovação visual e operacional das entregas da Onda 2 está concedida, incluindo as miniaturas de produtos na busca avançada do PDV.
+- A baseline local de desenvolvimento foi autorizada após o gate final; a anterior 05.4 permanece preservada. A referência 06.5 não significa publicação.
+- Preservar o comportamento atual de pagamento padrão/ordem no PDV; discutir eventual mudança durante a evolução futura, sem inventar regra agora.
+- Miniaturas do PDV estão aprovadas. Ajuste de alinhamento e avaliação de cache são backlog da evolução do PDV.
+- TASK-UX-09 permanece **DEFERRED / FROZEN**; direitos e restrições existentes não foram alterados. Exposições e riscos continuam documentados.
+- Para a Onda 3, o proprietário priorizou evolução incremental do cadastro/composição de produtos, preservando arquitetura e regras existentes, e simplificação futura da rotina de Caixa para pequeno empreendedor. Nenhum desses itens foi implementado nesta etapa.
+- Quatro testes ignorados, dois avisos de lint, advisories NPM inconclusivos e compatibilidade PostgreSQL continuam pendentes, sem serem classificados como resolvidos.

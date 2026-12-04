@@ -408,3 +408,15 @@ As falhas repetidas são detalhadas no relatório da Etapa 05.3. A classificaç�
 - Nenhuma permissão/restrição, código ou banco foi alterado. Exposições e riscos identificados na auditoria 06.1A permanecem documentados e vão para backlog futuro, sem data/onda atribuída; relatórios, propostas e evidências anteriores permanecem preservados.
 - A Onda 2 está tecnicamente aprovada para avaliação; a aprovação visual expressa do proprietário é a única pendência de produto para seu encerramento definitivo. A baseline não foi promovida.
 - Próximo passo: proprietário percorrer o roteiro visual do relatório 06.2 e aprovar ou pedir ajustes. Não reexecutar testes para esta decisão. Onda 3 não iniciada.
+
+## Estado vigente — Etapa 06.5, Onda 2 encerrada (04/12/2026)
+
+- Aprovação visual/operacional da Onda 2 confirmada pelo proprietário. Miniaturas da busca avançada do PDV aprovadas.
+- Candidato `feat/ux-wave2` consolidado. Commit de código/testes 06.4: `12cd9b7a`. Baseline anterior `refs/baselines/ux-05.4`/`2905cfc1` preservada; baseline local estável `refs/baselines/ux-06.5` aponta para o código validado. A branch `integration/ux-evolution` foi avançada localmente; sem push/deploy/main.
+- V83 confirmada: migration 83, checksum `1768329388`, DB sintético `novexa_ux_evolution_v82`, PostgreSQL 18.6.
+- Fechamento real de dados sintéticos via navegador: sessão #1 do Operador Sintético fechada; dinheiro R$ 48,50, PIX R$ 25,00, diferença zero, R$ 48,50 creditados no COFRE local. Sessão #2 permanece aberta. Nenhum gateway acionado.
+- Gate: 841 frontend, 837 PASS, 0 FAIL, 4 SKIP, 809.256 ms; build/TypeScript PASS; lint 0 erros e 2 avisos preexistentes; 4 testes direcionados PASS. TEC-013 preservado.
+- Worktrees: Copilot `chore/ux-quality` suspensa/limpa e sincronizada por fast-forward com referência de recuperação; Codex `feat/ux-operator-auth` preservada, com artefatos não rastreados; Argon `audit/ux-review` limpo, mas disponibilidade da sessão externa não comprovada, então não sincronizado.
+- Pendências: quatro skips; avisos de lint; advisories NPM inconclusivos; compatibilidade PG 18.6; JWT em `localStorage`; exposições de acesso registradas sob UX-09 congelada; versão do frontend produtivo não confirmada.
+- Próximas prioridades sem implementação: backlog de Produtos, Caixa e alinhamento/cache de miniaturas no PDV em `tarefas.md`. TASK-UX-09 segue DEFERRED/FROZEN. Onda 3 não iniciada.
+- Relatório detalhado: [`Etapa 06.5 — encerramento definitivo da Onda 2`](../etapa-06.5-encerramento-onda2.md). Recomendação: GO técnico para próxima etapa após nova instrução do proprietário.

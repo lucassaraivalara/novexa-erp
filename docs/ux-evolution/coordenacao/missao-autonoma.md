@@ -200,3 +200,14 @@ Registros posteriores serão acrescentados sem apagar os anteriores. Estados per
 - Permissões e restrições atuais permanecem inalteradas. Exposições, riscos, auditoria 06.1A e propostas anteriores foram mantidos; gestão de acesso volta ao backlog futuro sem prazo ou onda definida.
 - Atualizados os documentos compartilhados e o roadmap; relatório 06.2 recebeu adendo, preservando seu histórico. Nenhum código, banco ou teste foi tocado nesta etapa.
 - A única aprovação pendente para encerrar definitivamente a Onda 2 é a avaliação visual do proprietário. Baseline ainda não promovida; serviços permanecem disponíveis; Onda 3 não iniciada.
+
+## Checkpoint 21 — Etapa 06.5 concluída; Onda 2 encerrada
+
+- Estado inicial verificado: branch `feat/ux-wave2`, HEAD `5426a1ca4cdf7b84b516efdd0e02a19eea6709c9`; 10 commits à frente e zero atrás de `integration/ux-evolution` em `2905cfc1`. Recovery refs da candidata, baseline anterior e branches relacionadas preservadas.
+- Correções 06.4 commitadas em `12cd9b7a` (Caixa, orientação COFRE e testes). Diff limitado a dois componentes Caixa e `caixa-abertura.test.mjs`.
+- Fechamento pela UI: sessão sintética #1 encerrada com dinheiro esperado/contado R$ 48,50, PIX R$ 25,00, diferença zero, recolhimento confirmado R$ 48,50. API HTTP 200, sessão consta no histórico, saldo COFRE R$ 48,50. Sessão #2 permaneceu aberta.
+- Build/TypeScript PASS; lint sem erros e 2 warnings preexistentes; testes direcionados 4/4; única suíte integral final PASS — 841 total, 837 aprovados, 0 falhas, 4 ignorados, `809256.0218 ms`.
+- V83/checksum `1768329388` aplicada ao DB sintético `novexa_ux_evolution_v82` (PG 18.6). Frontend/backend locais 5173/8080 responderam HTTP 200; ambos mantidos disponíveis.
+- Próximo passo de integração autorizado: commit documental final, fast-forward local de `integration/ux-evolution`, criação de `refs/baselines/ux-06.5` sem mover `refs/baselines/ux-05.4` e sync apenas de Copilot (suspenso/limpo). Codex tem artefatos não rastreados; Argon está limpo, mas sua sessão não foi comprovada ociosa. Nenhuma dessas worktrees será descartada ou resetada.
+- Documentação 06.5 atualiza decisões, achados, roadmap e matriz; tarefas UX-07/08/10/11 PASS com aprovação; UX-09 DEFERRED/FROZEN. NPM, quatro skips, dois warnings de lint, PostgreSQL, JWT e frontend produtivo permanecem pendentes.
+- Onda 3: nenhuma implementação iniciada; parada obrigatória respeitada. GO técnico para próxima etapa somente após nova instrução do proprietário.

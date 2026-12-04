@@ -140,3 +140,9 @@ Reutilizar as capturas em [`onda-2-evidencias`](./onda-2-evidencias/) e a captur
 O proprietário determinou **DEFERRED / FROZEN** para TASK-UX-09 porque o cliente atual utiliza o ERP com um único usuário, o próprio proprietário. A evolução de permissões deixa de ser bloqueador de produto para encerrar a Onda 2 e permanece no backlog futuro sem prazo ou onda definidos. As permissões atuais, exposições e riscos documentados na auditoria 06.1A não foram alterados; relatórios, propostas e evidências originais permanecem preservados.
 
 Esta decisão supersede somente a pendência de decisão de produto mencionada no relatório original. A Onda 2 continua aguardando a aprovação visual do proprietário; a baseline não foi promovida. Nenhum código, banco ou teste foi alterado/executado. A Onda 3 não foi iniciada.
+
+## Adendo final — aprovação visual e encerramento (Etapa 06.5, 04/12/2026)
+
+O proprietário aprovou visual e operacionalmente a candidata, incluindo as miniaturas da busca avançada do PDV. As correções locais da Etapa 06.4 foram registradas no commit `12cd9b7a`; fechamento sintético autenticado pela interface passou com dinheiro R$ 48,50, PIX R$ 25,00, diferença zero e R$ 48,50 confirmados na conta COFRE. A sessão alvo aparece encerrada.
+
+A suíte final foi 841 testes (837 aprovados, 0 falhas, 4 ignorados); build/TypeScript passaram; lint terminou sem erros e com dois avisos preexistentes. A baseline local 06.5 foi estabelecida no commit de código validado; 05.4 permanece preservada. Consulte o [relatório Etapa 06.5](./etapa-06.5-encerramento-onda2.md) para os detalhes, pendências técnicas e roadmap. Nenhuma publicação ocorreu e a Onda 3 não foi iniciada.

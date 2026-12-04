@@ -130,3 +130,27 @@ A recomendação NO-GO da execução 05.3 refere-se ao run anterior e foi supera
 | Baseline Onda 2 | **Aguardando somente aprovação visual** | Não promovida nesta atualização. |
 
 As evidências e propostas da auditoria permanecem intactas. O congelamento é de prioridade/implementação; não significa que os riscos foram resolvidos ou aceitos como permanentes.
+
+## Etapa 06.4 — achados da homologação manual (04/12/2026)
+
+| Achado | Situação | Evidência e tratamento |
+|---|---|---|
+| Erro genérico ao carregar `/pdv` | RESOLVIDO NO AMBIENTE LOCAL | O import dinâmico de `Vendas.tsx` recebeu `504 Outdated Optimize Dep` de dependências MUI do Vite. Reotimização forçada do frontend `5173` removeu a falha; a rota carregou sem erro HTTP de API. O fluxo sem caixa próprio e o aviso quando todos os Caixas estão ocupados foram preservados e o teste direcionado passou. |
+| Campo Conta COFRE sem opções | RESOLVIDO NA CONFIGURAÇÃO SINTÉTICA | A consulta retornava `200` e lista vazia; não havia conta ativa, sem falha de serviço. Criada pela interface uma conta COFRE sintética ativa, com saldo inicial zero; nenhuma operação de fechamento foi executada. |
+| Botão de fechamento habilitado antes de completar destino do dinheiro | RESOLVIDO NA CANDIDATA | O estado do botão agora inclui conta COFRE e responsável quando há recolhimento. Ajuda contextual orienta cadastro ausente, seleção e responsável. Soma, reconciliação por forma, confirmação de entrega opcional e validações do backend não foram removidas. Testes dirigidos de ausência de conta, campos obrigatórios e fechamento integral em troco passaram. |
+
+## Etapa 06.5 — verificação final e estado dos achados (04/12/2026)
+
+| Achado | Situação atual | Evidência |
+|---|---|---|
+| `/pdv` falha ao abrir | RESOLVIDO NO AMBIENTE LOCAL | Vite 504 `Outdated Optimize Dep` recuperado ao reotimizar o cache; tela carregada e teste de todos os Caixas ocupados aprovado. |
+| Conta COFRE ausente no ambiente | RESOLVIDO NO AMBIENTE SINTÉTICO | Conta local ativa criada; consulta original havia retornado HTTP 200 com lista vazia. |
+| Fechamento sem destino completo | RESOLVIDO NA CANDIDATA | Conta e responsável agora condicionam o botão quando há recolhimento; orientação contextual e regressões cobertas. |
+| Fechamento da sessão sintética #1 | HOMOLOGADO | UI autenticada, R$ 48,50 contado, PIX R$ 25,00, diferença zero, POST HTTP 200; sessão fechada e saldo COFRE confirmado em R$ 48,50. |
+| TEC-013 | PRESERVADO | Parser monetário e regressão cobertos pela suíte integral verde. |
+| Quatro testes ignorados | PENDENTE | Mantidos como skips; nenhuma cobertura foi removida. |
+| Lint | PENDENTE SEM ERROS | Dois avisos existentes de React Hook Form `watch()` permanecem. |
+| Registry NPM / advisories | INCONCLUSIVO | Registry indisponível em tentativa anterior; sem atualização de dependências. |
+| PostgreSQL 18.6 | COMPATIBILIDADE PENDENTE | V83 aplicada; Flyway validado até PG 17. Cenários específicos permanecem sem homologação. |
+| TASK-UX-09 | DEFERRED / FROZEN; risco documentado | Nenhuma regra de acesso mudou; evidências anteriores preservadas. |
+| Baseline Onda 2 | PASS LOCAL | `refs/baselines/ux-06.5`; baseline 05.4 preservada. Não é release publicada. |

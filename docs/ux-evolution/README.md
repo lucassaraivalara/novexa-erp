@@ -384,3 +384,11 @@ Gate final: 839 testes frontend (835 aprovados, zero falhas, 4 ignorados), build
 ## Atualização Etapa 06.3 — decisão do proprietário (04/12/2026)
 
 TASK-UX-09 foi **DEFERRED / FROZEN** por prioridade comercial: o cliente atual utiliza o sistema com um único usuário, o proprietário do estabelecimento. A tarefa deixa de bloquear o encerramento da Onda 2; permissões e restrições existentes permanecem intactas. Achados e riscos sobre Dashboard, dados financeiros, caixas e operações autenticadas continuam registrados para o backlog futuro, sem prazo ou onda atribuída. A Onda 2 agora aguarda somente aprovação visual do proprietário para seu encerramento definitivo. A baseline ainda não foi promovida e a Onda 3 não foi iniciada.
+
+## Estado vigente — Etapa 06.5, Onda 2 encerrada (04/12/2026)
+
+O proprietário aprovou visual e operacionalmente as entregas da Onda 2, inclusive as miniaturas da busca avançada do PDV. Build/TypeScript, lint sem erros, quatro testes direcionados e uma suíte frontend integral (841: 837 aprovados, zero falhas, quatro ignorados; 809.256 ms) passaram. O fechamento foi concluído pela interface com dados sintéticos: sessão 1 encerrada, diferença zero e recolhimento de R$ 48,50 confirmado na conta COFRE local.
+
+A baseline estável local `refs/baselines/ux-06.5` aponta para o commit validado `12cd9b7a`; `refs/baselines/ux-05.4` permanece preservada em `2905cfc1ccb8a6248e498e2b90bf6c801c5cc06a`. A branch `integration/ux-evolution` foi avançada somente localmente e a documentação da Etapa 06.5 registra o commit final. Não houve push, deploy ou alteração na `main`. A Onda 3 permanece não iniciada.
+
+Pendências mantidas: quatro skips, dois avisos de lint, advisories NPM inconclusivos, compatibilidade PostgreSQL 18.6, risco JWT em `localStorage`, exposições de acesso mantidas sob TASK-UX-09 congelada e frontend produtivo não confirmado. Consulte [Etapa 06.5](./etapa-06.5-encerramento-onda2.md) e o [relatório da missão](./coordenacao/relatorio-missao-ate-onda-2.md).
