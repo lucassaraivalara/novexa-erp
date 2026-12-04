@@ -80,7 +80,7 @@ async function ambiente(t, op = {}) {
             else if (path.endsWith("/detalhe")) data = op.detalhe;
             else if (path.endsWith("/painel")) data = { resumo, movimentacoes: [], vendas: [] };
             else if (path.endsWith("/resumo") && !path.includes("cofre")) data = resumo;
-            else if (path === "/financeiro/cofre/resumo") data = { saldo: 500, entradas: 0, saidas: 0, contas: [{ ...cofre, ativo: true }] };
+            else if (path === "/financeiro/cofre/resumo") data = { saldo: 500, entradas: 0, saidas: 0, contas: op.cofres ?? [{ ...cofre, ativo: true }] };
         }
         await route.fulfill({ status, headers, contentType: "application/json", body: JSON.stringify(data) });
     });
@@ -253,6 +253,31 @@ test("fechamento preserva valores em erro HTTP e oferece orientação operaciona
     assert.equal(a.posts.length, 1);
     await a.dialog.getByRole("button", { name: "Cancelar", exact: true }).click();
     await expect(a.dialog).toHaveCount(0); assert.equal(a.posts.length, 1);
+});
+
+test("fechamento orienta cadastro COFRE ausente e mantém confirmação bloqueada", async t => {
+    const a = await ambiente(t, { completo: true, cofres: [] });
+    await a.page.getByRole("button", { name: "Fechar Caixa", exact: true }).click();
+    await a.dialog.getByRole("textbox", { name: /Dinheiro físico contado/ }).fill("155,30");
+    await expect(a.dialog.getByText("Nenhuma conta COFRE ativa disponível. Cadastre uma em Financeiro > Contas e saldos.", { exact: true })).toBeVisible();
+    await expect(a.dialog.getByRole("button", { name: "Confirmar fechamento", exact: true })).toBeDisabled();
+    await a.dialog.getByLabel("Responsável pelo recebimento").fill("Responsável local");
+    await expect(a.dialog.getByRole("button", { name: "Confirmar fechamento", exact: true })).toBeDisabled();
+    assert.equal(a.posts.length, 0);
+});
+
+test("fechamento exige conta ativa e responsável antes de habilitar confirmação", async t => {
+    const a = await ambiente(t, { completo: true });
+    await a.page.getByRole("button", { name: "Fechar Caixa", exact: true }).click();
+    await a.dialog.getByRole("textbox", { name: /Dinheiro físico contado/ }).fill("155,30");
+    await a.dialog.getByLabel("Conta COFRE").click();
+    await a.page.getByRole("option", { name: "Cofre Principal", exact: true }).click();
+    const confirmar = a.dialog.getByRole("button", { name: "Confirmar fechamento", exact: true });
+    await expect(confirmar).toBeDisabled();
+    await expect(a.dialog.getByText("Informe quem receberá o valor para concluir o fechamento.", { exact: true })).toBeVisible();
+    await a.dialog.getByLabel("Responsável pelo recebimento").fill("Responsável local");
+    await expect(confirmar).toBeEnabled();
+    assert.equal(a.posts.length, 0);
 });
 
 test("fechamento mantém ações fixas e foco em desktop, notebook, mobile e janela baixa", async t => {

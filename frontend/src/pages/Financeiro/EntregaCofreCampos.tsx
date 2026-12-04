@@ -25,6 +25,11 @@ export default function EntregaCofreCampos({ value, onChange, valorFixo, disable
     const alterar = (patch: Partial<FormEntregaCofre>) => onChange({ ...value, ...patch });
     const fechamento = valorContado !== undefined;
     const recolhe = (centavosDinheiro(value.valor) ?? 0) > 0;
+    const orientacaoConta = fechamento && recolhe
+        ? erro ? undefined : cofres.length === 0
+            ? "Nenhuma conta COFRE ativa disponível. Cadastre uma em Financeiro > Contas e saldos."
+            : !value.conta ? "Selecione uma conta COFRE ativa para continuar." : undefined
+        : "Use uma conta COFRE ativa já cadastrada em Contas e saldos.";
     const troco = centavosDinheiro(value.troco);
     const recolhido = centavosDinheiro(value.valor);
     const confere = valorContado != null && troco !== null && recolhido !== null && troco + recolhido === Math.round(valorContado * 100);
@@ -65,7 +70,7 @@ export default function EntregaCofreCampos({ value, onChange, valorFixo, disable
         </>}
         {(!fechamento || recolhe) && <CampoTexto select fullWidth name="contaCofre" label="Conta COFRE" value={value.conta} disabled={disabled}
             required={fechamento && recolhe}
-            helperText="Use uma conta COFRE ativa já cadastrada em Contas e saldos." onChange={e => alterar({ conta: e.target.value })}>
+            helperText={orientacaoConta} onChange={e => alterar({ conta: e.target.value })}>
             <MenuItem value="">Selecione</MenuItem>{cofres.map(c => <MenuItem key={c.id} value={c.id}>{c.nome}</MenuItem>)}
         </CampoTexto>}
         {!fechamento && valorFixo === undefined && <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
@@ -73,6 +78,7 @@ export default function EntregaCofreCampos({ value, onChange, valorFixo, disable
         </Stack>}
         {(!fechamento || recolhe) && <CampoTexto placeholder="Nome de quem recebeu o dinheiro…" fullWidth name="responsavelCofre" label="Responsável pelo recebimento" value={value.responsavel} disabled={disabled}
             required={fechamento && recolhe}
+            helperText={fechamento && recolhe && !value.responsavel.trim() ? "Informe quem receberá o valor para concluir o fechamento." : undefined}
             slotProps={{ htmlInput: { maxLength: 150 } }} onChange={e => alterar({ responsavel: e.target.value })} />}
         <CampoTexto fullWidth multiline minRows={2} name="observacaoCofre" label={fechamento ? "Observação da entrega (opcional)" : "Observação da entrega"} value={value.observacao} disabled={disabled}
             slotProps={{ htmlInput: { maxLength: 500 } }} onChange={e => alterar({ observacao: e.target.value })} />
