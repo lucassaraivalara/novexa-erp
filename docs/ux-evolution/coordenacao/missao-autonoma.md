@@ -174,3 +174,12 @@ Registros posteriores serão acrescentados sem apagar os anteriores. Estados per
 - Implementação/testes commitados: `773999652eb41cbcbb7c43cf057b8879635bdb1c`. As oito capturas finais selecionadas estão na pasta `onda-2-evidencias`; arquivos de runner, diagnósticos e pastas antigas de auditoria foram preservados fora do stage.
 - Próxima atividade operacional: revisar `git diff --check` e o conteúdo do stage documental/evidências, depois criar commit local documental. Manter `frontend/test-results/.last-run.json` e demais artefatos de teste fora do commit.
 - Após o commit documental, confirmar branch/HEAD e estado dos serviços 5173/8080, apresentar o resultado e parar. NO-GO para baseline Onda 2; não iniciar Onda 3 nem sincronizar worktrees.
+
+## Checkpoint 17 — documentação commitada e missão encerrada
+
+- Commit local documental/evidências: `a895658d` (`docs(ux): record Wave 2 mission results`), após `git diff --cached --check` sem erros. Inclui seis documentos compartilhados, o relatório final, uma captura anterior e oito capturas finais.
+- Commit local de implementação/testes preservado: `773999652eb41cbcbb7c43cf057b8879635bdb1c`.
+- Estado final verificado em seguida: branch `feat/ux-wave2`; `integration/ux-evolution` e `refs/baselines/ux-05.4` continuam em `2905cfc1ccb8a6248e498e2b90bf6c801c5cc06a`. Não houve merge, push, deploy, alteração de main ou sincronização adicional.
+- O stage do commit documental não incluiu `frontend/test-results/.last-run.json`, `onda-2-evidencias/test-output/`, a imagem diagnóstica da captura, nem as pastas não rastreadas antigas de `docs/audits/assets/`; todos permanecem preservados localmente.
+- Gate final: suíte frontend 837/833 PASS/0 FAIL/4 SKIP, build/TypeScript PASS, lint sem erros, TEC-013 PASS; smoke autenticado skip por falta de credenciais. Readiness local 5173/8080 mantida para inspeção.
+- TASK-UX-09 continua BLOCKED POR DECISÃO DE PRODUTO; a candidata visual aguarda aprovação; nova baseline Onda 2 NO-GO. Onda 3 não iniciada. A missão está encerrada e aguarda novas instruções do proprietário.
