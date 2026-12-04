@@ -149,3 +149,14 @@ Gate automatizado final: 837 frontend (833 PASS, 0 FAIL, 4 SKIP); build/TypeScri
 | Onda 3 | Proprietário / Codex 02 | NÃO INICIADA | Parada obrigatória mantida |
 
 Pendências: advisories NPM inconclusivos por registry indisponível; risco JWT em `localStorage`; decisões de permissões OPERADOR; versão de frontend efetivamente implantada não confirmada; limitação de teste PostgreSQL 18.6 versus suporte validado do Flyway até 17; demais cenários PostgreSQL conforme relatório. Worktrees de outros agentes não foram sincronizadas.
+
+## Roadmap vigente após decisão do proprietário — Etapa 06.3 (04/12/2026)
+
+| Tarefa/gate | Responsável | Estado atual | Próximo passo |
+|---|---|---|---|
+| TASK-UX-09 — gerenciamento de acesso | Produto / Codex 02 | **DEFERRED / FROZEN**; fora do gate de encerramento da Onda 2 | Preservar permissões atuais e manter riscos/relatórios. Reabrir somente quando o proprietário voltar a priorizar a evolução; sem data ou onda definida. |
+| Aprovação visual da Onda 2 | Proprietário | PENDENTE | Avaliar o roteiro de `etapa-06.2-consolidacao-onda2-v83.md`; aprovar ou registrar ajustes. |
+| Encerramento definitivo / baseline Onda 2 | Proprietário / Codex 02 | AGUARDANDO APROVAÇÃO VISUAL; não promovida | Só considerar promoção após decisão visual expressa. UX-09 não é bloqueador. |
+| Onda 3 | Proprietário / Codex 02 | NÃO INICIADA | Aguardar novas instruções; não iniciar nesta etapa. |
+
+Backlog futuro — quando o proprietário priorizar: revisar exposição do resumo do Dashboard a OPERADOR, permissões de leitura/ação financeira, escopo de consulta e operação de caixas/sessões, manutenção de produtos/estoque e permissões de configurações. A análise 06.1A e as propostas existentes permanecem preservadas. Esta pendência não autoriza mudança de código nem de regras atuais.

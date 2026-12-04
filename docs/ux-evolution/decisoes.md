@@ -86,3 +86,11 @@ As falhas de testes classificadas como seletores, chamadas de shell ou tokens an
 - Na falha integral do teste de paginação, acrescentar espera pela requisição remota `page=1` antes da assertion de “Grupo 26”. A expectativa funcional permaneceu idêntica; a suíte integral seguinte passou. Nenhuma alteração de aplicação foi necessária.
 - Recomendação: GO apenas para inspeção local da candidata. Promoção da baseline permanece NO-GO até aprovação visual e decisões pendentes de UX-09.
 - NPM, JWT/localStorage, permissões e publicação de produção permanecem sem alteração; nenhum deploy, push, acesso de produção ou início de Onda 3.
+
+## Decisão do proprietário — TASK-UX-09 congelada (04/12/2026)
+
+- O proprietário determinou congelar temporariamente a evolução do gerenciamento de acesso. O cliente atual usa o Novexa ERP com um único usuário, o próprio proprietário do estabelecimento; por isso, a evolução não é prioridade comercial agora.
+- TASK-UX-09 passa a **DEFERRED / FROZEN** e deixa de ser bloqueador de produto para o encerramento da Onda 2.
+- Nenhuma regra, permissão, restrição, dado ou código foi alterado. A leitura e propostas da auditoria 06.1A, os achados e riscos ficam preservados no backlog futuro, sem prazo/onda definidos.
+- O único gate de aprovação de produto ainda pendente para encerrar a Onda 2 é a aprovação visual do proprietário. A baseline continua sem promoção até essa aprovação.
+- A decisão não inicia a Onda 3 nem autoriza implementar a política de acesso futuramente congelada.

@@ -118,3 +118,15 @@ A recomendação NO-GO da execução 05.3 refere-se ao run anterior e foi supera
 | Testes PostgreSQL | PASS COM LIMITAÇÃO | 184 direcionados, 0 falhas, 2 skips; execução local usou PG 18.6 (Flyway avisou máximo validado 17) |
 | Frontend produtivo efetivamente implantado | NÃO CONFIRMADO | Sem acesso ou evidência de runtime produtivo nesta etapa |
 | Candidata / baseline Onda 2 | CANDIDATA INTEGRADA / BASELINE NO-GO | Merge V83 local `e8146996…`; aprovação visual e decisão UX-09 pendentes |
+
+## Atualização de status — decisão TASK-UX-09 (04/12/2026)
+
+| Achado | Status atual | Tratamento |
+|---|---|---|
+| A01 — Dashboard de OPERADOR mostra indicadores e valores de sessões abertas da empresa | **DEFERRED / FROZEN; risco conhecido** | Nenhuma regra alterada. Auditoria 06.1A e alternativas preservadas para backlog futuro. |
+| A02 — Rotas financeiras autenticadas sem matriz completa por papel | **DEFERRED / FROZEN; risco conhecido** | Nenhum acesso financeiro foi restringido ou ampliado. Revisitar só quando o proprietário priorizar. |
+| A03 — Criação/manutenção de caixa e escopos de sessões alheias | **DEFERRED / FROZEN; decisão futura** | Comportamentos atuais e respectivos testes preservados. |
+| TASK-UX-09 | **Não bloqueia Onda 2** | Motivo comercial registrado: cliente usa um único usuário proprietário. Não é uma violação comprovada de regra existente. |
+| Baseline Onda 2 | **Aguardando somente aprovação visual** | Não promovida nesta atualização. |
+
+As evidências e propostas da auditoria permanecem intactas. O congelamento é de prioridade/implementação; não significa que os riscos foram resolvidos ou aceitos como permanentes.

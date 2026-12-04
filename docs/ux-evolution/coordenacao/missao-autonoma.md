@@ -193,3 +193,10 @@ Registros posteriores serão acrescentados sem apagar os anteriores. Estados per
 - Pendências: quatro skips da suíte; compatibilidade do PostgreSQL 18.6 (Flyway validado até 17); advisories NPM inconclusivos; JWT em `localStorage`; decisões do produto para UX-09; versão efetivamente implantada do frontend não confirmada; aprovação visual da candidata pendente.
 - Candidato permanece em `feat/ux-wave2`; baseline 05.4 não promovida. Serviços 5173/8080 permanecem ativos. Cluster temporário PG foi encerrado sem excluir dados do diretório temporário. Nenhuma produção, `main`, push/deploy ou Onda 3.
 - Relatório entregue em `docs/ux-evolution/etapa-06.2-consolidacao-onda2-v83.md`. Próximo passo: avaliação visual pelo proprietário usando o roteiro do relatório; somente após decisão UX-09 e aprovação visual poderá ser discutida a promoção da baseline. Parada obrigatória antes da Onda 3 respeitada.
+
+## Checkpoint 20 — TASK-UX-09 congelada pelo proprietário (04/12/2026)
+
+- Decisão: TASK-UX-09 = **DEFERRED / FROZEN**. O cliente atual usa um usuário, o proprietário; a evolução de permissões deixa de ser prioridade comercial e deixa de bloquear o encerramento da Onda 2.
+- Permissões e restrições atuais permanecem inalteradas. Exposições, riscos, auditoria 06.1A e propostas anteriores foram mantidos; gestão de acesso volta ao backlog futuro sem prazo ou onda definida.
+- Atualizados os documentos compartilhados e o roadmap; relatório 06.2 recebeu adendo, preservando seu histórico. Nenhum código, banco ou teste foi tocado nesta etapa.
+- A única aprovação pendente para encerrar definitivamente a Onda 2 é a avaliação visual do proprietário. Baseline ainda não promovida; serviços permanecem disponíveis; Onda 3 não iniciada.

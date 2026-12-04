@@ -163,3 +163,7 @@ Riscos mantidos: JWT em `localStorage`, diagnóstico NPM inconclusivo, permissõ
 **NO-GO para a baseline da Onda 2.** A baseline técnica de referência 05.4 permanece confiável e protegida; a candidata de Onda 2 não deve ser promovida até UX-09 ser resolvida, a aprovação visual ser registrada e os itens de backlog fora de escopo terem destino decidido. TASK-UX-07, UX-08, UX-10 e UX-11 ficam aprovadas tecnicamente com as ressalvas acima.
 
 A execução encerrou em `feat/ux-wave2`, sobre o commit de código/testes `773999652eb41cbcbb7c43cf057b8879635bdb1c`. Onda 3 e Onda 4 não foram iniciadas. Nenhuma sincronização adicional de agentes, merge, push, deploy ou acesso à produção foi realizada. O frontend 5173 e backend 8080 foram mantidos disponíveis para inspeção local do proprietário.
+
+### Adendo posterior — decisão de produto sobre TASK-UX-09 (04/12/2026)
+
+O proprietário congelou temporariamente a evolução de permissões (**DEFERRED / FROZEN**) porque o cliente atual utiliza o ERP com apenas um usuário proprietário. Isso remove TASK-UX-09 como bloqueador de encerramento da Onda 2, sem alterar direitos ou riscos documentados. A recomendação histórica acima permanece como registro da decisão vigente à época; a atualização 06.3 determina que a Onda 2 aguarda somente aprovação visual do proprietário. A baseline continua não promovida. O relatório da Etapa 06.2 contém o roteiro visual e seu adendo atualizado.

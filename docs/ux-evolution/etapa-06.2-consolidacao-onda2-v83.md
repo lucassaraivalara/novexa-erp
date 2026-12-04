@@ -134,3 +134,9 @@ Reutilizar as capturas em [`onda-2-evidencias`](./onda-2-evidencias/) e a captur
 - Smoke, browser Kit/Combo e gates automatizados aprovados, com quatro skips explicitados.
 
 **Recomendação: GO técnico para inspeção da versão candidata local; NO-GO para promoção definitiva de baseline** até aprovação visual expressa do proprietário e decisão de produto para TASK-UX-09. Não iniciar Onda 3.
+
+## Adendo — decisão do proprietário na Etapa 06.3 (04/12/2026)
+
+O proprietário determinou **DEFERRED / FROZEN** para TASK-UX-09 porque o cliente atual utiliza o ERP com um único usuário, o próprio proprietário. A evolução de permissões deixa de ser bloqueador de produto para encerrar a Onda 2 e permanece no backlog futuro sem prazo ou onda definidos. As permissões atuais, exposições e riscos documentados na auditoria 06.1A não foram alterados; relatórios, propostas e evidências originais permanecem preservados.
+
+Esta decisão supersede somente a pendência de decisão de produto mencionada no relatório original. A Onda 2 continua aguardando a aprovação visual do proprietário; a baseline não foi promovida. Nenhum código, banco ou teste foi alterado/executado. A Onda 3 não foi iniciada.

@@ -401,3 +401,10 @@ As falhas repetidas são detalhadas no relatório da Etapa 05.3. A classificaç�
 - Pendências: registro NPM inconclusivo; JWT em `localStorage`; decisões de permissões OPERADOR; confirmar frontend produtivo efetivamente implantado; avaliação visual do proprietário; confirmar cenários PostgreSQL com versão suportada. O cluster de teste PG temporário foi parado; o diretório foi preservado.
 - Estado das tarefas: UX-07/08/10/11 tecnicamente PASS COM RESSALVAS; UX-09 BLOCKED POR DECISÃO DE PRODUTO. GO para inspeção local; NO-GO para promoção da baseline até aprovação visual e decisões de produto. Onda 3 não iniciada.
 - Relatório completo, matriz TASK-UX-07…11, decisões UX-09 e roteiro visual: [`Etapa 06.2 — consolidação Onda 2 + V83`](../etapa-06.2-consolidacao-onda2-v83.md).
+
+## Estado vigente — Etapa 06.3 / decisão do proprietário (04/12/2026)
+
+- TASK-UX-09 agora está **DEFERRED / FROZEN** por decisão do proprietário. A justificativa comercial é o uso atual com um usuário, o próprio proprietário do estabelecimento. UX-09 sai do gate de encerramento da Onda 2.
+- Nenhuma permissão/restrição, código ou banco foi alterado. Exposições e riscos identificados na auditoria 06.1A permanecem documentados e vão para backlog futuro, sem data/onda atribuída; relatórios, propostas e evidências anteriores permanecem preservados.
+- A Onda 2 está tecnicamente aprovada para avaliação; a aprovação visual expressa do proprietário é a única pendência de produto para seu encerramento definitivo. A baseline não foi promovida.
+- Próximo passo: proprietário percorrer o roteiro visual do relatório 06.2 e aprovar ou pedir ajustes. Não reexecutar testes para esta decisão. Onda 3 não iniciada.
