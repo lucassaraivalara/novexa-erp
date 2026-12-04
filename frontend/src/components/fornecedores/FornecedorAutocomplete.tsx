@@ -10,6 +10,7 @@ type Props = {
     value: FornecedorOpcao | null;
     onChange: (fornecedor: FornecedorOpcao | null) => void;
     label?: string;
+    name?: string;
     placeholder?: string;
     disabled?: boolean;
     error?: boolean;
@@ -20,7 +21,7 @@ type Props = {
 };
 
 // A busca é remota (somente fornecedores ativos); o valor selecionado permanece mesmo fora das opções atuais.
-export default function FornecedorAutocomplete({ value, onChange, label = "Fornecedor", placeholder, disabled,
+export default function FornecedorAutocomplete({ value, onChange, label = "Fornecedor", name, placeholder, disabled,
     error, helperText, size, minWidth, mostrarErroConsulta = false }: Props) {
     const [opcoes, setOpcoes] = useState<FornecedorOpcao[]>([]);
     const [erroConsulta, setErroConsulta] = useState(false);
@@ -37,7 +38,7 @@ export default function FornecedorAutocomplete({ value, onChange, label = "Forne
         noOptionsText={mostrarErroConsulta && erroConsulta ? "Consulta indisponível" : "Nenhum fornecedor ativo encontrado"} loadingText="Buscando fornecedores…"
         onInputChange={(_, texto, motivo) => { if (motivo === "input") setTerm(texto); }}
         onChange={(_, item) => onChange(item)}
-        renderInput={(params) => <TextField {...params} label={label} placeholder={placeholder} error={error || (mostrarErroConsulta && erroConsulta)}
+        renderInput={(params) => <TextField {...params} name={name} label={label} placeholder={placeholder} error={error || (mostrarErroConsulta && erroConsulta)}
             helperText={helperText} slotProps={{ ...params.slotProps, input: { ...params.slotProps.input, endAdornment: <>
                 {loading ? <CircularProgress size={16} /> : null}{params.slotProps.input.endAdornment}</> } }} />} />
         {mostrarErroConsulta && erroConsulta && <Alert severity="error"

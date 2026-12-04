@@ -72,7 +72,7 @@ export default function CadastroDialog({
                 },
             },
         }}>
-        <Box component="form" onSubmit={onSubmit} noValidate
+        <Box component="form" onSubmit={evento => { evento.stopPropagation(); onSubmit(evento); }} noValidate
             sx={{ display: "flex", flexDirection: "column", minHeight: 0, maxHeight: "inherit", overflow: "hidden" }}>
             <DialogTitle component="div" sx={{ flex: "0 0 auto", px: { xs: layoutTokens.spacing.lg, sm: layoutTokens.spacing.xxl }, py: layoutTokens.spacing.lg, pr: 7, position: "relative" }}>
                 <Typography id={tituloId} variant="h5" sx={{ fontWeight: 700, color: "text.primary" }}>{titulo}</Typography>

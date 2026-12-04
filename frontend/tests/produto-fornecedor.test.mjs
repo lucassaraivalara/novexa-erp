@@ -28,7 +28,9 @@ const fornecedor = (id, nome, ativo = true) => ({ id, razaoSocial: nome, nomeFan
 const produto = { id: 10, empresaId: 1, codigoInterno: "P-01", codigoBarras: null, nome: "Produto teste", descricao: null, unidadeMedida: "UN", precoCusto: 3,
     precoVenda: 10, estoqueAtual: 0, estoqueMinimo: 0, controlaEstoque: true, ativo: true, imagemUrl: null, imagemPath: null, dataCadastro: "2026-10-17T10:00:00" };
 const novoEstado = () => ({ chamadas: [], fornecedores: [fornecedor(1, "Distribuidora inicial"), fornecedor(2, "Outra distribuidora")],
-    produtos: [{ ...produto, fornecedor: fornecedor(1, "Distribuidora inicial") }], erroBusca: false, erroSalvar: false, detalhe: null });
+    categorias: structuredClone(categorias), subcategorias: structuredClone(subcategorias), marcas: structuredClone(marcas),
+    produtos: [{ ...produto, fornecedor: fornecedor(1, "Distribuidora inicial") }], erroBusca: false, erroSalvar: false,
+    erroFornecedorSalvar: false, erroClassificacaoSalvar: false, detalhe: null });
 async function abrir(e, viewport = { width: 1440, height: 900 }) {
     const p = await browser.newPage({ viewport }); p.setDefaultTimeout(10000);
     await p.addInitScript(() => localStorage.setItem("novexa-auth", JSON.stringify({ token: "teste", perfil: "OPERADOR", nomeUsuario: "Teste", empresa: { id: 1, nomeFantasia: "Empresa teste" } })));
@@ -50,13 +52,29 @@ async function abrir(e, viewport = { width: 1440, height: 900 }) {
         const tipo = u.pathname.match(/^\/produtos\/(categorias|subcategorias|marcas)$/)?.[1];
         if (tipo) {
             if (e.erroClassificacao) return responder(503, "Classificação indisponível");
-            let items = tipo === "categorias" ? categorias : tipo === "marcas" ? marcas : subcategorias.filter(s => s.categoria.id === Number(u.searchParams.get("categoriaId")));
+            const lista = tipo === "categorias" ? e.categorias : tipo === "marcas" ? e.marcas : e.subcategorias;
+            if (req.method() === "POST") {
+                if (e.erroClassificacaoSalvar) return responder(409, "Classificação já cadastrada.");
+                const id = Math.max(0, ...lista.map(item => item.id)) + 1;
+                const item = tipo === "subcategorias"
+                    ? { id, nome: body.nome, ativo: body.ativo, categoria: e.categorias.find(c => c.id === body.categoriaId) }
+                    : { id, nome: body.nome, ativo: body.ativo };
+                lista.push(item);
+                return responder(201, item);
+            }
+            let items = tipo === "subcategorias" ? lista.filter(s => s.categoria.id === Number(u.searchParams.get("categoriaId"))) : lista;
             items = items.filter(i => i.nome.toLowerCase().includes((u.searchParams.get("termo") ?? "").toLowerCase()));
             return responder(200, { items, page: 0, size: 25, totalItems: items.length, totalPages: 1 });
         }
         if (u.pathname === "/fornecedores/buscar") {
             if (e.erroBusca) return responder(503, "Consulta indisponível");
             return responder(200, e.fornecedores.filter(f => f.ativo && f.razaoSocial.toLowerCase().includes((u.searchParams.get("termo") ?? "").toLowerCase())).slice(0, 20));
+        }
+        if (u.pathname === "/fornecedores" && req.method() === "POST") {
+            if (e.erroFornecedorSalvar) return responder(503, "Cadastro de fornecedor indisponível.");
+            const criado = { id: Math.max(0, ...e.fornecedores.map(f => f.id)) + 1, ...body, ativo: true };
+            e.fornecedores.push(criado);
+            return responder(201, criado);
         }
         if (u.pathname === "/produtos" && req.method() === "GET") {
             let itens = e.produtos.filter(p => p.nome.toLowerCase().includes((u.searchParams.get("busca") ?? "").toLowerCase()));
@@ -67,10 +85,17 @@ async function abrir(e, viewport = { width: 1440, height: 900 }) {
         if (id && req.method() === "GET") return responder(200, e.detalhe ?? e.produtos.find(p => p.id === Number(id[1])));
         if ((id && req.method() === "PUT") || (u.pathname === "/produtos" && req.method() === "POST")) {
             if (e.erroSalvar) return responder(404, "Fornecedor não encontrado para a empresa informada.");
-            const salvo = { ...produto, ...body, id: id ? Number(id[1]) : 500, fornecedor: e.fornecedores.find(f => f.id === body.fornecedorId) ?? null };
+            const salvo = { ...produto, ...body, id: id ? Number(id[1]) : Math.max(499, ...e.produtos.map(item => item.id)) + 1, fornecedor: e.fornecedores.find(f => f.id === body.fornecedorId) ?? null };
             // Resposta simulada da API; o frontend não calcula o código.
             salvo.codigoInterno = body.codigoInterno || (id ? produto.codigoInterno : "2049");
-            salvo.categoria = categorias.find(c => c.id === body.categoriaId) ?? null; salvo.subcategoria = subcategorias.find(c => c.id === body.subcategoriaId) ?? null; salvo.marca = marcas.find(c => c.id === body.marcaId) ?? null;
+            salvo.categoria = e.categorias.find(c => c.id === body.categoriaId) ?? null; salvo.subcategoria = e.subcategorias.find(c => c.id === body.subcategoriaId) ?? null; salvo.marca = e.marcas.find(c => c.id === body.marcaId) ?? null;
+            if (body.composto && Array.isArray(body.componentes)) {
+                e.composicoes = body.componentes.map((linha, indice) => {
+                    const origem = (e.produtosBusca ?? [produto]).find(item => item.id === linha.produtoId) ?? produto;
+                    return { id: indice + 1, versao: 1, produtoId: salvo.id, nome: origem.nome, quantidade: linha.quantidade,
+                        fator: linha.fator, unidade: linha.unidade, unidadeEstoque: origem.unidadeMedida, data: "2026-12-04T10:00:00", usuarioId: 1 };
+                });
+            }
             if (id) e.produtos.splice(e.produtos.findIndex(p => p.id === salvo.id), 1, salvo); else e.produtos.push(salvo);
             return responder(id ? 200 : 201, salvo);
         }
@@ -79,7 +104,7 @@ async function abrir(e, viewport = { width: 1440, height: 900 }) {
     await p.goto(`${url}/produtos?origem=consulta`); await expect(p.getByRole("cell", { name: /Produto teste/ })).toBeVisible(); return p;
 }
 async function editar(p) { await p.getByRole("row").filter({ has: p.getByRole("cell", { name: /Produto teste/ }) }).getByRole("button", { name: "Editar produto", exact: true }).click(); return p.getByRole("dialog"); }
-const aba = (d, nome) => d.getByRole("tab", { name: nome, exact: true }).click();
+const aba = (d, nome) => d.getByRole("tab", { name: nome === "Kit/Combo" ? "Composição" : nome, exact: true }).click();
 const categorias = [{ id: 10, nome: "Bebidas", ativo: true }, { id: 11, nome: "Alimentos", ativo: true }];
 const subcategorias = [{ id: 20, nome: "Sucos", ativo: true, categoria: categorias[0] }, { id: 21, nome: "Massas", ativo: true, categoria: categorias[1] }];
 const marcas = [{ id: 30, nome: "Marca teste", ativo: true }];
@@ -308,7 +333,7 @@ test("Kit/Combo cadastra componentes, valida quantidade e preserva campos após 
         await d.getByRole("textbox",{name:"Preço de venda",exact:true}).fill("10");
         await aba(d, "Kit/Combo");
         await d.getByRole("switch",{name:"Produto composto (Kit/Combo)"}).check();
-        const busca=d.getByRole("combobox",{name:"Adicionar componente por nome, código ou EAN"});
+        const busca=d.getByRole("combobox",{name:"Adicionar produto ao Kit/Combo"});
         await busca.fill("Produto");await p.getByRole("option",{name:/Produto teste/}).click();
         await d.getByRole("textbox",{name:"Quantidade",exact:true}).fill("0");
         await d.getByRole("button",{name:"Cadastrar produto",exact:true}).click();
@@ -484,7 +509,7 @@ test("edição permite converter produto simples em Kit/Combo com orientações 
         await expect(d.getByText(/publicado na Loja Virtual/i)).toBeVisible();
         await expect(d.getByText(/entrada.*rascunho/i)).toBeVisible();
         await expect(d.getByText(/venda.*em aberto/i)).toBeVisible();
-        const busca = d.getByRole("combobox", { name: "Adicionar componente por nome, código ou EAN" });
+        const busca = d.getByRole("combobox", { name: "Adicionar produto ao Kit/Combo" });
         await busca.fill("Componente");
         await p.getByRole("option", { name: /Componente físico/ }).click();
         await d.getByRole("button", { name: "Salvar alterações", exact: true }).click();
@@ -509,6 +534,270 @@ test("conversão bloqueia com mensagem específica quando produto é componente 
         await sw.check();
         await expect(d.getByText(/Kit Pai/)).toBeVisible();
         await d.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+        assert.equal(gravacoes(e).length, 0);
+    } finally { await p.close(); }
+});
+
+test("cadastros contextuais de classificação preservam o produto e salvam os vínculos", async () => {
+    const e = novoEstado(), p = await abrir(e);
+    try {
+        await p.getByRole("button", { name: "Novo produto", exact: true }).click();
+        const d = p.getByRole("dialog");
+        await d.getByRole("textbox", { name: "Nome", exact: true }).fill("Palheiro embalado");
+        await aba(d, "Dados gerais");
+
+        await d.getByRole("button", { name: "Nova categoria", exact: true }).click();
+        let contextual = p.getByRole("dialog").last();
+        await contextual.getByRole("button", { name: "Cadastrar", exact: true }).click();
+        await expect(contextual.getByRole("alert")).toContainText("Informe um nome");
+        await contextual.getByRole("textbox", { name: "Nome da categoria", exact: true }).fill("Tabacaria");
+        e.erroClassificacaoSalvar = true;
+        await contextual.getByRole("button", { name: "Cadastrar", exact: true }).click();
+        await expect(contextual.getByRole("alert")).toContainText("cadastrada");
+        e.erroClassificacaoSalvar = false;
+        await contextual.getByRole("button", { name: "Cadastrar", exact: true }).click();
+        await expect(d.getByRole("combobox", { name: "Categoria", exact: true })).toHaveValue("Tabacaria");
+
+        await d.getByRole("button", { name: "Nova subcategoria", exact: true }).click();
+        contextual = p.getByRole("dialog").last();
+        await expect(contextual).toContainText("Vinculada à categoria Tabacaria");
+        await contextual.getByRole("textbox", { name: "Nome da subcategoria", exact: true }).fill("Palheiros");
+        await contextual.getByRole("button", { name: "Cadastrar", exact: true }).click();
+        await expect(d.getByRole("combobox", { name: "Subcategoria", exact: true })).toHaveValue("Palheiros");
+
+        await d.getByRole("button", { name: "Nova marca", exact: true }).click();
+        contextual = p.getByRole("dialog").last();
+        await contextual.getByRole("textbox", { name: "Nome da marca", exact: true }).fill("Marca da casa");
+        await contextual.getByRole("button", { name: "Cadastrar", exact: true }).click();
+        await expect(d.getByRole("combobox", { name: "Marca", exact: true })).toHaveValue("Marca da casa");
+
+        await aba(d, "Preços e estoque");
+        await d.getByRole("textbox", { name: "Preço de venda", exact: true }).fill("15,00");
+        await d.getByRole("button", { name: "Cadastrar produto", exact: true }).click();
+        await expect(d).toHaveCount(0);
+        const chamadas = e.chamadas.filter(c => c.metodo === "POST");
+        assert.deepEqual(chamadas.filter(c => c.path.startsWith("/produtos/")).map(c => c.body.nome), ["Tabacaria", "Tabacaria", "Palheiros", "Marca da casa"]);
+        assert.deepEqual([gravacoes(e).at(-1).body.categoriaId, gravacoes(e).at(-1).body.subcategoriaId, gravacoes(e).at(-1).body.marcaId], [12, 22, 31]);
+        assert.equal(gravacoes(e).at(-1).body.nome, "Palheiro embalado");
+    } finally { await p.close(); }
+});
+
+test("cadastro contextual de fornecedor preserva o produto e vincula principal e adicional", async () => {
+    const e = novoEstado(), p = await abrir(e);
+    try {
+        await p.getByRole("button", { name: "Novo produto", exact: true }).click();
+        const d = p.getByRole("dialog");
+        await d.getByRole("textbox", { name: "Nome", exact: true }).fill("Produto com dois fornecedores");
+        await aba(d, "Fornecedores");
+
+        await d.getByRole("button", { name: "Cadastrar fornecedor", exact: true }).first().click();
+        let contextual = p.getByRole("dialog").last();
+        await contextual.getByRole("textbox", { name: "Razão Social / Nome", exact: true }).fill("Fornecedor principal novo");
+        await contextual.getByRole("button", { name: "Cadastrar e selecionar", exact: true }).click();
+        await expect(d.getByRole("combobox", { name: "Fornecedor principal", exact: true })).toHaveValue("Fornecedor principal novo");
+
+        await d.getByRole("button", { name: "Adicionar fornecedor", exact: true }).click();
+        await d.getByRole("button", { name: "Cadastrar fornecedor", exact: true }).nth(1).click();
+        contextual = p.getByRole("dialog").last();
+        await contextual.getByRole("textbox", { name: "Razão Social / Nome", exact: true }).fill("Fornecedor adicional novo");
+        await contextual.getByRole("button", { name: "Cadastrar e selecionar", exact: true }).click();
+        await expect(d.getByRole("combobox", { name: "Fornecedor adicional 1", exact: true })).toHaveValue("Fornecedor adicional novo");
+
+        await aba(d, "Preços e estoque");
+        await d.getByRole("textbox", { name: "Preço de venda", exact: true }).fill("8,00");
+        await d.getByRole("button", { name: "Cadastrar produto", exact: true }).click();
+        await expect(d).toHaveCount(0);
+        const body = gravacoes(e).at(-1).body;
+        assert.equal(body.nome, "Produto com dois fornecedores");
+        assert.equal(body.fornecedorId, 3);
+        assert.equal(body.fornecedoresAdicionais[0].fornecedorId, 4);
+        assert.deepEqual(e.chamadas.filter(c => c.path === "/fornecedores" && c.metodo === "POST").map(c => c.body.razaoSocial), ["Fornecedor principal novo", "Fornecedor adicional novo"]);
+    } finally { await p.close(); }
+});
+
+test("falha e cancelamento no fornecedor contextual preservam os dados do produto", async () => {
+    const e = novoEstado(), p = await abrir(e);
+    try {
+        await p.getByRole("button", { name: "Novo produto", exact: true }).click();
+        const d = p.getByRole("dialog");
+        await d.getByRole("textbox", { name: "Nome", exact: true }).fill("Produto preservado");
+        await aba(d, "Fornecedores");
+        await d.getByRole("button", { name: "Cadastrar fornecedor", exact: true }).click();
+        let contextual = p.getByRole("dialog").last();
+        await contextual.getByRole("textbox", { name: "Razão Social / Nome", exact: true }).fill("Fornecedor cancelado");
+        await contextual.getByRole("button", { name: "Cancelar", exact: true }).click();
+        await aba(d, "Dados gerais");
+        await expect(d.getByRole("textbox", { name: "Nome", exact: true })).toHaveValue("Produto preservado");
+        assert.equal(e.chamadas.filter(c => c.path === "/fornecedores" && c.metodo === "POST").length, 0);
+
+        e.erroFornecedorSalvar = true;
+        await aba(d, "Fornecedores");
+        await d.getByRole("button", { name: "Cadastrar fornecedor", exact: true }).click();
+        contextual = p.getByRole("dialog").last();
+        await contextual.getByRole("textbox", { name: "Razão Social / Nome", exact: true }).fill("Fornecedor para nova tentativa");
+        await contextual.getByRole("button", { name: "Cadastrar e selecionar", exact: true }).click();
+        await expect(contextual.getByRole("alert")).toContainText("Cadastro de fornecedor");
+        e.erroFornecedorSalvar = false;
+        await contextual.getByRole("button", { name: "Cadastrar e selecionar", exact: true }).click();
+        await expect(d.getByRole("combobox", { name: "Fornecedor principal", exact: true })).toHaveValue("Fornecedor para nova tentativa");
+        await aba(d, "Dados gerais");
+        await expect(d.getByRole("textbox", { name: "Nome", exact: true })).toHaveValue("Produto preservado");
+    } finally { await p.close(); }
+});
+
+test("cadastro rápido de componente retorna ao Kit sem perder o produto principal", async () => {
+    const e = novoEstado(), p = await abrir(e);
+    try {
+        await p.getByRole("button", { name: "Novo produto", exact: true }).click();
+        const d = p.getByRole("dialog");
+        await d.getByRole("textbox", { name: "Nome", exact: true }).fill("Kit com componente contextual");
+        await aba(d, "Preços e estoque");
+        await d.getByRole("textbox", { name: "Preço de venda", exact: true }).fill("12,00");
+        await aba(d, "Composição");
+        await d.getByRole("switch", { name: "Produto composto (Kit/Combo)", exact: true }).check();
+        await d.getByRole("button", { name: "Cadastrar novo produto", exact: true }).click();
+        const contextual = p.getByRole("dialog").filter({ hasText: "Cadastro rápido:" });
+        await contextual.getByRole("textbox", { name: "Nome", exact: true }).fill("Novo componente simples");
+        await contextual.getByRole("textbox", { name: "Preço de venda", exact: true }).fill("3,00");
+        await contextual.getByRole("button", { name: "Cadastrar e selecionar", exact: true }).click();
+        await expect(contextual).toHaveCount(0);
+        await expect(d.getByText(/Novo componente simples.*estoque em UN/)).toBeVisible();
+        await expect(d.getByRole("textbox", { name: "Quantidade", exact: true })).toHaveValue("1,000");
+        await aba(d, "Dados gerais");
+        await expect(d.getByRole("textbox", { name: "Nome", exact: true })).toHaveValue("Kit com componente contextual");
+        await d.getByRole("button", { name: "Cadastrar produto", exact: true }).click();
+        await expect(d).toHaveCount(0);
+        const saves = gravacoes(e).filter(c => c.metodo === "POST" && c.path === "/produtos");
+        assert.equal(saves.length, 2);
+        assert.equal(saves[0].body.nome, "Novo componente simples");
+        assert.equal(saves[1].body.nome, "Kit com componente contextual");
+        assert.equal(saves[1].body.precoVenda, 12);
+        assert.deepEqual(saves[1].body.componentes, [{ produtoId: 500, quantidade: 1, fator: 1, unidade: "UN" }]);
+    } finally { await p.close(); }
+});
+
+async function configurarProdutoAvulso(p, nome, unidades) {
+    await p.getByRole("button", { name: "Novo produto", exact: true }).click();
+    const d = p.getByRole("dialog");
+    await d.getByRole("textbox", { name: "Nome", exact: true }).fill(nome);
+    await aba(d, "Preços e estoque");
+    await d.getByRole("textbox", { name: "Preço de venda", exact: true }).fill("5,50");
+    await aba(d, "Composição");
+    await d.getByRole("switch", { name: "Produto composto (Kit/Combo)", exact: true }).check();
+    await d.getByRole("radio", { name: "Venda avulsa", exact: true }).check();
+    const origem = d.getByRole("combobox", { name: "Produto de origem, com estoque em UN", exact: true });
+    await origem.fill("Maço de palheiro");
+    await p.getByRole("option", { name: /Maço de palheiro/ }).click();
+    const equivalencia = d.getByRole("textbox", { name: "Unidades avulsas obtidas de 1 origem", exact: true });
+    await equivalencia.fill(String(unidades));
+    return { d, equivalencia };
+}
+
+test("venda avulsa calcula equivalência exata para 10 e 20 e mantém preço independente ao reabrir", async () => {
+    const e = novoEstado();
+    const origem = { ...produto, id: 70, nome: "Maço de palheiro", codigoInterno: "PAL-MACO", precoCusto: 12, precoVenda: 20, estoqueAtual: 4 };
+    e.produtosBusca = [origem];
+    const p = await abrir(e);
+    try {
+        for (const [unidades, consumo] of [[10, 0.1], [20, 0.05]]) {
+            const nome = `Palheiro avulso ${unidades}`;
+            const { d, equivalencia } = await configurarProdutoAvulso(p, nome, unidades);
+            await expect(d.getByRole("alert").filter({ hasText: "embalagens fechadas" })).toBeVisible();
+            await expect(d.getByRole("alert").filter({ hasText: "Loja Virtual" })).toBeVisible();
+            const custoEsperado = unidades === 10 ? "R$ 1,20" : "R$ 0,60";
+            await expect(d.getByText(`Custo proporcional estimado: ${custoEsperado} por unidade. O valor final é calculado pelo cadastro.`, { exact: true })).toBeVisible();
+            await d.getByRole("button", { name: "Cadastrar produto", exact: true }).click();
+            await expect(d).toHaveCount(0);
+            const body = gravacoes(e).at(-1).body;
+            assert.equal(body.nome, nome);
+            assert.equal(body.composto, true);
+            assert.equal(body.precoVenda, 5.5);
+            assert.deepEqual(body.componentes, [{ produtoId: 70, quantidade: consumo, fator: 1, unidade: "UN" }]);
+            assert.equal(e.produtosBusca[0].precoVenda, 20);
+
+            if (unidades === 20) {
+                const row = p.getByRole("row").filter({ hasText: nome });
+                await row.getByRole("button", { name: "Editar produto", exact: true }).click();
+                const reaberto = p.getByRole("dialog");
+                await aba(reaberto, "Composição");
+                await expect(reaberto.getByRole("radio", { name: "Venda avulsa", exact: true })).toBeChecked();
+                await expect(reaberto.getByRole("textbox", { name: "Unidades avulsas obtidas de 1 origem", exact: true })).toHaveValue("20");
+                await expect(reaberto.getByRole("textbox", { name: "Preço de venda", exact: true })).toHaveCount(0);
+                await aba(reaberto, "Preços e estoque");
+                await expect(reaberto.getByRole("textbox", { name: "Preço de venda", exact: true })).toHaveValue("5,50");
+                await reaberto.getByRole("button", { name: "Fechar", exact: true }).click();
+            }
+        }
+    } finally { await p.close(); }
+});
+
+test("venda avulsa recusa equivalências 6 e 12 sem arredondar ou salvar", async () => {
+    const e = novoEstado();
+    e.produtosBusca = [{ ...produto, id: 70, nome: "Maço de palheiro", precoCusto: 12 }];
+    const p = await abrir(e);
+    try {
+        for (const unidades of [6, 12]) {
+            const antes = gravacoes(e).length;
+            const { d, equivalencia } = await configurarProdutoAvulso(p, `Produto avulso ${unidades}`, unidades);
+            await expect(equivalencia).toHaveAttribute("aria-invalid", "true");
+            await d.getByRole("button", { name: "Cadastrar produto", exact: true }).click();
+            await expect(d.getByRole("alert").filter({ hasText: "precisão atual de 3 casas decimais" })).toBeVisible();
+            await expect(equivalencia).toHaveValue(String(unidades));
+            assert.equal(gravacoes(e).length, antes);
+            await d.getByRole("button", { name: "Fechar", exact: true }).click();
+        }
+    } finally { await p.close(); }
+});
+
+test("composição explica e desabilita produtos incompatíveis sem ocultar o motivo", async () => {
+    const e = novoEstado();
+    e.produtosBusca = [
+        { ...produto, id: 71, nome: "Origem inativa", ativo: false },
+        { ...produto, id: 72, nome: "Origem sem controle", controlaEstoque: false },
+        { ...produto, id: 73, nome: "Composto aninhado", composto: true },
+        { ...produto, id: 74, nome: "Origem em KG", unidadeMedida: "KG" },
+    ];
+    const p = await abrir(e);
+    try {
+        await p.getByRole("button", { name: "Novo produto", exact: true }).click();
+        const d = p.getByRole("dialog");
+        await d.getByRole("textbox", { name: "Nome", exact: true }).fill("Produto avulso de teste");
+        await aba(d, "Composição");
+        await d.getByRole("switch", { name: "Produto composto (Kit/Combo)", exact: true }).check();
+        await d.getByRole("radio", { name: "Venda avulsa", exact: true }).check();
+        const busca = d.getByRole("combobox", { name: "Produto de origem, com estoque em UN", exact: true });
+        await busca.fill("Origem");
+        for (const [nome, motivo] of [
+            ["Origem inativa", "Produto inativo"],
+            ["Origem sem controle", "controle de estoque está desativado"],
+            ["Composto aninhado", "não pode ser usado dentro de outra composição"],
+            ["Origem em KG", "unidade UN"],
+        ]) {
+            const opcao = p.getByRole("option", { name: new RegExp(`${nome}.*${motivo}`, "i") });
+            await expect(opcao).toHaveAttribute("aria-disabled", "true");
+        }
+        await expect(d.getByRole("alert").filter({ hasText: "embalagens fechadas" })).toBeVisible();
+    } finally { await p.close(); }
+});
+
+test("abas são navegáveis por teclado e validação focaliza o campo na seção correspondente", async () => {
+    const e = novoEstado(), p = await abrir(e);
+    try {
+        await p.getByRole("button", { name: "Novo produto", exact: true }).click();
+        const d = p.getByRole("dialog");
+        await d.getByRole("textbox", { name: "Nome", exact: true }).fill("Produto em validação");
+        const dados = d.getByRole("tab", { name: "Dados gerais", exact: true });
+        await dados.focus();
+        await p.keyboard.press("ArrowRight");
+        const precos = d.getByRole("tab", { name: "Preços e estoque", exact: true });
+        await expect(precos).toBeFocused();
+        await p.keyboard.press("Enter");
+        await expect(precos).toHaveAttribute("aria-selected", "true");
+        const painel = d.getByRole("tabpanel");
+        await expect(precos).toHaveAttribute("aria-controls", await painel.getAttribute("id"));
+        await d.getByRole("button", { name: "Cadastrar produto", exact: true }).click();
+        const preco = d.getByRole("textbox", { name: "Preço de venda", exact: true });
+        await expect(preco).toBeFocused();
         assert.equal(gravacoes(e).length, 0);
     } finally { await p.close(); }
 });
