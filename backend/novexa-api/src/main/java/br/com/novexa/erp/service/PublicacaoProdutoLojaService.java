@@ -49,11 +49,11 @@ public class PublicacaoProdutoLojaService {
             String busca, String situacao, int page, int size, String sort) {
         var loja = loja(lojaId, empresaId, false);
         String filtro = situacao == null || situacao.isBlank() ? "TODOS" : situacao.trim().toUpperCase(Locale.ROOT);
-        if (!Set.of("TODOS", "PUBLICADOS", "DISPONIVEIS", "PENDENTES").contains(filtro))
+        if (!Set.of("TODOS", "PUBLICADOS", "NAO_PUBLICADOS", "DISPONIVEIS", "PENDENTES", "SEM_IMAGEM").contains(filtro))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Filtro de situação inválido.");
         Pageable pageable = Paginacao.criar(page, size, sort, Set.of("id", "nome"), Sort.Direction.ASC);
         var termo = busca == null ? "" : busca.trim();
-        var pagina = filtro.equals("DISPONIVEIS") || filtro.equals("PENDENTES")
+        var pagina = Set.of("DISPONIVEIS", "PENDENTES", "SEM_IMAGEM").contains(filtro)
                 ? filtrarPorEstado(loja, empresaId, lojaId, termo, filtro, pageable)
                 : publicacoes.listarProdutos(empresaId, lojaId, termo, filtro, pageable);
         var ids = pagina.getContent().stream().map(ProdutoEntity::getId).toList();
@@ -77,14 +77,20 @@ public class PublicacaoProdutoLojaService {
                 .filter(PublicacaoProdutoLojaEntity::isPublicado)
                 .map(vinculo -> vinculo.getProduto().getId()).collect(Collectors.toSet());
         List<ProdutoEntity> filtrados = todos.stream().filter(produto -> {
-            boolean publicado = publicados.contains(produto.getId());
-            var estado = disponibilidade.avaliar(produto);
-            if (filtro.equals("DISPONIVEIS")) return !publicado && loja.isAtivo() && estado.elegibilidade().elegivel();
-            return !estado.elegibilidade().elegivel() || !estado.elegibilidade().pendencias().isEmpty() || !loja.isAtivo();
+            if (filtro.equals("SEM_IMAGEM")) return ElegibilidadePublicacaoService.semImagem(produto);
+            var elegibilidadeAtual = disponibilidade.avaliar(produto).elegibilidade();
+            if (filtro.equals("DISPONIVEIS")) {
+                return !publicados.contains(produto.getId()) && loja.isAtivo() && elegibilidadeAtual.elegivel();
+            }
+            return possuiPendencias(loja, elegibilidadeAtual);
         }).toList();
         int inicio = Math.toIntExact(Math.min(pageable.getOffset(), filtrados.size()));
         int fim = Math.min(inicio + pageable.getPageSize(), filtrados.size());
         return new PageImpl<>(filtrados.subList(inicio, fim), pageable, filtrados.size());
+    }
+
+    private boolean possuiPendencias(LojaVirtualEntity loja, ElegibilidadePublicacaoService.Resultado estado) {
+        return !loja.isAtivo() || !estado.elegivel() || !estado.pendencias().isEmpty();
     }
 
     public PublicacaoProdutoLojaResponseDTO consultar(Long lojaId, Long produtoId, Long empresaId) {
@@ -109,10 +115,8 @@ public class PublicacaoProdutoLojaService {
             for (ProdutoEntity produto : page.getContent()) {
                 total++;
                 var estado = disponibilidade.avaliar(produto);
-                if (!estado.elegibilidade().elegivel() || !estado.elegibilidade().pendencias().isEmpty() || !loja.isAtivo()) {
-                    comAvisos++;
-                }
-                if (produto.getImagemPath() == null || produto.getImagemPath().isBlank()) semImagem++;
+                if (possuiPendencias(loja, estado.elegibilidade())) comAvisos++;
+                if (ElegibilidadePublicacaoService.semImagem(produto)) semImagem++;
             }
         } while (page.hasNext());
         return new PublicacaoProdutoLojaResumoDTO(publicados.size(), Math.max(0, total - publicados.size()), comAvisos, semImagem);

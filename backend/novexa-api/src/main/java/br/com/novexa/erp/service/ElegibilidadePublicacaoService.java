@@ -91,15 +91,10 @@ public class ElegibilidadePublicacaoService {
                     PendenciaPublicacaoLojaDTO.Acao.REVISAR_CLASSIFICACAO, motivo);
         }
 
-        if (produto.getDescricao() == null || produto.getDescricao().isBlank()) {
-            pendencias.add(avisar("DESCRICAO_AUSENTE", PendenciaPublicacaoLojaDTO.Categoria.CADASTRO,
-                    "Descrição não informada", "O produto será publicado sem descrição adicional.", List.of("descrição"),
-                    "Você pode incluir uma descrição no cadastro.", PendenciaPublicacaoLojaDTO.Acao.EDITAR_PRODUTO));
-        }
-        if (produto.getImagemPath() == null || produto.getImagemPath().isBlank()) {
+        if (semImagem(produto)) {
             pendencias.add(avisar("IMAGEM_AUSENTE", PendenciaPublicacaoLojaDTO.Categoria.CADASTRO,
-                    "Sem fotografia", "A vitrine usará o fallback visual padrão.", List.of("imagem"),
-                    "Você pode adicionar uma imagem no cadastro.", PendenciaPublicacaoLojaDTO.Acao.EDITAR_PRODUTO));
+                    "Sem imagem", "O produto será exibido com a imagem padrão da loja.", List.of(),
+                    "", PendenciaPublicacaoLojaDTO.Acao.EDITAR_PRODUTO));
         }
         if (produto.getCategoria() == null) {
             pendencias.add(avisar("CATEGORIA_AUSENTE", PendenciaPublicacaoLojaDTO.Categoria.CADASTRO,
@@ -118,6 +113,10 @@ public class ElegibilidadePublicacaoService {
         }
 
         return new Resultado(motivo, pendencias);
+    }
+
+    static boolean semImagem(ProdutoEntity produto) {
+        return produto.getImagemPath() == null || produto.getImagemPath().isBlank();
     }
 
     public List<Motivo> avaliarTodos(ProdutoEntity produto) {

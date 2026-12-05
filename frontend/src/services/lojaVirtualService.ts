@@ -1,7 +1,7 @@
 import axios from "axios";
 import api from "./api";
 import type { PaginaResponse } from "../types/paginacao";
-import type { ClassificacaoOnline, LojaVirtual, ProdutoLojaVirtual, ResumoProdutosLojaVirtual, ResultadoPublicacaoLoja } from "../types/lojaVirtual";
+import type { ClassificacaoOnline, LojaVirtual, ProdutoLojaVirtual, ResumoProdutosLojaVirtual, ResultadoPublicacaoLoja, SituacaoProdutosLoja } from "../types/lojaVirtual";
 
 export type FiltrosLojaVirtual = {
     page: number;
@@ -30,7 +30,7 @@ export const alterarSituacaoLojaVirtual = async (id: number, ativo: boolean) =>
     (await api.patch<LojaVirtual>(`/lojas-virtuais/${id}/situacao`, { ativo })).data;
 
 export const listarProdutosLojaVirtual = async (lojaId: number,
-    params: { page: number; size: number; busca: string; sort: string; situacao?: "TODOS" | "PUBLICADOS" | "DISPONIVEIS" | "PENDENTES" }, signal?: AbortSignal) =>
+    params: { page: number; size: number; busca: string; sort: string; situacao?: SituacaoProdutosLoja }, signal?: AbortSignal) =>
     (await api.get<PaginaResponse<ProdutoLojaVirtual>>(`/lojas-virtuais/${lojaId}/produtos`, { params, signal })).data;
 
 export const consultarResumoProdutosLojaVirtual = async (lojaId: number, signal?: AbortSignal) =>

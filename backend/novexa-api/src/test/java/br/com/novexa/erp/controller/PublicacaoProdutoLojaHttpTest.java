@@ -86,6 +86,69 @@ class PublicacaoProdutoLojaHttpTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test void cardsUsamTotaisDaLojaEPublicamProdutoSemDescricaoDiretamente() throws Exception {
+        produto.setDescricao(null);
+        produto.setCodigoInterno("SEM-DESC");
+        produtos.saveAndFlush(produto);
+        var semImagem = produto(empresa);
+        semImagem.setCodigoInterno("SEM-IMG");
+        semImagem.setImagemPath(null);
+        produtos.saveAndFlush(semImagem);
+        var semAmbos = produto(empresa);
+        semAmbos.setCodigoInterno("SEM-AMBOS");
+        semAmbos.setDescricao("  ");
+        semAmbos.setImagemPath(" \t ");
+        produtos.saveAndFlush(semAmbos);
+        var bloqueado = produto(empresa);
+        bloqueado.setImagemPath(null);
+        bloqueado.setPrecoVenda(BigDecimal.ZERO);
+        produtos.saveAndFlush(bloqueado);
+        produto(outra);
+        alterar(loja, semImagem, true, true).andExpect(jsonPath("$.sucesso").value(true));
+
+        mvc.perform(get(base(loja) + "/resumo").header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.publicados").value(1))
+                .andExpect(jsonPath("$.naoPublicados").value(3))
+                .andExpect(jsonPath("$.comAvisosOuBloqueios").value(3))
+                .andExpect(jsonPath("$.semImagem").value(3));
+        for (var filtro : Map.of("PUBLICADOS", 1, "NAO_PUBLICADOS", 3, "PENDENTES", 3,
+                "SEM_IMAGEM", 3, "DISPONIVEIS", 2).entrySet()) {
+            mvc.perform(get(base(loja)).header("Authorization", token).param("situacao", filtro.getKey())
+                            .param("size", "1").param("sort", "id,asc"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalItems").value(filtro.getValue()))
+                    .andExpect(jsonPath("$.items.length()").value(1));
+            mvc.perform(get(base(loja)).header("Authorization", tokenB).param("situacao", filtro.getKey()))
+                    .andExpect(status().isNotFound());
+        }
+        mvc.perform(get(base(loja)).header("Authorization", token).param("situacao", "SEM_IMAGEM")
+                        .param("busca", "SEM-IMG"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.items[0].publicado").value(true))
+                .andExpect(jsonPath("$.items[0].pendencias[0].titulo").value("Sem imagem"));
+        mvc.perform(get(base(loja)).header("Authorization", token).param("situacao", "SEM_IMAGEM")
+                        .param("busca", "SEM-AMBOS"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.items[0].pendencias.length()").value(1));
+        mvc.perform(get(base(segunda)).header("Authorization", token).param("situacao", "NAO_PUBLICADOS"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(4));
+        mvc.perform(get(base(loja)).header("Authorization", token).param("situacao", "PENDENTES")
+                        .param("busca", "SEM-DESC"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(0));
+
+        alterar(loja, produto, true, false).andExpect(jsonPath("$.sucesso").value(true));
+        alterar(loja, semImagem, false).andExpect(jsonPath("$.sucesso").value(true));
+        semAmbos.setImagemPath("fixture-image");
+        produtos.saveAndFlush(semAmbos);
+        mvc.perform(get(base(loja) + "/resumo").header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.publicados").value(1))
+                .andExpect(jsonPath("$.naoPublicados").value(3))
+                .andExpect(jsonPath("$.comAvisosOuBloqueios").value(2))
+                .andExpect(jsonPath("$.semImagem").value(2));
+    }
+
     @Test void consultaEPaginaNaoPublicamAutomaticamenteEOmitemDadosInternos() throws Exception {
         mvc.perform(get(base(loja)).header("Authorization",token)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalItems").value(1)).andExpect(jsonPath("$.items[0].publicado").value(false))
@@ -273,7 +336,8 @@ class PublicacaoProdutoLojaHttpTest {
 
         alterar(loja, produto, true, false).andExpect(jsonPath("$.sucesso").value(false))
                 .andExpect(jsonPath("$.motivo").value("CONFIRMACAO_AVISOS_NECESSARIA"))
-                .andExpect(jsonPath("$.pendencias.length()").value(3))
+                .andExpect(jsonPath("$.pendencias.length()").value(2))
+                .andExpect(jsonPath("$.pendencias[0].codigo").value("IMAGEM_AUSENTE"))
                 .andExpect(jsonPath("$.pendencias[0].confirmavel").value(true));
         assertThat(publicacoes.findByEmpresa_IdAndLoja_IdAndProduto_Id(empresa.getId(), loja.getId(), produto.getId()))
                 .isEmpty();
@@ -287,7 +351,8 @@ class PublicacaoProdutoLojaHttpTest {
                 .anySatisfy(a -> {
                     assertThat(a.campo).isEqualTo("publicacao_aviso_confirmado");
                     assertThat(a.usuario.getEmpresa().getId()).isEqualTo(empresa.getId());
-                    assertThat(a.valorAnterior).contains("DESCRICAO_AUSENTE", "IMAGEM_AUSENTE", "CATEGORIA_AUSENTE");
+                    assertThat(a.valorAnterior).contains("IMAGEM_AUSENTE", "CATEGORIA_AUSENTE")
+                            .doesNotContain("DESCRICAO_AUSENTE");
                 });
     }
 

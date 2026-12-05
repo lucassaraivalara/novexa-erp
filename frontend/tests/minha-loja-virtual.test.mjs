@@ -298,6 +298,11 @@ test("mantém o conteúdo e os formulários acessíveis em viewport mobile", asy
     assert.equal(await dialog.locator("input[readonly]").evaluate((element) => element.readOnly), true);
 });
 
+const avisoImagem = {
+    codigo: "IMAGEM_AUSENTE", titulo: "Sem imagem", descricao: "O produto será exibido com a imagem padrão da loja.",
+    orientacao: "", confirmavel: true, acao: "EDITAR_PRODUTO",
+};
+
 function produtoLoja(produtoId, nome, motivo = null, esgotado = false) {
     return { produtoId, nome, unidadeMedida: "UN", imagemUrl: null, publicado: false, exposicaoPermitida: false, motivo,
         pendencias: [],
@@ -342,7 +347,7 @@ async function gestaoProdutos(t, { itens = [produtoLoja(10, "Produto inteiro", n
             const busca = url.searchParams.get("busca") ?? "", pagina = Number(url.searchParams.get("page")), size = Number(url.searchParams.get("size"));
             const situacao = url.searchParams.get("situacao") ?? "TODOS";
             const filtrados = produtos.filter(item => [item.nome, item.codigoInterno ?? "", item.codigoBarras ?? ""].some(valor => valor.toLowerCase().includes(busca.toLowerCase())) &&
-                (situacao === "TODOS" || situacao === "PUBLICADOS" && item.publicado || situacao === "DISPONIVEIS" && !item.publicado && !item.disponibilidade.elegibilidade.motivo || situacao === "PENDENTES" && Boolean(item.disponibilidade.elegibilidade.motivo || item.pendencias?.length)));
+                (situacao === "TODOS" || situacao === "PUBLICADOS" && item.publicado || situacao === "NAO_PUBLICADOS" && !item.publicado || situacao === "SEM_IMAGEM" && !item.imagemUrl || situacao === "DISPONIVEIS" && !item.publicado && !item.disponibilidade.elegibilidade.motivo || situacao === "PENDENTES" && Boolean(item.disponibilidade.elegibilidade.motivo || item.pendencias?.length)));
             return route.fulfill({ json: { items: filtrados.slice(pagina * size, (pagina + 1) * size), page: pagina, size,
                 totalItems: filtrados.length, totalPages: Math.ceil(filtrados.length / size) } });
         }
@@ -383,11 +388,16 @@ test("atalho do cadastro usa navegação React e mantém a sessão", async t => 
         if (url.pathname === "/produtos/10") leiturasProduto.push(request.method());
     });
 
-    await page.getByRole("button", { name: "Ver 3 impedimentos de Produto pendente" }).click();
-    await expect(page.getByText("Condição encontrada:")).toHaveCount(3);
-    await expect(page.getByText("Preço de venda: ausente ou menor/igual a R$ 0,00")).toBeVisible();
-    await expect(page.getByText("Cadastre um produto simples para publicá-lo nesta loja.")).toBeVisible();
-    await page.getByRole("button", { name: "Editar produto", exact: true }).click();
+    const detalhes = page.getByRole("button", { name: "Ver 3 bloqueios de Produto pendente" });
+    await detalhes.focus();
+    await detalhes.press("Enter");
+    const popover = page.getByRole("dialog", { name: "Avisos e bloqueios" });
+    await expect(popover).toContainText("Preço de venda inválido");
+    await expect(popover).toContainText("Cadastre um produto simples para publicá-lo nesta loja.");
+    await expect(popover.getByRole("button", { name: "Editar produto", exact: true })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(detalhes).toBeFocused();
+    await page.getByRole("button", { name: "Editar cadastro", exact: true }).click();
 
     await page.waitForURL(`${base}/produtos`);
     await expect(page.getByRole("main").getByRole("heading", { name: "Produtos" })).toBeVisible();
@@ -413,15 +423,14 @@ test("apresenta PRODUTO_RESTRITO em pendência estruturada e fallback sem sugeri
     const fallback = produtoLoja(21, "Restrição sem detalhes", "PRODUTO_RESTRITO");
     const { page } = await gestaoProdutos(t, { itens: [estruturado, fallback] });
 
-    await page.getByRole("button", { name: "Ver 1 impedimento de Restrição estruturada" }).click();
-    const listaEstruturada = page.getByRole("list", { name: "Detalhes dos impedimentos de Restrição estruturada" });
-    await expect(listaEstruturada).toContainText("Regra de publicação");
-    await expect(listaEstruturada).toContainText("Regra de exposição: produto restrito");
-    await expect(listaEstruturada).toContainText("A edição do cadastro não remove esta restrição.");
+    const popover = page.getByRole("dialog", { name: "Avisos e bloqueios" });
+    await page.getByRole("button", { name: "Ver 1 bloqueio de Restrição estruturada" }).click();
+    await expect(popover).toContainText("Produto com restrição de exposição");
+    await expect(popover).toContainText("A edição do cadastro não remove esta restrição.");
+    await popover.getByRole("button", { name: "Fechar detalhes" }).click();
 
-    await page.getByRole("button", { name: "Ver 1 impedimento de Restrição sem detalhes" }).click();
-    const listaFallback = page.getByRole("list", { name: "Detalhes dos impedimentos de Restrição sem detalhes" });
-    await expect(listaFallback).toContainText("Regra de publicação");
+    await page.getByRole("button", { name: "Ver 1 bloqueio de Restrição sem detalhes" }).click();
+    const listaFallback = popover;
     await expect(listaFallback).toContainText("Este produto está sujeito a uma restrição de exposição neste canal e não pode ser publicado.");
     await expect(listaFallback).toContainText("Selecione outro produto autorizado para a loja.");
     await expect(page.getByRole("button", { name: "Editar produto", exact: true })).toHaveCount(0);
@@ -464,12 +473,12 @@ test("publicação: operações individuais usam a loja selecionada e permitem p
     await expect(page.getByRole("cell", { name: "Bebidas", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Publicar Produto inteiro", exact: true }).click();
     await expect(page.getByRole("button", { name: "Despublicar Produto inteiro", exact: true })).toBeEnabled();
-    await expect(page.getByText("Publicação ativa nesta loja", { exact: true }).locator("..").getByText("1", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Publicados 1", exact: true })).toBeVisible();
     assert.deepEqual(chamadas.find(item => item.method === "PUT"), {
         method: "PUT", path: "/lojas-virtuais/1/produtos/10/publicacao", lojaId: 1, params: {}, body: { publicado: true } });
     await page.getByRole("button", { name: "Despublicar Produto inteiro", exact: true }).click();
     await expect(page.getByRole("button", { name: "Publicar Produto inteiro", exact: true })).toBeEnabled();
-    await expect(page.getByText("Publicação ativa nesta loja", { exact: true }).locator("..").getByText("0", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Publicados 0", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Voltar às lojas" }).click();
     await page.getByRole("row").filter({ hasText: "Loja Praia" }).getByRole("button", { name: "Gerenciar produtos" }).click();
     await expect(page.getByRole("heading", { name: "Produtos da Loja Praia" })).toBeVisible();
@@ -479,8 +488,7 @@ test("publicação: operações individuais usam a loja selecionada e permitem p
 
 test("publicação com avisos exige confirmação, lista pendências e permite cancelar", async t => {
     const pendencias = [
-        { codigo: "DESCRICAO_AUSENTE", titulo: "Descrição não informada", descricao: "O produto será publicado sem descrição.", orientacao: "Edite para incluir detalhes.", confirmavel: true, acao: "EDITAR_PRODUTO" },
-        { codigo: "IMAGEM_AUSENTE", titulo: "Sem fotografia", descricao: "A vitrine usará o fallback visual.", orientacao: "Adicione uma imagem quando quiser.", confirmavel: true, acao: "EDITAR_PRODUTO" },
+        avisoImagem,
     ];
     const item = { ...produtoLoja(10, "Produto com avisos"), pendencias };
     const { page, chamadas } = await gestaoProdutos(t, { itens: [item] });
@@ -490,8 +498,9 @@ test("publicação com avisos exige confirmação, lista pendências e permite c
     await publicar.click();
     const dialog = page.getByRole("dialog", { name: "Confirmar publicação com avisos" });
     await expect(dialog).toContainText("Produto com avisos");
-    await expect(dialog).toContainText("Descrição não informada");
-    await expect(dialog).toContainText("Sem fotografia");
+    await expect(dialog).toContainText(avisoImagem.titulo);
+    await expect(dialog).toContainText(avisoImagem.descricao);
+    await expect(dialog).not.toContainText("Descrição não informada");
     await dialog.getByRole("button", { name: "Cancelar" }).click();
     await expect(dialog).toHaveCount(0);
     assert.equal(chamadas.some(item => item.method === "PUT"), false);
@@ -499,7 +508,7 @@ test("publicação com avisos exige confirmação, lista pendências e permite c
     await publicar.click();
     await dialog.getByRole("button", { name: "Confirmar publicação" }).click();
     await expect(page.getByRole("button", { name: "Despublicar Produto com avisos", exact: true })).toBeEnabled();
-    await expect(page.getByText("Publicação ativa nesta loja", { exact: true }).locator("..").getByText("1", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Publicados 1", exact: true })).toBeVisible();
     assert.deepEqual(chamadas.find(item => item.method === "PUT").body,
         { publicado: true, confirmarAvisos: true });
 });
@@ -538,12 +547,12 @@ test("edição de cadastro abre o produto solicitado e o cancelamento retorna à
 });
 
 test("editar cadastro e salvar retorna à loja com os avisos atualizados", async t => {
-    let descricaoAusente = true;
-    const item = { ...produtoLoja(10, "Produto para editar"), imagemUrl: "https://example.test/produto.webp",
-        pendencias: [{ codigo: "DESCRICAO_AUSENTE", titulo: "Descrição não informada", descricao: "Será publicado sem descrição.",
-            orientacao: "Inclua uma descrição no cadastro.", confirmavel: true, acao: "EDITAR_PRODUTO" }] };
+    let precoInvalido = true;
+    const item = { ...produtoLoja(10, "Produto para editar", "PRECO_INVALIDO"), imagemUrl: "https://example.test/produto.webp",
+        pendencias: [{ codigo: "PRECO_INVALIDO", titulo: "Preço de venda inválido", descricao: "A publicação exige preço positivo.",
+            orientacao: "Informe um preço de venda maior que zero.", confirmavel: false, acao: "EDITAR_PRODUTO" }] };
     const cadastro = { id: 10, empresaId: 1, nome: item.nome, codigoInterno: "10", codigoBarras: null,
-        descricao: "", unidadeMedida: "UN", precoCusto: 3, precoVenda: 10, estoqueAtual: 1,
+        descricao: "", unidadeMedida: "UN", precoCusto: 3, precoVenda: 0, estoqueAtual: 1,
         estoqueMinimo: 0, controlaEstoque: true, ativo: true, composto: false, imagemUrl: item.imagemUrl,
         imagemPath: "empresas/1/produtos/10/sintetico.webp", fornecedoresAdicionais: [] };
     const page = await pageFor(t);
@@ -555,13 +564,13 @@ test("editar cadastro e salvar retorna à loja com os avisos atualizados", async
             items: [loja(1, "Loja Central")], page: 0, size: 25, totalItems: 1, totalPages: 1 } });
         if (url.pathname === "/lojas-virtuais/1") return route.fulfill({ json: loja(1, "Loja Central") });
         if (url.pathname === "/lojas-virtuais/1/produtos/resumo") return route.fulfill({ json: {
-            publicados: 0, naoPublicados: 1, comAvisosOuBloqueios: descricaoAusente ? 1 : 0, semImagem: 0 } });
+            publicados: 0, naoPublicados: 1, comAvisosOuBloqueios: precoInvalido ? 1 : 0, semImagem: 0 } });
         if (url.pathname === "/lojas-virtuais/1/produtos") return route.fulfill({ json: {
-            items: [{ ...item, pendencias: descricaoAusente ? item.pendencias : [] }], page: 0, size: 25, totalItems: 1, totalPages: 1 } });
+            items: [precoInvalido ? item : { ...item, motivo: null, pendencias: [], disponibilidade: { ...item.disponibilidade, elegibilidade: { motivo: null } } }], page: 0, size: 25, totalItems: 1, totalPages: 1 } });
         if (url.pathname === "/produtos/10" && request.method() === "GET") return route.fulfill({ json: cadastro });
         if (url.pathname === "/produtos/10" && request.method() === "PUT") {
             Object.assign(cadastro, request.postDataJSON());
-            descricaoAusente = false;
+            precoInvalido = cadastro.precoVenda <= 0;
             return route.fulfill({ json: cadastro });
         }
         if (url.pathname === "/produtos" && request.method() === "GET") return route.fulfill({ json: {
@@ -575,11 +584,12 @@ test("editar cadastro e salvar retorna à loja com os avisos atualizados", async
     await page.getByRole("button", { name: "Editar cadastro" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByRole("heading", { name: "Editar produto" })).toBeVisible();
-    await dialog.getByLabel("Descrição").fill("Descrição revisada para a loja.");
+    await dialog.getByRole("tab", { name: "Preços e estoque" }).click();
+    await dialog.getByLabel("Preço de venda").fill("1200");
     await dialog.getByRole("button", { name: "Salvar alterações" }).click();
     await expect(page.getByRole("heading", { name: "Produtos da Loja Central" })).toBeVisible();
     await expect(page.getByText("Descrição não informada", { exact: true })).toHaveCount(0);
-    await expect(page.getByText("Atenção", { exact: true }).locator("..").getByText("0", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Avisos e bloqueios 0", exact: true })).toBeVisible();
     assert.ok(chamadas.some(item => item.method === "PUT" && item.path === "/produtos/10"));
     assert.ok(chamadas.filter(item => item.method === "GET" && item.path === "/lojas-virtuais/1/produtos").length >= 2);
 });
@@ -630,11 +640,11 @@ test("publicação: pesquisa, paginação e contexto são preservados após oper
     await expect(page.getByRole("button", { name: "Publicar Produto 51", exact: true })).toBeVisible();
     await expect(page.getByRole("region", { name: "Ações dos produtos selecionados" })).toHaveCount(0);
     await page.getByRole("checkbox", { name: "Selecionar Produto 51", exact: true }).check();
-    await page.getByRole("tab", { name: "Publicáveis", exact: true }).click();
+    await page.getByRole("button", { name: "Publicáveis", exact: true }).click();
     await expect.poll(() => chamadas.at(-1)?.params.situacao).toBe("DISPONIVEIS");
     assert.equal(chamadas.at(-1).params.page, "0");
     assert.equal(chamadas.at(-1).params.busca, "Produto");
-    await expect(page.getByRole("tab", { name: "Publicáveis", exact: true })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("button", { name: "Publicáveis", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByRole("region", { name: "Ações dos produtos selecionados" })).toHaveCount(0);
     await page.getByRole("button", { name: "Voltar às lojas" }).click();
     await expect(page.getByRole("cell", { name: "Loja Central" })).toBeVisible();
@@ -766,4 +776,104 @@ test("redesign: capturas desktop e mobile com categoria e estados reais do contr
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
         await page.screenshot({ path: resolve(pasta, `lojas-${tamanho}.png`), fullPage: true, animations: "disabled" });
     }
+});
+
+test("cards filtram o catálogo completo, preservam a busca e abrem os avisos sem expandir a linha", async t => {
+    const imagem = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
+    const itens = [
+        { ...produtoLoja(1, "Água mineral"), publicado: true, imagemUrl: imagem },
+        { ...produtoLoja(2, "Água com gás"), publicado: true, pendencias: [avisoImagem] },
+        { ...produtoLoja(3, "Suco de laranja"), pendencias: [avisoImagem], codigoInterno: "SUCO-01" },
+        { ...produtoLoja(4, "Kit de bebidas", "PRODUTO_COMPOSTO"), pendencias: [{
+            codigo: "PRODUTO_COMPOSTO", titulo: "Produto composto", descricao: "O kit não pode ser publicado neste canal.",
+            orientacao: "Selecione um produto simples.", confirmavel: false,
+        }, avisoImagem] },
+        ...Array.from({ length: 24 }, (_, i) => ({
+            ...produtoLoja(i + 5, `Produto ${i + 5}`), imagemUrl: imagem,
+        })),
+    ];
+    const { page, chamadas } = await gestaoProdutos(t, { itens, viewport: { width: 1366, height: 768 } });
+    const pasta = process.env.NOVEXA_HOTFIX_SCREENSHOTS;
+    if (pasta) await mkdir(pasta, { recursive: true });
+    async function capturar(nome) {
+        if (pasta) await page.screenshot({ path: resolve(pasta, `${nome}.png`), animations: "disabled" });
+    }
+    await expect(page.getByRole("button", { name: "Publicados 2", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Não publicados 26", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Avisos e bloqueios 3", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sem imagem 3", exact: true })).toBeVisible();
+    await expect(page.getByLabel("Situação da publicação")).toHaveCount(0);
+    await capturar("geral-1366-claro");
+
+    const proxima = page.getByRole("button", { name: /next page|próxima página/i });
+    await proxima.click();
+    await expect.poll(() => chamadas.at(-1).params.page).toBe("1");
+
+    for (const [rotulo, situacao, total, nome] of [
+        ["Publicados 2", "PUBLICADOS", 2, "publicados"],
+        ["Não publicados 26", "NAO_PUBLICADOS", 26, "nao-publicados"],
+        ["Avisos e bloqueios 3", "PENDENTES", 3, "avisos"],
+        ["Sem imagem 3", "SEM_IMAGEM", 3, "sem-imagem"],
+    ]) {
+        const card = page.getByRole("button", { name: rotulo, exact: true });
+        const resposta = page.waitForResponse(response => new URL(response.url()).searchParams.get("situacao") === situacao);
+        await card.click();
+        assert.equal((await (await resposta).json()).totalItems, total);
+        await expect(card).toHaveAttribute("aria-pressed", "true");
+        await expect.poll(() => chamadas.at(-1).params.page).toBe("0");
+        await expect(page.getByRole("row")).toHaveCount(Math.min(25, total) + 1);
+        await capturar(nome);
+        if (situacao === "NAO_PUBLICADOS") await expect(page.getByText("Kit de bebidas", { exact: true })).toBeVisible();
+    }
+
+    const linha = page.locator("tr").filter({ hasText: "Água com gás" });
+    const altura = (await linha.boundingBox()).height;
+    const detalhes = linha.getByRole("button", { name: "Ver 1 aviso de Água com gás", exact: true });
+    await detalhes.click();
+    const popover = page.getByRole("dialog", { name: "Avisos e bloqueios" });
+    await expect(popover).toContainText(avisoImagem.descricao);
+    assert.equal((await linha.boundingBox()).height, altura);
+    assert.ok(await popover.evaluate(el => el.scrollWidth <= el.clientWidth));
+    await capturar("detalhe-aviso");
+    await page.keyboard.press("Escape");
+
+    const busca = page.getByRole("textbox", { name: "Pesquisar produtos" });
+    await busca.fill("SUCO-01");
+    await expect(page.getByRole("row")).toHaveCount(2);
+    await expect(page.getByText("Suco de laranja", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sem imagem 3", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await capturar("pesquisa-com-filtro");
+    await page.getByRole("button", { name: "Publicáveis", exact: true }).click();
+    await expect.poll(() => chamadas.at(-1).params.situacao).toBe("DISPONIVEIS");
+    await expect(busca).toHaveValue("SUCO-01");
+
+    const semImagem = page.getByRole("button", { name: "Sem imagem 3", exact: true });
+    await semImagem.focus();
+    await semImagem.press("Space");
+    await expect(semImagem).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "Publicáveis", exact: true })).toHaveAttribute("aria-pressed", "false");
+    await semImagem.press("Space");
+    const todos = page.getByRole("button", { name: "Todos", exact: true });
+    await expect(todos).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Publicáveis", exact: true }).click();
+    await todos.click();
+    await expect(busca).toHaveValue("SUCO-01");
+
+    await busca.fill("");
+    await expect(page.getByRole("row")).toHaveCount(26);
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await capturar("geral-1920-escuro");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByRole("row")).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await capturar("geral-mobile-escuro");
+    const detalhesMobile = page.getByRole("button", { name: "Ver 1 aviso de Água com gás", exact: true });
+    await detalhesMobile.click();
+    await expect(popover).toBeVisible();
+    assert.ok(await popover.evaluate(el => el.scrollWidth <= el.clientWidth));
+    await capturar("detalhe-mobile-escuro");
+    await page.keyboard.press("Escape");
+    await page.emulateMedia({ colorScheme: "light" });
+    await capturar("geral-mobile-claro");
 });

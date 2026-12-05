@@ -60,6 +60,8 @@ export type ResultadoPublicacaoLoja = {
     pendencias?: PendenciaPublicacao[];
 };
 
+export type SituacaoProdutosLoja = "TODOS" | "PUBLICADOS" | "NAO_PUBLICADOS" | "DISPONIVEIS" | "PENDENTES" | "SEM_IMAGEM";
+
 export type ResumoProdutosLojaVirtual = {
     publicados: number;
     naoPublicados: number;

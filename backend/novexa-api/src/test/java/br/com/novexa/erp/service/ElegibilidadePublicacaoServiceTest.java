@@ -96,7 +96,7 @@ class ElegibilidadePublicacaoServiceTest {
         assertThat(elegibilidade.descreverPendencias(produto))
                 .extracting("codigo")
                 .containsExactly("PRODUTO_INATIVO", "PRECO_INVALIDO", "PRODUTO_COMPOSTO",
-                        "DESCRICAO_AUSENTE", "IMAGEM_AUSENTE", "CATEGORIA_AUSENTE");
+                        "IMAGEM_AUSENTE", "CATEGORIA_AUSENTE");
         assertThat(elegibilidade.descreverPendencias(produto).get(1).camposResponsaveis())
                 .containsExactly("Preço de venda: ausente ou menor/igual a R$ 0,00");
     }
@@ -176,7 +176,7 @@ class ElegibilidadePublicacaoServiceTest {
         assertThat(resultado.elegivel()).isTrue();
         assertThat(resultado.exigeConfirmacao()).isTrue();
         assertThat(resultado.pendencias()).extracting(p -> p.codigo())
-                .contains("DESCRICAO_AUSENTE", "IMAGEM_AUSENTE", "CATEGORIA_AUSENTE", "ESTOQUE_ZERADO");
+                .contains("IMAGEM_AUSENTE", "CATEGORIA_AUSENTE", "ESTOQUE_ZERADO");
         assertThat(resultado.pendencias()).allSatisfy(p -> assertThat(p.confirmavel()).isTrue());
     }
 

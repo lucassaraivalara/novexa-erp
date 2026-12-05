@@ -1,3 +1,7 @@
+## Hotfix 0.3.1 da Loja Virtual, candidata local
+
+Os quatro indicadores passam a filtrar Produtos da loja. A descrição continua opcional e deixa de gerar aviso na origem. A coluna Publicação usa um popover para os avisos e bloqueios. A candidata foi homologada localmente em PostgreSQL 17.6 e Flyway V83. Evidências, roteiro e condições de publicação no [relatório do hotfix](../audits/HOTFIX_0.3.1_LOJA_VIRTUAL.md).
+
 ## Release 0.3.0 — produção (05/12/2026)
 
 A versão atual é 0.3.0, código 86ed52986a67126f9b6cd8ad2c6d05bd28917e53, branch main e tag anotada 0.3.0; release/0.3.0-rc.1 preserva o mesmo commit de código. Inclui Ondas 0–2 e TASK-UX-12. TASK-UX-13.2.1 segue excluída e em change independente. A aplicação continua no PostgreSQL 17.6 / Flyway V83, checksum 1768329388, sem migration nova.
