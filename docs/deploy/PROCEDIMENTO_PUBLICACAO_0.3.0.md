@@ -1,71 +1,38 @@
-# Procedimento de publicação — Release 0.3.0
+# Procedimento operacional — Release 0.3.0
 
-**Status:** janela não executada. Documento operacional; não autoriza push, merge, deploy, alteração de container ou operação produtiva.
-**Candidata auditada:** release/0.3.0-rc.1, snapshot 5deb24badad92c141d96b0bef7ccc0600754c628; artefatos construídos de be88c72d4d17e507584c8840005a22efc58e12a9.
-**Schema:** V83, checksum 1768329388; nenhuma migration nova.
-**Escopo:** Ondas 0–2 e TASK-UX-12; TASK-UX-13.2.1 excluída.
+**Status:** gates técnicos de SSH, backup/restore, banco V83 e imagem ARM64 aprovados. Nenhum push, merge, deploy ou promoção foi autorizado/executado nesta etapa. A publicação exige autorização final.
 
-## Status RELEASE-04 — 2026-12-04
+**Candidata:** `release/0.3.0-rc.1`; código `be88c72d4d17e507584c8840005a22efc58e12a9`; HEAD documental consultado antes deste adendo `ccdbfeb308d4e09075f5b07bca031cdd93ac7a66`. **Schema:** V83, checksum `1768329388`, zero migrations novas. TASK-UX-13.2.1 permanece fora desta branch.
 
-- GitHub main e release/0.2.0-v83 foram consultadas e ambas apontaram para fb9ea28481ed1a8a7c524dea58ab2ab3bee0541d.
-- A candidata descende da base V83 e do commit de build. Entre be88c72 e o snapshot 5deb24 há somente os documentos de auditoria, manifesto e procedimento. Não há migration nem arquivo da TASK-UX-13.2.1.
-- Vercel produção observada: dpl_FGDbcJbzBDEF79b8DZJadkqX342g, READY, commit fb9ea28481ed1a8a7c524dea58ab2ab3bee0541d. Rollback V83 observado: dpl_3aC2YYR1GdutMTh3v65mGn5YAzFY, READY, commit 7fac536f1c8bfc2cb942e767ab7f20d864fee1ad.
-- Não há deployment Preview da branch candidata ou ambiente customizado. VITE_API_URL é sensível e compartilhada entre Production e Preview; o valor não foi aberto. Não existe backend candidato isolado confirmado. Não criar Preview que possa acessar produção.
-- SSH normal ao host falhou sem identidade autorizada. Backend, container, PostgreSQL, Flyway e configuração produtiva não foram confirmados. Backup --no-prune e restore atual não foram executados.
-- A integração real com Oracle Object Storage segue sem homologação. Não criar/remover objetos de teste no bucket produtivo.
+## Pré-flight já concluído
 
-## Gates obrigatórios antes da janela
+- VM `novexa-server`, `aarch64`, Docker 28.1.1; backend atual `novexa-api:kit-combo-v83-220583fe`, saudável, profile `prod`, readiness/liveness HTTP 200, `SPRING_FLYWAY_TARGET=83`.
+- Backup oficial `--no-prune`: `/var/backups/novexa-postgres/novexa-postgres-20261205T022705Z-33a0eab7.dump`, 1.768.625 bytes, SHA-256 `a7186332f51df2969d8856cba62a76791cc65955b200a73128b6b08166d12a9b`, sidecar correspondente, modo 0600, log `removidos=0`.
+- Restore completo em PG 17.6 isolado; 75 migrations válidas, máximo V83, checksum igual, 203 FKs válidas.
+- Imagem existente importada e iniciada em ARM64 emulado contra o clone: profile prod, Flyway sem migration pendente, Hibernate validate, readiness/liveness 200. Não reconstruir.
+- Vercel produção atual `dpl_FGDbcJbzBDEF79b8DZJadkqX342g` no commit V83 é rollback anchor. Preview candidato não existe. `VITE_API_URL` sensível é compartilhada por Preview e Production; não descriptografar, não alterar e não criar Preview conectado à produção.
+- A alternativa local foi qualificada (frontend build/TS/testes + preview local e API sintética). O smoke Vercel/domínio/CORS ainda precisa ocorrer após backend saudável, usando apenas requests de leitura.
 
-1. Usar somente a identidade SSH autorizada pelo procedimento e validar a chave do host. Fazer leituras sem exibir segredos; não enumerar chaves privadas nem testar identidades não indicadas.
-2. Confirmar estado efetivo do backend, imagem, arquitetura, profile, datasource, CORS, Object Storage, readiness, PostgreSQL 17.6, Flyway e checksum V83. Se as refs produtivas divergirem, interromper e reconciliar.
-3. Preparar ambiente Preview realmente isolado, com backend candidato, banco clonado protegido, credenciais próprias e VITE_API_URL de Preview apontando somente para esse backend. A variável atual compartilhada não satisfaz o gate.
-4. Importar o tar ARM64 existente em runtime isolado; validar labels, revisão, JAR e digests OCI; iniciar contra clone PG 17.6. Não reconstruir sem causa comprovada.
-5. Criar Preview Vercel oficial da branch revisada; validar rotas e autenticação em dados do clone e confirmar que nenhum endpoint aponta a produção. Não usar o ZIP local, que aponta para loopback.
-6. Repetir todas as referências e registrar IDs atuais de Vercel, backend, Site-Loja, banco, imagem e Object Storage no início da janela.
+## Sequência da janela autorizada
 
-Qualquer falha mantém a publicação parada.
+1. **Refs e diff:** reconfirmar `main` e `release/0.2.0-v83` em `fb9ea28481ed1a8a7c524dea58ab2ab3bee0541d`; revisar PR/diff autorizado da branch release. Parar se aparecer migration, TASK-UX-13.2.1, alteração extra, ou ancestry divergente.
+2. **Backup fresco:** imediatamente antes da janela, rodar `sudo -n /usr/local/sbin/novexa-postgres-backup --no-prune`. Verificar arquivo/sidecar, modo, bytes, SHA, `removidos=0`, TOC com `pg_restore --list` e restore completo em clone PG 17.6 protegido. O backup deste pré-flight é evidência, não substitui o snapshot fresco caso haja intervalo.
+3. **Ordem Vercel:** antes do merge, confirmar se a integração GitHub promove automaticamente commits de `main`. Se sim, publicar primeiro o backend e confirmar readiness; só então fazer o merge para permitir o deploy frontend. Se houver mecanismo de staging aprovado, manter o alias/domínio V83 até a readiness do backend. Não alterar setting compartilhado para contornar o fluxo.
+4. **Imagem backend:** transferir a imagem aprovada `novexa-api:release02-0.3.0-rc.1-be88c72` pelo procedimento autorizado. Conferir no destino `linux/arm64`, index `sha256:2d8f7d2e1c6c7dca8324d99eaf867f55b24ddde14b538a63788635283fa6e840`, manifesto ARM64 `sha256:00f6b9562b158057b043de25a5e286e27cee0ebb9168013d362f49be405d5ca6`, config `sha256:7cabccddef629d7857cffabbd6d574100f174aa57378f5e588c5f3419c6b23e7` e JAR `a7fcaf5c2cd33034c7ab46e80bfdb21fc57cd94b7ba4ddcb94fb4b8b6499c9aa`. Registrar digest do registry após envio autorizado.
+5. **Backend:** preservar compose/env/profile atuais; sem deploy do banco, sem migration e sem alteração de Object Storage. Atualizar somente `novexa-api`, sem recriar Nginx ou outros serviços. Confirmar Flyway V83/checksum, Hibernate validate, ARM64, liveness/readiness HTTP 200, estabilidade, zero reinícios/OOM e logs sem erro crítico.
+6. **Merge e frontend:** após backend saudável, concluir merge controlado na `main`. Publicar/promover somente o deployment Vercel do commit aprovado; confirmar deployment ID, source SHA, VITE_API_URL oficial sem imprimir valor e rotas SPA. Não usar o ZIP local de loopback. Não mudar nem redeployar Site-Loja.
+7. **Smoke não destrutivo:** usar conta de teste autorizada se disponível; `GET` health, CORS preflight da origem oficial, rotas SPA, catálogo público, produto/imagem existente e validação de sacola. Não concluir venda, cancelar venda, movimentar Caixa/Financeiro/estoque, fazer upload/deleção em bucket produtivo, ou publicar/despublicar produto real.
+8. **Conferência final:** confirmar dados, saldos, histórico, imagens/URLs assinadas, Object Storage, multiempresa e Site-Loja sem mudanças inesperadas. Registrar IDs de deploy, SHA, image digest, checksum e health checks.
 
-## Backup e recuperação
+## Critérios de parada
 
-1. Imediatamente antes da janela, executar no host autorizado: sudo -n /usr/local/sbin/novexa-postgres-backup --no-prune.
-2. Preservar backups anteriores. Verificar arquivo novo e sidecar, tamanho, SHA-256 concordante e sucesso de pg_restore --list. Guardar a cópia em local protegido.
-3. Restaurar para banco vazio em PostgreSQL 17.6 isolado, sem acesso de rede a serviços externos e sem credenciais produtivas, usando pg_restore --exit-on-error --single-transaction.
-4. Validar versão, integridade referencial, flyway_schema_history, V83/checksum 1768329388, contagens e inicialização da candidata contra o clone.
-5. Se backup, hash, sidecar, restore, integridade ou checksum falhar, interromper. Não executar Flyway repair, clean, outOfOrder, downgrade ou restore sobre produção.
-
-## Merge e publicação após autorização final
-
-1. Reconfirmar main, release/0.2.0-v83, a candidata e o diff final. Se main avançou, se houver migration ou mudança não qualificada, parar e reconciliar.
-2. Abrir ou validar PR controlado para main, revisar o diff e os checks. Merge somente após backup e restore aprovados; não fazer merge direto local nem incluir worktrees independentes.
-3. Transferir/importar a imagem existente novexa-api:release02-0.3.0-rc.1-be88c72 pelo procedimento autorizado. Registrar digest remoto de registry após envio autorizado e compará-lo aos digests locais. Não reconstruir na Oracle.
-4. Manter profile prod, datasource e variáveis oficiais; não imprimir segredos nem substituir CORS produtivo. Iniciar backend candidato sobre V83; Flyway valida, sem migration para aplicar.
-5. Confirmar ARM64, liveness/readiness HTTP 200, estabilidade sem reinício/OOM, logs sem erro crítico, Flyway máximo V83 e checksum 1768329388.
-6. Com backend saudável e Preview isolado aprovado, promover o frontend ERP pela configuração oficial Vercel. Não usar o ZIP local. Não alterar/redeployar Site-Loja.
-7. Smoke não destrutivo: login autorizado, rotas SPA, CORS, leitura de produto, imagem existente, catálogo e validação de sacola sem concluir pedido. Não testar upload no bucket produtivo nem publicar/despublicar produtos reais.
-8. Confirmar dados, estoque, Caixa/Financeiro, vínculos, composição, imagens/URLs assinadas e Site-Loja sem mudanças inesperadas. Registrar IDs, commits, hashes e health checks.
-
-## Critérios de sucesso
-
-- Referências compatíveis com a candidata e V83.
-- Backup, sidecar, hash, listagem e restore PG 17.6 aprovados.
-- Imagem importada corresponde ao artefato ARM64 qualificado e inicia em profile prod.
-- Backend saudável e Flyway validando V83/checksum esperado.
-- Preview validado contra API/banco isolados; frontend oficial compatível.
-- Smoke de leitura/autenticação passa sem alteração comercial.
-- Dados e Object Storage existentes permanecem disponíveis; Site-Loja continua no deployment atual.
-
-## Interrupção
-
-Interromper em divergência de refs, falta de acesso/autorização, backup/restore inválido, erro de checksum ou integridade, falha de importação/readiness, Preview sem API isolada, incompatibilidade de contrato, erro crítico ou qualquer alteração inesperada em dados, estoque, vendas, Caixa, imagens ou publicação.
+Interromper diante de refs divergentes; backup/sidecar/hash/restore inválidos; checksum ou integridade divergentes; migration inesperada; imagem/digest/arquitetura incorretos; readiness/liveness falhos; Vercel apontando para origem inesperada; contrato incompatível; reinício/OOM; ou mudança de dados/imagens/estoque/financeiro.
 
 ## Rollback
 
-Como não há migration nova, rollback normal é de aplicação:
+1. Reverter backend para a imagem V83 registrada antes da janela e confirmar health.
+2. Reverter alias frontend para o deployment Vercel V83 atual registrado (`dpl_FGDbcJbzBDEF79b8DZJadkqX342g`), sem expor ou usar produção como Preview.
+3. Manter PostgreSQL em V83. Não executar downgrade, `repair`, `clean`, `outOfOrder` nem restore automático como rollback comum.
+4. Preservar Site-Loja, dados, objetos, referências e URLs assinadas. Se houver evidência de corrupção, interromper operações e aplicar o plano de recuperação aprovado usando o backup verificado.
 
-1. Restaurar a imagem/backend V83 registrada antes da janela e confirmar health.
-2. Reverter o alias frontend para o deployment Vercel V83 registrado.
-3. Manter banco em V83; não executar downgrade, repair/outOfOrder, restore automático ou alteração de dados como rollback comum.
-4. Preservar Site-Loja, URLs assinadas, objetos do Object Storage e dados de clientes.
-5. Em evidência de corrupção, interromper operações e seguir recuperação aprovada com backup verificado.
-
-**Parecer atual: NO-GO para publicação.** SSH produtivo, backup/restore atual e Preview isolado ainda não concluídos. A publicação requer conclusão dos gates e autorização final do proprietário.
+**Parecer:** preparado para autorização final; não executar push, merge, deploy ou promoção antes dela.
