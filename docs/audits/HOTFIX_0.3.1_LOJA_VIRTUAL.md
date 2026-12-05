@@ -1,6 +1,6 @@
 # Hotfix 0.3.1 | Produtos da Loja Virtual
 
-**Parecer técnico** — GO para homologação local em 05/12/2026. A publicação depende da aprovação do proprietário.
+**Parecer técnico** — GO; hotfix 0.3.1 publicado em produção em 05/12/2026, sem migrations e com rollback 0.3.0 preservado.
 
 ## Origem do aviso e contrato de descrição
 
@@ -35,8 +35,12 @@ No Site-Loja, consultado somente para leitura no commit `85ae1d129f86c6d3a27aa8f
 3. Com **Sem imagem** ativo, pesquise `UX03-003`. Abra **1 aviso** e feche com Escape. Selecione o card novamente e confira que a pesquisa continua preenchida.
 4. Limpe a busca e confirme que **Arroz integral 1 kg** tem apenas **Publicar**, apesar de estar sem descrição. **Água mineral 1 L**, sem imagem, ainda pede confirmação. Os dados são sintéticos.
 
-## Janela de publicação após aprovação
+## Registro de publicação — 05/12/2026
 
-Reaplicar o [procedimento da 0.3.0](../deploy/PROCEDIMENTO_PUBLICACAO_0.3.0.md) com as referências da janela e artefatos produzidos do commit aprovado. Preparar a imagem ARM64 do backend para a Oracle e conferir as origens da configuração oficial do frontend na Vercel. Levar o backend à prontidão antes de permitir que a integração do Git com a Vercel disponibilize o frontend que envia `NAO_PUBLICADOS` e `SEM_IMAGEM`. Validar V83 e o smoke de leitura. Para rollback, reverter primeiro o frontend para o deployment 0.3.0 registrado na janela, depois o backend para a imagem 0.3.0. Preservar PostgreSQL V83 e Object Storage.
-
-Imagem produtiva, Vercel e smoke produtivo ficam para a janela autorizada. O build frontend local aponta somente para loopback.
+- **Git:** fast-forward de `main` de `bd28dc481c9cecd260727302bc1d98e3a3cb7da4` para `02f3cf5eaf34ffd7d904280b1de4abf1af330076`. Tag anotada `0.3.1` aponta para esse commit.
+- **Backend:** imagem ARM64 `novexa-api:hotfix-0.3.1-02f3cf5`; config/Image ID `sha256:3ad7041575de3b8b8ee6d6c0b96320aa36c781f9ec40133b61c0a145debe274a`; índice OCI local `sha256:de36e35978360df0a522c8de162a74f860070ddaca26093acaa02d28dc0cb931`; JAR SHA-256 `3f286e1ec92e5c7706fd297a1c00f012bb97ce698b149cc4567971e66557db57`; tar transferido SHA-256 `d527978814f8620456b7969085fe1cfd4181d2c32dc00c5890fc253b5943ca68`. O container está healthy, readiness/liveness UP, zero reinícios/OOM. Flyway validou 75 migrations e não aplicou migration.
+- **Banco/backup:** PostgreSQL 17.6, V83 checksum `1768329388`. Backup `/var/backups/novexa-postgres/novexa-postgres-20261205T044703Z-4b487a7e.dump`, 1.768.625 bytes, SHA-256 `803aea49f473afb827645bde4fef670d5f775bc4b207c6ce0d9c61e30024cec7`; sidecar 671 bytes, ambos modo `0600`. `--no-prune` confirmou `removidos=0`; listagem e restore isolado passaram. Clone em `network none`/tmpfs: 75 migrations, V83 checksum correto, 203 FKs válidas.
+- **Smoke API:** readiness/liveness HTTP 200; `GET /produtos` sem token 401; CORS preflight da origem oficial autorizada. Nenhuma operação comercial, alteração de estoque ou escrita em Object Storage.
+- **Frontend:** Vercel deployment `dpl_2GrZKmieuksEiChfauxoC7b8mS74`, READY no commit `02f3cf5e`, alias oficial `https://novexa-erp.vercel.app`; `/minha-loja-virtual` respondeu HTTP 200. Sem credencial produtiva de teste, a tela autenticada e o console do navegador não foram verificados. O bypass temporário usado no GET foi revogado e `protectionBypass` confirmado vazio. Site-Loja permaneceu inalterado.
+- **Rollback:** backend `novexa-api:release02-0.3.0-rc.1-be88c72` (config `sha256:7cabccddef629d7857cffabbd6d574100f174aa57378f5e588c5f3419c6b23e7`); frontend deployment `dpl_B2QBb8V65zCFKEMyKb8xX4CxxtDt`; PostgreSQL permanece V83, sem downgrade/restauração automática. Override ativo em `/home/ubuntu/novexa-hotfix-031/compose.hotfix.yml`; compose original e demais 16 overlays foram preservados.
+- **OpenSpec:** change arquivada após publicação. O delta foi arquivado sem sincronização de specs porque a capability `publicacao-loja-virtual` ainda tem uma mudança fundacional ativa; ela foi preservada sem alteração para evitar incorporar requisitos pendentes fora deste hotfix.

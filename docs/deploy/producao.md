@@ -1,5 +1,8 @@
 # Publicação do Novexa: Oracle Cloud VM / Docker
 
+## Publicação 05/12/2026 — Hotfix 0.3.1
+
+O hotfix foi integrado por fast-forward e publicado após o backend ARM64 qualificado: `main` e tag anotada `0.3.1` apontam para `02f3cf5eaf34ffd7d904280b1de4abf1af330076`. Backend `novexa-api:hotfix-0.3.1-02f3cf5` (`linux/arm64`, config `sha256:3ad7041575de3b8b8ee6d6c0b96320aa36c781f9ec40133b61c0a145debe274a`, JAR `3f286e1ec92e5c7706fd297a1c00f012bb97ce698b149cc4567971e66557db57`) e Vercel `dpl_2GrZKmieuksEiChfauxoC7b8mS74` READY no alias `novexa-erp.vercel.app`. Backup fresco `novexa-postgres-20261205T044703Z-4b487a7e.dump`, 1.768.625 bytes, SHA-256 `803aea49f473afb827645bde4fef670d5f775bc4b207c6ce0d9c61e30024cec7`; `--no-prune`, sidecar e restore PG17.6 aprovados. Schema permaneceu V83/checksum `1768329388`; nenhuma migration aplicada. Rollback: imagem `novexa-api:release02-0.3.0-rc.1-be88c72`, Vercel `dpl_B2QBb8V65zCFKEMyKb8xX4CxxtDt`; manter V83 e não restaurar automaticamente. Smoke sem autenticação: probes UP, catálogo administrativo sem token 401, CORS oficial 200 e SPA `/minha-loja-virtual` HTTP 200. Não houve operações comerciais nem escrita no Object Storage; o Site-Loja não foi alterado. Não havia conta produtiva autorizada para validar a tela autenticada.
 ## Publicação 05/12/2026 — Release 0.3.0
 
 A release 0.3.0 foi publicada a partir de release/0.3.0-rc.1, commit 86ed52986a67126f9b6cd8ad2c6d05bd28917e53, por fast-forward normal da main desde fb9ea28481ed1a8a7c524dea58ab2ab3bee0541d. A tag anotada 0.3.0 aponta para o commit publicado. A release inclui Ondas 0–2 e TASK-UX-12; TASK-UX-13.2.1 continua excluída.
