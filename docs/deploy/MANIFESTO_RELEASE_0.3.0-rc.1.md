@@ -1,7 +1,7 @@
-# Manifesto da candidata Novexa ERP 0.3.0-rc.1
+# Manifesto da release Novexa ERP 0.3.0
 
-**Estado:** candidata local; sem push, registry, Oracle Cloud, Vercel ou produção.
-**Versão proposta:** 0.3.0-rc.1 (identificador local sujeito à política de versionamento vigente).
+**Estado:** publicada em produção em 2026-12-05; backend Oracle ARM64 e frontend Vercel READY.
+**Versão publicada:** 0.3.0; tag 0.3.0 aponta para o commit de código publicado.
 **Branch:** release/0.3.0-rc.1
 **Commit de código e origem dos artefatos:** be88c72d4d17e507584c8840005a22efc58e12a9
 **Base UX12:** 19f94b23245e4ffe41cb4e07b9984de24a7d992f
@@ -31,7 +31,7 @@
 | ZIP do frontend local | frontend-release02-0.3.0-rc.1-local-preview.zip; 710.021 bytes | 331ed830ae31961fd12a044f3753c4c67a503d37430f8a31800ea1e36ea3de44 |
 | Dump sintético PG 17.6 | novexa-release02-pg176-v83.dump; 355.714 bytes; 778 entradas TOC conforme cabeçalho de pg_restore --list (789 foi erro documental de contagem) | 9d3a6e90ad46821b73f28e7ad4844cadc236b80f431f8bdd9bf50554cb92bf8b |
 
-A imagem foi construída usando o runtime V83 local já qualificado, substituindo apenas /app/app.jar; o JAR extraído da imagem confere com o hash acima. O container linux/arm64 emulado iniciou contra PG 17.6 sintético; readiness HTTP 200/UP, login autenticado e leitura de produtos passaram. A imagem ainda não foi enviada a registry e, portanto, não há digest remoto. O ZIP frontend aponta para API loopback e serve apenas à homologação local; nunca promovê-lo à Vercel.
+A imagem foi construída usando o runtime V83 local já qualificado, substituindo apenas /app/app.jar; o JAR extraído da imagem confere com o hash acima. O container linux/arm64 emulado iniciou contra PG 17.6 sintético; readiness HTTP 200/UP, login autenticado e leitura de produtos passaram. A imagem não foi enviada a registry: foi transferida como arquivo Docker e importada no host Oracle. O manifesto ARM64 usado em produção tem digest sha256:00f6b9562b158057b043de25a5e286e27cee0ebb9168013d362f49be405d5ca6; o Image ID no daemon é sha256:7cabccddef629d7857cffabbd6d574100f174aa57378f5e588c5f3419c6b23e7. O ZIP frontend aponta para API loopback e serve apenas à homologação local; nunca promovê-lo à Vercel.
 
 ## Banco
 
@@ -57,4 +57,17 @@ PostgreSQL 17.6 sintético, sem dados reais. Flyway validou/aplicou 75 migration
 - Manifesto detalhado de hashes frontend: C:\Users\lucas\AppData\Local\Temp\novexa-release02-frontend-artifact-sha256.json
 - Dump/restore sintético: C:\Users\lucas\AppData\Local\Temp\novexa-release02-artifacts\novexa-release02-pg176-v83.dump
 
-A revisão pontual deve conferir o HEAD atual da branch release/0.3.0-rc.1. O source revision dos binários é be88c72d4d17e507584c8840005a22efc58e12a9; commits posteriores da branch contêm apenas documentação/manifesto.
+HEAD de código publicado: 86ed52986a67126f9b6cd8ad2c6d05bd28917e53. O source revision dos binários é be88c72d4d17e507584c8840005a22efc58e12a9. A branch release/0.3.0-rc.1 e a tag 0.3.0 preservam essa referência.
+
+## Publicação em produção — 2026-12-05
+
+- **Git:** main avançada por fast-forward de fb9ea28481ed1a8a7c524dea58ab2ab3bee0541d para 86ed52986a67126f9b6cd8ad2c6d05bd28917e53. A branch release/0.3.0-rc.1 e a tag anotada 0.3.0 apontam para o commit de código 86ed52986a67126f9b6cd8ad2c6d05bd28917e53. TASK-UX-13.2.1 continua excluída.
+- **Backup imediatamente anterior:** /var/backups/novexa-postgres/novexa-postgres-20261205T031750Z-b7d06e22.dump, 1.768.625 bytes, SHA-256 8df065a0ad920a0ea4b6943a47d5046dae4fa9d490b1da70cc07fc077236e514; sidecar correspondente, modo 0600, criado por novexa-postgres-backup --no-prune sem remoções. Listagem pg_restore e restore integral isolado foram aprovados.
+- **Restore:** PostgreSQL 17.6 isolado, container sem rede pública; 75 migrations Flyway válidas, V83 checksum 1768329388, zero migrations executadas pela publicação, 203 FKs validadas e zero índices inválidos. Uma CHECK não validada permanece no schema externo Supabase realtime, fora dos domínios ERP.
+- **Backend:** imagem novexa-api:release02-0.3.0-rc.1-be88c72, linux/arm64, manifesto OCI da plataforma sha256:00f6b9562b158057b043de25a5e286e27cee0ebb9168013d362f49be405d5ca6, Image ID sha256:7cabccddef629d7857cffabbd6d574100f174aa57378f5e588c5f3419c6b23e7; JAR SHA-256 a7fcaf5c2cd33034c7ab46e80bfdb21fc57cd94b7ba4ddcb94fb4b8b6499c9aa. Container d350963ce1fc7784ec0345d734d44cd8e4dca20f8b1c5600c6cfd35266034b04 ficou healthy, zero reinícios/OOM; readiness e liveness HTTP 200. Flyway validou V83, sem migration pendente; Hibernate validate iniciou.
+- **Frontend:** deployment Vercel dpl_4FHkhci9dxq9Rr1ZU6uEC8iS9sZX, READY, source SHA 86ed52986a67126f9b6cd8ad2c6d05bd28917e53, aliases novexa-erp.vercel.app e novexa-erp-orion-4009.vercel.app. O bundle usa https://163-176-231-214.sslip.io e não contém loopback. Rotas SPA /, /produtos e /financeiro retornaram HTTP 200.
+- **Smoke não destrutivo:** GET /produtos sem token retornou 401, confirmando a barreira de autenticação. GET do catálogo com identificador sintético inválido retornou 400. Site-Loja permaneceu no deployment dpl_DjAhU6SYooHefjBLnEU5vntVE2vp READY e sua página pública retornou 200; não houve redeploy nem escrita no bucket.
+- **CORS:** preflight da origem oficial https://novexa-erp.vercel.app retornou 200 e Access-Control-Allow-Origin correspondente.
+- **Limites:** não havia conta produtiva de teste autorizada para smoke autenticado; não foram exercitados dados de dashboard, PDV ou cadastros reais. Não houve GET de URL assinada de imagem nesta janela nem upload/escrita no Object Storage. A política funcional da V83 permanece sem revalidação jurídica.
+- **Auditoria de dependências Vercel:** npm audit reportou 10 moderadas, 1 alta e 1 crítica na árvore completa. npm audit --omit=dev reportou 1 alta em react-router 7.18.3 e 1 moderada em react-router-dom 7.18.3; os advisories de React Router listam modos Framework SSR/RSC, ausentes da aplicação Vite SPA publicada. A crítica em cross-spawn 7.0.6 é transitiva de ferramenta de desenvolvimento e descreve execução de batch files no Windows; o build da Vercel ocorreu em Linux. São pendências de atualização de dependências para acompanhamento separado, sem alteração da candidata nesta janela.
+- **Rollback:** backend anterior novexa-api:kit-combo-v83-220583fe, Image ID sha256:ca8e2825e6dab9de0be3795a697d2b966373606680798950af72737714bb4926; frontend dpl_FGDbcJbzBDEF79b8DZJadkqX342g. Manter o banco em V83; não fazer downgrade nem restaurar automaticamente o dump.

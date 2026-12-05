@@ -1,3 +1,11 @@
+## Release 0.3.0 — produção (05/12/2026)
+
+A versão atual é 0.3.0, código 86ed52986a67126f9b6cd8ad2c6d05bd28917e53, branch main e tag anotada 0.3.0; release/0.3.0-rc.1 preserva o mesmo commit de código. Inclui Ondas 0–2 e TASK-UX-12. TASK-UX-13.2.1 segue excluída e em change independente. A aplicação continua no PostgreSQL 17.6 / Flyway V83, checksum 1768329388, sem migration nova.
+
+Backend ativo: novexa-api:release02-0.3.0-rc.1-be88c72, ARM64, deployment Vercel dpl_4FHkhci9dxq9Rr1ZU6uEC8iS9sZX READY no domínio novexa-erp.vercel.app. Backup pré-publicação validado em 2026-12-05: novexa-postgres-20261205T031750Z-b7d06e22.dump, SHA-256 8df065a0ad920a0ea4b6943a47d5046dae4fa9d490b1da70cc07fc077236e514.
+
+Rollback de aplicação: backend V83 novexa-api:kit-combo-v83-220583fe e frontend dpl_FGDbcJbzBDEF79b8DZJadkqX342g. Não reverter schema nem restaurar backup automaticamente. Site-Loja não foi redeployado. Limitações de smoke autenticado, upload Object Storage e URL assinada estão registradas em docs/deploy/MANIFESTO_RELEASE_0.3.0-rc.1.md.
+
 ## PostgreSQL V83 e conversão para Kit/Combo — produção (03/12/2026)
 
 A release **V83 (`fix-kit-combo-existing-product`)** foi publicada e integrada em produção (`main` e `release/0.2.0-v83`, preservando `release/0.2.0-v81` e `release/0.2.0-v82`):

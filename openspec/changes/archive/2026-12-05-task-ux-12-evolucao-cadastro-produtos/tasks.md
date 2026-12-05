@@ -62,7 +62,10 @@
 - A cópia sintética não contém Loja Virtual; a publicação de produto composto não foi transacionada. A regra de elegibilidade vigente é preservada e informada na interface.
 - O fluxo de imagem foi validado com testes browser e serviço; nenhuma escrita foi feita no Object Storage produtivo.
 
-## Workflow follow-up
+## Release 0.3.0
 
-- Aguardar a homologação prática do proprietário antes de promover outra baseline.
-- Arquivar esta change somente depois da homologação do proprietário e autorização aplicável.
+- Publicada em produção em 2026-12-05 a partir do commit 86ed52986a67126f9b6cd8ad2c6d05bd28917e53; tag 0.3.0 criada.
+- Qualificação PostgreSQL 17.6: restore isolado do backup fresco aprovado, Flyway validou as 75 migrations até V83, checksum 1768329388, Hibernate validate e integridade referencial aprovados; sem migration nova.
+- Imagem ARM64 aprovada implantada sem rebuild; readiness/liveness 200, container healthy sem reinício/OOM. Frontend Vercel READY no domínio oficial após backend saudável.
+- Smokes produtivos foram somente leitura; autenticação UI, dados reais de módulos, URL assinada de imagem e upload OCI não foram testados nesta janela. Evidências e limites em docs/deploy/MANIFESTO_RELEASE_0.3.0-rc.1.md.
+- TASK-UX-13.2.1 permanece fora desta release e não foi arquivada.
