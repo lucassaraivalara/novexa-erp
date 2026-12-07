@@ -15,18 +15,13 @@ export type PendenciaPublicacao = {
     descricao: string;
     camposResponsaveis: string[];
     orientacao: string;
-    acao: "EDITAR_PRODUTO" | "ATIVAR_LOJA" | "REVISAR_CLASSIFICACAO" | "NENHUMA";
+    acao: "EDITAR_PRODUTO" | "ATIVAR_LOJA" | "NENHUMA";
+    informativo?: boolean;
+    /** Alias de compatibilidade durante a transição do backend 0.3.1. */
     confirmavel?: boolean;
 };
 
 export type PendenciaPublicacaoLoja = PendenciaPublicacao;
-
-export type ClassificacaoOnline = {
-    classificacao: "AUTOMATICA" | "PERMITIDO" | "RESTRITO";
-    justificativa: string | null;
-    revisorId: number | null;
-    revisadoEm: string | null;
-};
 
 export type ProdutoLojaVirtual = {
     produtoId: number;
@@ -42,7 +37,6 @@ export type ProdutoLojaVirtual = {
     exposicaoPermitida: boolean;
     motivo: string | null;
     pendencias?: PendenciaPublicacaoLoja[];
-    classificacaoOnline?: ClassificacaoOnline;
     disponibilidade: {
         elegibilidade: { motivo: string | null; pendencias?: PendenciaPublicacao[] };
         disponibilidade?: "UNCONTROLLED" | "SOLD_OUT" | "AVAILABLE" | null;

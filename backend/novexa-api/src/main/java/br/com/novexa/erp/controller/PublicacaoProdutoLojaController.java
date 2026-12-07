@@ -38,19 +38,12 @@ public class PublicacaoProdutoLojaController {
     @PutMapping("/{produtoId}/publicacao")
     public PublicacaoProdutoLojaResultadoDTO alterar(@PathVariable Long lojaId, @PathVariable Long produtoId,
             @Valid @RequestBody PublicacaoProdutoLojaRequestDTO pedido, @AuthenticationPrincipal UsuarioAutenticado usuario) {
-        return service.alterar(lojaId, produtoId, pedido.publicado(), Boolean.TRUE.equals(pedido.confirmarAvisos()), usuario);
+        return service.alterar(lojaId, produtoId, pedido.publicado(), usuario);
     }
 
     @PutMapping("/publicacoes")
     public List<PublicacaoProdutoLojaResultadoDTO> lote(@PathVariable Long lojaId,
             @Valid @RequestBody PublicacaoProdutoLojaLoteRequestDTO pedido, @AuthenticationPrincipal UsuarioAutenticado usuario) {
-        return service.alterarLote(lojaId, pedido.produtoIds(), pedido.publicado(), Boolean.TRUE.equals(pedido.confirmarAvisos()), usuario);
-    }
-
-    @PutMapping("/{produtoId}/classificacao-online")
-    public ClassificacaoOnlineDTO revisarClassificacao(@PathVariable Long lojaId, @PathVariable Long produtoId,
-            @Valid @RequestBody RevisaoClassificacaoOnlineRequestDTO pedido,
-            @AuthenticationPrincipal UsuarioAutenticado usuario) {
-        return service.revisarClassificacao(lojaId, produtoId, pedido, usuario);
+        return service.alterarLote(lojaId, pedido.produtoIds(), pedido.publicado(), usuario);
     }
 }

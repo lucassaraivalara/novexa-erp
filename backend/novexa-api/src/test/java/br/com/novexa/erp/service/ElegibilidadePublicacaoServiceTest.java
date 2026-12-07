@@ -102,48 +102,81 @@ class ElegibilidadePublicacaoServiceTest {
     }
 
     @Test
-    void sinaisAutomaticosPedemRevisaoSemDeclararRestricaoLegal() {
+    void palavrasNoNomeOuCategoriaNaoCriamBloqueioOuRevisao() {
         var empresa = new EmpresaEntity();
         var categoriaFumigenos = new CategoriaProdutoEntity(empresa, "Fumígenos", true);
 
         var tabaco = produto("UN");
-        tabaco.setNome("Tabaco Hakkah 20g");
+        tabaco.setNome("Vape Piteira de metal");
         tabaco.setCategoria(categoriaFumigenos);
         var sinal = elegibilidade.avaliar(tabaco);
-        assertThat(sinal.motivo()).isEqualTo(ElegibilidadePublicacaoService.Motivo.CLASSIFICACAO_PENDENTE);
-        assertThat(sinal.pendencias()).anySatisfy(p -> {
-            assertThat(p.codigo()).isEqualTo("CLASSIFICACAO_PENDENTE");
-            assertThat(p.confirmavel()).isFalse();
-            assertThat(p.acao()).isEqualTo(PendenciaPublicacaoLojaDTO.Acao.REVISAR_CLASSIFICACAO);
-        });
-
-        var pendencia = elegibilidade.descreverPendencias(tabaco).stream()
-                .filter(p -> p.codigo().equals("CLASSIFICACAO_PENDENTE")).findFirst().orElseThrow();
-        assertThat(pendencia.categoria()).isEqualTo(PendenciaPublicacaoLojaDTO.Categoria.RESTRICAO);
-        assertThat(pendencia.camposResponsaveis()).containsExactly("nome", "categoria", "classificação regulatória");
-        assertThat(pendencia.orientacao()).contains("não decide a permissão");
-        assertThat(pendencia.acao()).isEqualTo(PendenciaPublicacaoLojaDTO.Acao.REVISAR_CLASSIFICACAO);
+        assertThat(sinal.elegivel()).isTrue();
+        assertThat(sinal.motivo()).isNull();
+        assertThat(sinal.pendencias()).noneMatch(p -> p.codigo().contains("CLASSIFICACAO"));
+        assertThat(elegibilidade.avaliarTodos(tabaco)).isEmpty();
 
         var todasPendencias = produto("UN");
         todasPendencias.setAtivo(false);
-        todasPendencias.setNome("Tabaco Hakkah 20g");
+        todasPendencias.setNome("Vape Piteira de metal");
         todasPendencias.setCategoria(categoriaFumigenos);
         assertThat(elegibilidade.avaliarTodos(todasPendencias)).containsExactly(
-                ElegibilidadePublicacaoService.Motivo.PRODUTO_INATIVO,
-                ElegibilidadePublicacaoService.Motivo.CLASSIFICACAO_PENDENTE);
+                ElegibilidadePublicacaoService.Motivo.PRODUTO_INATIVO);
         assertThat(elegibilidade.avaliar(todasPendencias).motivo())
                 .isEqualTo(ElegibilidadePublicacaoService.Motivo.PRODUTO_INATIVO);
 
         var acessorio = produto("UN");
-        acessorio.setNome("Piteira de metal");
+        acessorio.setNome("Vape Piteira de metal");
         acessorio.setCategoria(categoriaFumigenos);
-        acessorio.setClassificacaoOnline(ClassificacaoOnline.PERMITIDO);
         assertThat(elegibilidade.avaliar(acessorio).elegivel()).isTrue();
+    }
 
-        var portaTabaco = produto("UN");
-        portaTabaco.setNome("Porta tabaco");
-        assertThat(elegibilidade.avaliar(portaTabaco).motivo())
-                .isEqualTo(ElegibilidadePublicacaoService.Motivo.CLASSIFICACAO_PENDENTE);
+    @Test
+    void bloqueiaSomenteNcmsDeProdutosFumigenosEdispositivosDef() {
+        for (var ncm : List.of("24021000", "24022000", "24029000", "24031100", "24031900",
+                "24041100", "24041200", "24041900", "85434000")) {
+            var produto = produto("UN");
+            produto.setNcm(ncm);
+
+            var resultado = elegibilidade.avaliar(produto);
+
+            assertThat(resultado.elegivel()).as("NCM %s", ncm).isFalse();
+            assertThat(resultado.motivo()).as("NCM %s", ncm)
+                    .isEqualTo(ElegibilidadePublicacaoService.Motivo.PRODUTO_RESTRITO_NCM);
+            assertThat(resultado.pendencias()).anySatisfy(p -> {
+                assertThat(p.codigo()).isEqualTo("PRODUTO_RESTRITO_NCM");
+                assertThat(p.informativo()).isFalse();
+                assertThat(p.camposResponsaveis()).contains("NCM: " + ncm);
+                assertThat(p.acao()).isEqualTo(PendenciaPublicacaoLojaDTO.Acao.EDITAR_PRODUTO);
+            });
+        }
+    }
+
+    @Test
+    void naoGeneralizaNcmOuPalavrasParaProibirAcessoriosEProdutosSemClasseRestrita() {
+        var empresa = new EmpresaEntity();
+        var categoriaFumigenos = new CategoriaProdutoEntity(empresa, "Fumígenos", true);
+        for (var ncm : new String[]{null, "82041200", "24039100", "24039910", "24049100", "24049200"}) {
+            var produto = produto("UN");
+            produto.setNcm(ncm);
+            produto.setNome("Pipe wrench ou acessório vape");
+            produto.setCategoria(categoriaFumigenos);
+
+            assertThat(elegibilidade.avaliar(produto).elegivel()).as("NCM %s", ncm).isTrue();
+            assertThat(elegibilidade.avaliar(produto).pendencias())
+                    .noneMatch(p -> p.codigo().equals("PRODUTO_RESTRITO_NCM"));
+        }
+    }
+
+    @Test
+    void classificacaoHistoricaRestritaContinuaBloqueandoMesmoComNcmPermitido() {
+        var produto = produto("UN");
+        produto.setNcm("82041200");
+        produto.setClassificacaoOnline(ClassificacaoOnline.RESTRITO);
+
+        assertThat(elegibilidade.avaliar(produto).motivo())
+                .isEqualTo(ElegibilidadePublicacaoService.Motivo.PRODUTO_RESTRITO);
+        assertThat(elegibilidade.avaliarTodos(produto))
+                .containsExactly(ElegibilidadePublicacaoService.Motivo.PRODUTO_RESTRITO);
     }
 
     @Test
@@ -156,15 +189,15 @@ class ElegibilidadePublicacaoServiceTest {
         assertThat(resultado.motivo()).isEqualTo(ElegibilidadePublicacaoService.Motivo.PRODUTO_RESTRITO);
         assertThat(resultado.pendencias()).anySatisfy(p -> {
             assertThat(p.codigo()).isEqualTo("PRODUTO_RESTRITO");
-            assertThat(p.confirmavel()).isFalse();
+            assertThat(p.informativo()).isFalse();
             assertThat(p.categoria()).isEqualTo(PendenciaPublicacaoLojaDTO.Categoria.RESTRICAO);
-            assertThat(p.orientacao()).contains("não remove esta restrição");
+            assertThat(p.orientacao()).contains("registro histórico");
             assertThat(p.acao()).isEqualTo(PendenciaPublicacaoLojaDTO.Acao.NENHUMA);
         });
     }
 
     @Test
-    void cadastroIncompletoEEstoqueZeradoSaoAvisosConfirmaveis() {
+    void cadastroIncompletoEEstoqueZeradoSaoAvisosInformativos() {
         var empresa = new EmpresaEntity();
         empresa.setControlaEstoque(true);
         var produto = produto("UN");
@@ -174,10 +207,9 @@ class ElegibilidadePublicacaoServiceTest {
         var resultado = elegibilidade.avaliar(produto);
 
         assertThat(resultado.elegivel()).isTrue();
-        assertThat(resultado.exigeConfirmacao()).isTrue();
         assertThat(resultado.pendencias()).extracting(p -> p.codigo())
                 .contains("IMAGEM_AUSENTE", "CATEGORIA_AUSENTE", "ESTOQUE_ZERADO");
-        assertThat(resultado.pendencias()).allSatisfy(p -> assertThat(p.confirmavel()).isTrue());
+        assertThat(resultado.pendencias()).allSatisfy(p -> assertThat(p.informativo()).isTrue());
     }
 
     @Test

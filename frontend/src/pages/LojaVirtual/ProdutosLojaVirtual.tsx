@@ -4,25 +4,23 @@ import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import ImageNotSupportedOutlinedIcon from "@mui/icons-material/ImageNotSupportedOutlined";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
-import { Alert, Avatar, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, FormControlLabel, IconButton, InputAdornment, Paper, Popover, Radio, RadioGroup, Stack, TablePagination, TextField, Typography, useMediaQuery, useTheme } from "@mui/material";
+import { Alert, Avatar, Box, Button, Checkbox, Chip, IconButton, InputAdornment, Paper, Popover, Stack, TablePagination, Typography, useMediaQuery, useTheme } from "@mui/material";
 import { LojaCabecalho, LojaIndicadores } from "./LojaVirtualVisual";
 import { lojaTabelaSx } from "./lojaTabelaSx";
 import AppTable, { type Coluna } from "../../components/ui/AppTable";
 import CampoTexto from "../../components/ui/CampoTexto";
 import LoadingState from "../../components/ui/LoadingState";
 import EmptyState from "../../components/ui/EmptyState";
-import { alterarPublicacaoLojaVirtual, alterarPublicacoesLojaVirtual, consultarResumoProdutosLojaVirtual, listarProdutosLojaVirtual, mensagemLojaVirtual, revisarClassificacaoOnlineLojaVirtual } from "../../services/lojaVirtualService";
+import { alterarPublicacaoLojaVirtual, alterarPublicacoesLojaVirtual, consultarResumoProdutosLojaVirtual, listarProdutosLojaVirtual, mensagemLojaVirtual } from "../../services/lojaVirtualService";
 import type { LojaVirtual, PendenciaPublicacaoLoja, ProdutoLojaVirtual, ResultadoPublicacaoLoja, ResumoProdutosLojaVirtual, SituacaoProdutosLoja } from "../../types/lojaVirtual";
 import type { PaginaResponse } from "../../types/paginacao";
-import { obterSessao } from "../../utils/auth/sessao";
 
 const motivos: Record<string, string> = {
     PRODUTO_INATIVO: "Produto inativo. Reative-o no cadastro antes de publicar.",
     PRECO_INVALIDO: "Preço inválido. Informe um preço de venda maior que zero no cadastro.",
     PRODUTO_COMPOSTO: "Kits e produtos compostos não podem ser publicados nesta etapa.",
-    CLASSIFICACAO_PENDENTE: "A classificação precisa ser revisada por um ADMIN antes da publicação.",
+    PRODUTO_RESTRITO_NCM: "O NCM cadastrado identifica um produto com oferta online proibida. Confira a classificação fiscal; a publicação permanece bloqueada enquanto ela estiver registrada.",
     PRODUTO_RESTRITO: "Este produto está sujeito a uma restrição de exposição neste canal e não pode ser publicado.",
-    CONFIRMACAO_AVISOS_NECESSARIA: "Confirme os avisos dispensáveis antes de publicar.",
     LOJA_INATIVA: "Loja inativa. Ative a loja antes de publicar.",
     PRODUTO_NAO_ENCONTRADO: "Produto não encontrado. Atualize a lista antes de tentar novamente.",
 };
@@ -40,22 +38,25 @@ function pendenciasDoProduto(produto: ProdutoLojaVirtual): PendenciaPublicacaoLo
     const codigo = produto.motivo ?? produto.disponibilidade?.elegibilidade?.motivo ?? null;
     if (!codigo) return [];
     const lojaInativa = codigo === "LOJA_INATIVA";
-    const classificacaoPendente = codigo === "CLASSIFICACAO_PENDENTE";
     const produtoRestrito = codigo === "PRODUTO_RESTRITO";
+    const ncmRestrito = codigo === "PRODUTO_RESTRITO_NCM";
     return [{
         codigo,
         categoria: lojaInativa ? "LOJA" : "RESTRICAO",
-        titulo: lojaInativa ? "Loja inativa" : classificacaoPendente ? "Classificação precisa de revisão" : produtoRestrito ? "Produto com restrição de exposição" : "Impedimento informado pelo ERP",
+        titulo: lojaInativa ? "Loja inativa" : produtoRestrito ? "Produto com restrição de exposição" : ncmRestrito ? "Comercialização online vedada para este NCM" : "Impedimento informado pelo ERP",
         descricao: lojaInativa ? "A loja está inativa e não aceita novas publicações." : explicarMotivo(codigo),
-        camposResponsaveis: produtoRestrito ? ["Regra de exposição: produto restrito"] : classificacaoPendente ? ["classificação regulatória"] : [],
+        camposResponsaveis: produtoRestrito ? ["Regra de exposição: produto restrito"] : [],
         orientacao: produtoRestrito
             ? "A edição do cadastro não remove esta restrição. Selecione outro produto autorizado para a loja."
-            : classificacaoPendente
-                ? "Revise a classificação com um ADMIN; o texto do nome, sozinho, não decide a permissão."
-                : "",
-        acao: lojaInativa ? "ATIVAR_LOJA" : classificacaoPendente ? "REVISAR_CLASSIFICACAO" : "NENHUMA",
-        confirmavel: false,
+            : ncmRestrito ? "Confira o NCM com orientação fiscal. Enquanto esse enquadramento estiver cadastrado, a publicação permanece bloqueada."
+            : "",
+        acao: lojaInativa ? "ATIVAR_LOJA" : ncmRestrito ? "EDITAR_PRODUTO" : "NENHUMA",
+        informativo: false,
     }];
+}
+
+function ehInformativo(pendencia: PendenciaPublicacaoLoja): boolean {
+    return pendencia.informativo ?? pendencia.confirmavel ?? false;
 }
 
 function PendenciasProduto({ produto, pendencias, onAtivarLoja }: {
@@ -65,7 +66,7 @@ function PendenciasProduto({ produto, pendencias, onAtivarLoja }: {
 }) {
     const id = useId();
     const [ancora, setAncora] = useState<HTMLButtonElement | null>(null);
-    const bloqueios = pendencias.filter(item => !item.confirmavel).length;
+    const bloqueios = pendencias.filter(item => !ehInformativo(item)).length;
     const avisos = pendencias.length - bloqueios;
     const rotuloBloqueios = bloqueios > 0 ? `${bloqueios} bloqueio${bloqueios === 1 ? "" : "s"}` : "";
     const rotuloAvisos = avisos > 0 ? `${avisos} aviso${avisos === 1 ? "" : "s"}` : "";
@@ -98,7 +99,7 @@ function PendenciasProduto({ produto, pendencias, onAtivarLoja }: {
             </Stack>
             <Stack component="ul" spacing={1} sx={{ listStyle: "none", m: 0, p: 0 }}>
                 {pendencias.map(pendencia => <Box component="li" key={pendencia.codigo}>
-                    <Typography variant="body2" sx={{ fontWeight: 700 }} color={pendencia.confirmavel ? "warning.main" : "error.main"}>
+                    <Typography variant="body2" sx={{ fontWeight: 700 }} color={ehInformativo(pendencia) ? "warning.main" : "error.main"}>
                         {pendencia.titulo}
                     </Typography>
                     <Typography variant="body2">{pendencia.descricao}</Typography>
@@ -126,13 +127,6 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
     const [executando, setExecutando] = useState(false);
     const emOperacao = useRef(false);
     const [retorno, setRetorno] = useState<{ publicar: boolean; itens: ResultadoExibido[] } | null>(null);
-    const [confirmacao, setConfirmacao] = useState<{ produtoIds: number[]; produtos: ProdutoLojaVirtual[] } | null>(null);
-    const [produtoRevisao, setProdutoRevisao] = useState<ProdutoLojaVirtual | null>(null);
-    const [classificacaoRevisada, setClassificacaoRevisada] = useState<"PERMITIDO" | "RESTRITO">("PERMITIDO");
-    const [justificativaRevisao, setJustificativaRevisao] = useState("");
-    const [confirmouRevisao, setConfirmouRevisao] = useState(false);
-    const [erroRevisao, setErroRevisao] = useState("");
-    const [salvandoRevisao, setSalvandoRevisao] = useState(false);
 
     useEffect(() => {
         const timer = window.setTimeout(() => {
@@ -194,7 +188,7 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
         }));
     }
 
-    async function operar(ids: number[], publicar: boolean, lote: boolean, confirmarAvisos = false) {
+    async function operar(ids: number[], publicar: boolean, lote: boolean) {
         if (emOperacao.current || bloqueado || ids.length === 0) return;
         emOperacao.current = true;
         setExecutando(true);
@@ -202,16 +196,8 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
         setRetorno(null);
         try {
             const resultado = lote
-                ? await alterarPublicacoesLojaVirtual(loja.id, ids, publicar, confirmarAvisos)
-                : [await alterarPublicacaoLojaVirtual(loja.id, ids[0], publicar, confirmarAvisos)];
-            const aguardandoConfirmacao = resultado.filter(item => item.motivo === "CONFIRMACAO_AVISOS_NECESSARIA");
-            if (publicar && aguardandoConfirmacao.length > 0) {
-                const aguardandoIds = aguardandoConfirmacao.map(item => item.produtoId);
-                setConfirmacao({ produtoIds: aguardandoIds,
-                    produtos: linhas.filter(item => aguardandoIds.includes(item.produtoId)) });
-                setTentativa(anterior => anterior + 1);
-                return;
-            }
+                ? await alterarPublicacoesLojaVirtual(loja.id, ids, publicar)
+                : [await alterarPublicacaoLojaVirtual(loja.id, ids[0], publicar)];
             setRetorno({ publicar, itens: resultado.map(item => ({ ...item,
                 nome: linhas.find(linha => linha.produtoId === item.produtoId)?.nome ?? `Produto ${item.produtoId}` })) });
             const aprovados = new Set(resultado.filter(item => item.sucesso).map(item => item.produtoId));
@@ -230,49 +216,16 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
             void operar([produto.produtoId], false, false);
             return;
         }
-        if (!produto.motivo && pendenciasDoProduto(produto).some(item => item.confirmavel)) {
-            setConfirmacao({ produtoIds: [produto.produtoId], produtos: [produto] });
-            return;
-        }
         void operar([produto.produtoId], true, false);
     }
 
     function publicarSelecionados() {
         const produtosParaPublicar = linhas.filter(item => selecionados.includes(item.produtoId) && !item.publicado);
-        const publicaveis = produtosParaPublicar.filter(item => !item.motivo);
-        if (publicaveis.length === 0) {
-            void operar(produtosParaPublicar.map(item => item.produtoId), true, produtosParaPublicar.length > 1);
-            return;
-        }
-        if (publicaveis.some(item => pendenciasDoProduto(item).some(pendencia => pendencia.confirmavel))) {
-            setConfirmacao({ produtoIds: publicaveis.map(item => item.produtoId), produtos: publicaveis });
-            return;
-        }
         void operar(produtosParaPublicar.map(item => item.produtoId), true, produtosParaPublicar.length > 1);
     }
 
     function editarCadastro(produtoId: number) {
         navigate("/produtos", { state: { abrirProdutoId: produtoId, retornarParaLojaId: loja.id } });
-    }
-
-    async function salvarRevisaoClassificacao() {
-        if (!produtoRevisao || !confirmouRevisao || justificativaRevisao.trim().length < 20 || salvandoRevisao) return;
-        setSalvandoRevisao(true);
-        setErroRevisao("");
-        try {
-            await revisarClassificacaoOnlineLojaVirtual(loja.id, produtoRevisao.produtoId, {
-                classificacao: classificacaoRevisada,
-                justificativa: justificativaRevisao.trim(),
-            });
-            setProdutoRevisao(null);
-            setJustificativaRevisao("");
-            setConfirmouRevisao(false);
-            setTentativa(anterior => anterior + 1);
-        } catch (erro) {
-            setErroRevisao(mensagemLojaVirtual(erro, "Não foi possível salvar a revisão. Verifique sua permissão e tente novamente."));
-        } finally {
-            setSalvandoRevisao(false);
-        }
     }
 
     const selecionarTodos = <Checkbox
@@ -347,19 +300,14 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
     function acao(produto: ProdutoLojaVirtual) {
         const avisos = pendenciasDoProduto(produto);
         const precisaEditar = avisos.some(item => item.acao === "EDITAR_PRODUTO");
-        const precisaRevisar = avisos.some(item => item.acao === "REVISAR_CLASSIFICACAO");
-        const possuiBloqueio = Boolean(produto.motivo) || avisos.some(item => !item.confirmavel);
+        const possuiBloqueio = Boolean(produto.motivo) || avisos.some(item => !ehInformativo(item));
         return <Stack direction={{ xs: "column", sm: "row" }} spacing={0.5} sx={{ alignItems: { xs: "stretch", sm: "center" }, justifyContent: "flex-end", flexWrap: "wrap" }}>
             {produto.publicado ? <Button size="small" color="inherit" aria-label={`Despublicar ${produto.nome}`} disabled={bloqueado} onClick={() => publicarProduto(produto)}>Despublicar</Button>
-                : possuiBloqueio ? null : <Button size="small" aria-label={`${avisos.some(item => item.confirmavel) ? "Publicar mesmo assim" : "Publicar"} ${produto.nome}`} variant={avisos.some(item => item.confirmavel) ? "outlined" : "contained"}
-                    sx={avisos.some(item => item.confirmavel) ? { "&&:not(.Mui-disabled)": { color: "text.primary", borderColor: "text.secondary" } } : undefined}
+                : possuiBloqueio ? null : <Button size="small" aria-label={`Publicar ${produto.nome}`} variant="contained"
                     disabled={bloqueado} onClick={() => publicarProduto(produto)}>
-                    {avisos.some(item => item.confirmavel) ? "Publicar mesmo assim" : "Publicar"}
+                    Publicar
                 </Button>}
             {precisaEditar && <Button size="small" color="inherit" disabled={bloqueado} onClick={() => editarCadastro(produto.produtoId)}>Editar cadastro</Button>}
-            {precisaRevisar && <Button size="small" color="inherit" disabled={bloqueado || obterSessao()?.perfil !== "ADMIN"} onClick={() => { setProdutoRevisao(produto); setErroRevisao(""); }}>
-                {obterSessao()?.perfil === "ADMIN" ? "Revisar classificação" : "Revisão por ADMIN"}
-            </Button>}
         </Stack>;
     }
 
@@ -384,7 +332,7 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
     };
     const vazio = {
         titulo: busca.trim() ? "Nenhum resultado para os filtros e a pesquisa aplicados." : titulosVazios[filtros.situacao],
-        descricao: filtros.situacao === "DISPONIVEIS" && !busca.trim() ? "Produtos com avisos também podem ser publicados após confirmação." : undefined,
+        descricao: filtros.situacao === "DISPONIVEIS" && !busca.trim() ? "Avisos informativos não impedem a publicação quando os critérios operacionais são atendidos." : undefined,
         acao: busca.trim() || filtros.situacao !== "TODOS" ? <Button onClick={() => { setBusca(""); setSelecionados([]); setFiltros(anterior => ({ ...anterior, busca: "", page: 0, situacao: "TODOS" })); }}>Limpar pesquisa e filtros</Button> : undefined,
     };
     return <>
@@ -465,63 +413,5 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
                 carregando={consultando} minWidth={800} vazio={vazio} sx={{ ...lojaTabelaSx, "& td": { py: 1, fontSize: 14, whiteSpace: "normal", overflowWrap: "anywhere" } }}
                 paginacao={{ pagina: filtros.page, linhasPorPagina: filtros.size, total: dados?.totalItems ?? 0,
                     onPageChange: page => mudarPagina(page), onRowsPerPageChange: size => mudarPagina(0, size), opcoesLinhasPorPagina: [10, 25, 50] }} />}
-        <Dialog open={Boolean(confirmacao)} onClose={() => !executando && setConfirmacao(null)} fullWidth maxWidth="sm" aria-labelledby="confirmar-publicacao-titulo">
-            <DialogTitle id="confirmar-publicacao-titulo">Confirmar publicação com avisos</DialogTitle>
-            <DialogContent dividers>
-                <DialogContentText sx={{ mb: 2 }}>
-                    Estes avisos não bloqueiam a publicação. Confirme apenas depois de revisar como a vitrine ficará.
-                </DialogContentText>
-                <Stack spacing={2}>
-                    {confirmacao?.produtos.map(produto => {
-                        const avisos = pendenciasDoProduto(produto).filter(item => item.confirmavel);
-                        if (avisos.length === 0) return null;
-                        return <Box key={produto.produtoId}>
-                            <Typography variant="subtitle2" sx={{ overflowWrap: "anywhere" }}>{produto.nome}</Typography>
-                            <Box component="ul" sx={{ mt: 0.5, mb: 0, pl: 2.5 }}>
-                                {avisos.map((item, indice) => <Box component="li" key={`${item.codigo}-${indice}`} sx={{ mb: 0.75 }}>
-                                    <Typography variant="body2" sx={{ fontWeight: 600 }}>{item.titulo}</Typography>
-                                    <Typography variant="body2" color="text.secondary">{item.descricao} {item.orientacao}</Typography>
-                                </Box>)}
-                            </Box>
-                        </Box>;
-                    })}
-                </Stack>
-            </DialogContent>
-            <DialogActions sx={{ flexWrap: "wrap", px: 3, py: 2 }}>
-                <Button disabled={executando} onClick={() => setConfirmacao(null)}>Cancelar</Button>
-                {confirmacao?.produtos.some(produto => pendenciasDoProduto(produto).some(item => item.confirmavel && item.acao === "EDITAR_PRODUTO")) &&
-                    <Button disabled={executando} onClick={() => { const produto = confirmacao.produtos.find(item => pendenciasDoProduto(item).some(p => p.confirmavel && p.acao === "EDITAR_PRODUTO")); setConfirmacao(null); if (produto) editarCadastro(produto.produtoId); }}>Editar cadastro</Button>}
-                <Button variant="contained" disabled={executando || !confirmacao} onClick={() => {
-                    if (!confirmacao) return;
-                    const pendente = confirmacao;
-                    setConfirmacao(null);
-                    void operar(pendente.produtoIds, true, pendente.produtoIds.length > 1, true);
-                }}>Confirmar publicação</Button>
-            </DialogActions>
-        </Dialog>
-        <Dialog open={Boolean(produtoRevisao)} onClose={() => !salvandoRevisao && setProdutoRevisao(null)} fullWidth maxWidth="sm" aria-labelledby="revisao-classificacao-titulo">
-            <DialogTitle id="revisao-classificacao-titulo">Revisar classificação online</DialogTitle>
-            <DialogContent dividers>
-                <DialogContentText sx={{ mb: 1.5 }}>
-                    {produtoRevisao?.nome}: o sinal automático pede conferência, mas não confirma uma proibição. Somente um ADMIN pode registrar a classificação e a justificativa.
-                </DialogContentText>
-                {erroRevisao && <Alert severity="error" sx={{ mb: 1.5 }}>{erroRevisao}</Alert>}
-                <RadioGroup value={classificacaoRevisada} onChange={evento => setClassificacaoRevisada(evento.target.value as "PERMITIDO" | "RESTRITO")}>
-                    <FormControlLabel value="PERMITIDO" control={<Radio />} label="Permitido para divulgação e venda online" />
-                    <FormControlLabel value="RESTRITO" control={<Radio />} label="Restrito para divulgação ou venda online" />
-                </RadioGroup>
-                <TextField fullWidth multiline minRows={3} maxRows={6} label="Justificativa da revisão"
-                    value={justificativaRevisao} onChange={evento => setJustificativaRevisao(evento.target.value)}
-                    helperText={`${justificativaRevisao.trim().length}/1000; informe pelo menos 20 caracteres.`}
-                    slotProps={{ htmlInput: { maxLength: 1000 } }} sx={{ mt: 1.5 }} />
-                <FormControlLabel sx={{ mt: 1 }} control={<Checkbox checked={confirmouRevisao} onChange={evento => setConfirmouRevisao(evento.target.checked)} />}
-                    label="Confirmo que revisei a classificação do produto e registrei a justificativa." />
-            </DialogContent>
-            <DialogActions sx={{ px: 3, py: 2 }}>
-                <Button disabled={salvandoRevisao} onClick={() => setProdutoRevisao(null)}>Cancelar</Button>
-                <Button variant="contained" disabled={salvandoRevisao || !confirmouRevisao || justificativaRevisao.trim().length < 20}
-                    onClick={() => void salvarRevisaoClassificacao()}>{salvandoRevisao ? "Salvando…" : "Salvar classificação"}</Button>
-            </DialogActions>
-        </Dialog>
     </>;
 }

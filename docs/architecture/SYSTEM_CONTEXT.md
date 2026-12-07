@@ -1,4 +1,10 @@
-## Estado atual da produção — PostgreSQL V82 (01/12/2026)
+## Referência da missão Hotfix 0.3.2 (07/12/2026)
+
+Referências informadas pelo proprietário para a produção no início desta missão: versão 0.3.1, `main` `a428b18c251509be3b9c9eb330178c717536b921`, backend `novexa-api:hotfix-0.3.1-02f3cf5`, deployment ERP Vercel `dpl_9qQstfLVwFmjsgoySRqhz2G3KZbn`, PostgreSQL 17.6 e Flyway V83 (`1768329388`). A candidata 0.3.2 está isolada em `hotfix/0.3.2-classificacao-online`, baseada nesse commit; durante a qualificação o trabalho permanece sem commit, publicação ou alteração produtiva.
+
+O snapshot V82 abaixo é histórico e antecede a produção 0.3.1; não use seus artefatos ou referências de rollback para a missão atual. Confirme as referências efetivas antes de publicar.
+
+## Snapshot histórico de produção — PostgreSQL V82 (01/12/2026)
 
 Backend em produção: `novexa-api:postgres-audit-v82-4e21908`, imagem ARM64 `sha256:0d66d3cbb0706cdfbf8c221ebd86150b917d50281424ee7c7c15d32a5940e284`, commit `4e21908bd39d87b7fe894651d89359d941d63973`. Flyway V82 aplicada no PostgreSQL 17.6; 74 migrations bem-sucedidas, 11 FKs compostas validadas, índice de histórico válido. Readiness/liveness 200, Nginx válido e sem alteração; sem deploy Vercel ou mudanças em dados/produtos.
 

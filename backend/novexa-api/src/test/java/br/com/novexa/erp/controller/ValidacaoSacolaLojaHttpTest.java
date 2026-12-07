@@ -37,9 +37,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 
-@SpringBootTest(properties={"spring.datasource.url=jdbc:h2:mem:validacao-sacola;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
-        "spring.datasource.username=sa", "spring.datasource.password=", "spring.datasource.driver-class-name=org.h2.Driver",
-        "spring.jpa.hibernate.ddl-auto=create-drop", "spring.flyway.enabled=false",
+@SpringBootTest(properties={"spring.datasource.url=${NOVEXA_TEST_DB_URL:jdbc:h2:mem:validacao-sacola;MODE=PostgreSQL;DB_CLOSE_DELAY=-1}",
+        "spring.datasource.username=${NOVEXA_TEST_DB_USER:sa}", "spring.datasource.password=${NOVEXA_TEST_DB_PASSWORD:}",
+        "spring.datasource.driver-class-name=${NOVEXA_TEST_DB_DRIVER:org.h2.Driver}",
+        "spring.jpa.hibernate.ddl-auto=${NOVEXA_TEST_DDL_AUTO:create-drop}",
+        "spring.flyway.enabled=${NOVEXA_TEST_FLYWAY_ENABLED:false}",
         "novexa.jwt.secret=01234567890123456789012345678901", "novexa.jwt.expiration-ms=60000"})
 @AutoConfigureMockMvc
 @Transactional
@@ -250,6 +252,18 @@ class ValidacaoSacolaLojaHttpTest {
                         .content(pedido(publicacao.getProductRef(), 1, "10.00")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.podeProsseguir").value(true));
+    }
+
+    @Test
+    void sacolaReutilizaBloqueioPorNcmRegulatorio() throws Exception {
+        produto.setNcm("85434000");
+        produtos.saveAndFlush(produto);
+
+        mvc.perform(post(caminho(loja)).contentType(MediaType.APPLICATION_JSON)
+                        .content(pedido(publicacao.getProductRef(), 1, "10.00")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.podeProsseguir").value(false))
+                .andExpect(jsonPath("$.itens[0].divergencias[0]").value("PRODUTO_RESTRITO_NCM"));
     }
 
     @Test

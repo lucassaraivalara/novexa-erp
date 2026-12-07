@@ -6,12 +6,9 @@ import br.com.novexa.erp.entity.ProdutoEntity;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
-import java.util.regex.Pattern;
 
 @Service
 public class ElegibilidadePublicacaoService {
@@ -20,15 +17,9 @@ public class ElegibilidadePublicacaoService {
         PRODUTO_INATIVO,
         PRECO_INVALIDO,
         PRODUTO_COMPOSTO,
-        CLASSIFICACAO_PENDENTE,
+        PRODUTO_RESTRITO_NCM,
         PRODUTO_RESTRITO
     }
-
-    // Os termos são apenas triagem para revisão humana; não confirmam uma infração legal.
-    private static final Pattern SINAL_DE_REVISAO = Pattern.compile(
-            "\\b(tabaco|tabacos|kumbaya|rape|palheiro|palheiros|cigarro|cigarros|cigarrilha|charuto|charutos|gudang|paiol|blunt|blunts|cone\\s+g\\s*rollz|essencia\\s+narguile|essencia\\s+de\\s+narguile|carvao\\s+narguile|carvao\\s+de\\s+coco|rosh|narguile|bong|pipe|coletor\\s+de\\s+nectar|hash\\s+coletor|rosca\\s*510|bateria\\s*510|vape|pod\\s+descartavel|def|terpeno|chocogrower|hash\\s+balls|mta\\s+gummies|kit\\s+rick\\s+e\\s+morty|kit\\s+spliff)\\b");
-    private static final Pattern SINAL_DE_CATEGORIA = Pattern.compile(
-            "\\b(tabaco|tabacos|cigarro|cigarros|palheiro|palheiros|blunt|blunts|fumigeno|fumigenos|bong|pipe|narguile|vape|def|comestiveis\\s+terpenados)\\b");
 
     public record Resultado(Motivo motivo, List<PendenciaPublicacaoLojaDTO> pendencias) {
         public Resultado {
@@ -43,9 +34,6 @@ public class ElegibilidadePublicacaoService {
             return motivo == null;
         }
 
-        public boolean exigeConfirmacao() {
-            return pendencias.stream().anyMatch(PendenciaPublicacaoLojaDTO::confirmavel);
-        }
     }
 
     public Resultado avaliar(ProdutoEntity produto) {
@@ -73,22 +61,23 @@ public class ElegibilidadePublicacaoService {
                     PendenciaPublicacaoLojaDTO.Acao.NENHUMA, motivo);
         }
 
-        ClassificacaoOnline classificacao = produto.getClassificacaoOnline() == null
-                ? ClassificacaoOnline.AUTOMATICA : produto.getClassificacaoOnline();
-        if (classificacao == ClassificacaoOnline.RESTRITO) {
+        if (ncmComRestricaoOnline(produto.getNcm())) {
+            motivo = adicionarBloqueio(pendencias, Motivo.PRODUTO_RESTRITO_NCM,
+                    PendenciaPublicacaoLojaDTO.Categoria.RESTRICAO,
+                    "Comercialização online vedada para este NCM",
+                    "O NCM cadastrado identifica produto fumígeno para fumar ou inalar, ou dispositivo eletrônico para fumar, cuja oferta online é proibida no Brasil.",
+                    List.of("NCM: " + produto.getNcm()),
+                    "Confira o NCM do produto com orientação fiscal. Enquanto esse enquadramento estiver cadastrado, a publicação permanece bloqueada.",
+                    PendenciaPublicacaoLojaDTO.Acao.EDITAR_PRODUTO, motivo);
+        }
+
+        if (produto.getClassificacaoOnline() == ClassificacaoOnline.RESTRITO) {
             motivo = adicionarBloqueio(pendencias, Motivo.PRODUTO_RESTRITO, PendenciaPublicacaoLojaDTO.Categoria.RESTRICAO,
                     "Produto com restrição de exposição",
                     "Este produto está sujeito a uma restrição de exposição neste canal.",
                     List.of("Regra de exposição: produto restrito"),
-                    "A edição do cadastro não remove esta restrição. Selecione outro produto autorizado para a loja.",
+                    "O registro histórico de restrição permanece ativo. Selecione outro produto autorizado para a loja.",
                     PendenciaPublicacaoLojaDTO.Acao.NENHUMA, motivo);
-        } else if (classificacao == ClassificacaoOnline.AUTOMATICA && requerRevisaoDeClassificacao(produto)) {
-            motivo = adicionarBloqueio(pendencias, Motivo.CLASSIFICACAO_PENDENTE, PendenciaPublicacaoLojaDTO.Categoria.RESTRICAO,
-                    "Classificação precisa de revisão",
-                    "O nome ou a categoria contém um sinal de revisão. Isso não confirma uma proibição; um ADMIN deve conferir o produto e registrar a classificação com justificativa.",
-                    List.of("nome", "categoria", "classificação regulatória"),
-                    "Revise a classificação antes de publicar; o texto do nome, sozinho, não decide a permissão.",
-                    PendenciaPublicacaoLojaDTO.Acao.REVISAR_CLASSIFICACAO, motivo);
         }
 
         if (semImagem(produto)) {
@@ -119,21 +108,29 @@ public class ElegibilidadePublicacaoService {
         return produto.getImagemPath() == null || produto.getImagemPath().isBlank();
     }
 
+    /**
+     * Códigos NCM existentes que identificam produtos sujeitos a proibição de oferta online:
+     * 2402 (charutos, cigarrilhas e cigarros), 2403.1 (tabaco para fumar), 2404.1
+     * (produtos para inalação sem combustão) e 8543.40.00 (dispositivos eletrônicos para fumar).
+     * Não usa nome, descrição ou categoria como substituto da classificação fiscal.
+     */
+    static boolean ncmComRestricaoOnline(String ncm) {
+        if (ncm == null || ncm.length() != 8) return false;
+        return ncm.startsWith("2402")
+                || ncm.startsWith("24031")
+                || ncm.startsWith("24041")
+                || "85434000".equals(ncm);
+    }
+
     public List<Motivo> avaliarTodos(ProdutoEntity produto) {
         return avaliar(produto).pendencias().stream()
-                .filter(pendencia -> !pendencia.confirmavel())
+                .filter(pendencia -> !pendencia.informativo())
                 .map(pendencia -> Motivo.valueOf(pendencia.codigo()))
                 .toList();
     }
 
     public List<PendenciaPublicacaoLojaDTO> descreverPendencias(ProdutoEntity produto) {
         return avaliar(produto).pendencias();
-    }
-
-    private boolean requerRevisaoDeClassificacao(ProdutoEntity produto) {
-        String nome = normalizar(produto.getNome());
-        String categoria = normalizar(produto.getCategoria() == null ? null : produto.getCategoria().getNome());
-        return SINAL_DE_REVISAO.matcher(nome).find() || SINAL_DE_CATEGORIA.matcher(categoria).find();
     }
 
     private Motivo adicionarBloqueio(List<PendenciaPublicacaoLojaDTO> pendencias, Motivo codigo,
@@ -150,9 +147,4 @@ public class ElegibilidadePublicacaoService {
         return new PendenciaPublicacaoLojaDTO(codigo, categoria, titulo, descricao, campos, orientacao, acao, true);
     }
 
-    private String normalizar(String valor) {
-        String semAcentos = Normalizer.normalize(Objects.toString(valor, ""), Normalizer.Form.NFD)
-                .replaceAll("\\p{M}+", "");
-        return semAcentos.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ").trim();
-    }
 }

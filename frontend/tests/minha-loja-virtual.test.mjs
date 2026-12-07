@@ -300,7 +300,7 @@ test("mantém o conteúdo e os formulários acessíveis em viewport mobile", asy
 
 const avisoImagem = {
     codigo: "IMAGEM_AUSENTE", titulo: "Sem imagem", descricao: "O produto será exibido com a imagem padrão da loja.",
-    orientacao: "", confirmavel: true, acao: "EDITAR_PRODUTO",
+    orientacao: "", informativo: true, acao: "EDITAR_PRODUTO",
 };
 
 function produtoLoja(produtoId, nome, motivo = null, esgotado = false) {
@@ -354,10 +354,6 @@ async function gestaoProdutos(t, { itens = [produtoLoja(10, "Produto inteiro", n
         const body = request.postDataJSON(), ids = body.produtoIds ?? [Number(url.pathname.split("/").at(-2))];
         const resultados = ids.map(id => {
             const produto = produtos.find(item => item.produtoId === id);
-            if (body.publicado && !body.confirmarAvisos && produto?.pendencias?.some(pendencia => pendencia.confirmavel)) {
-                return { produtoId: id, sucesso: false, publicado: produto.publicado, alterado: false,
-                    motivo: "CONFIRMACAO_AVISOS_NECESSARIA", pendencias: produto.pendencias };
-            }
             const sucesso = !body.publicado || !produto.motivo, alterado = sucesso && produto.publicado !== body.publicado;
             if (sucesso) { produto.publicado = body.publicado; produto.exposicaoPermitida = body.publicado && !produto.motivo; }
             return { produtoId: id, sucesso, publicado: produto.publicado, alterado, motivo: sucesso ? null : produto.motivo };
@@ -427,6 +423,8 @@ test("apresenta PRODUTO_RESTRITO em pendência estruturada e fallback sem sugeri
     await page.getByRole("button", { name: "Ver 1 bloqueio de Restrição estruturada" }).click();
     await expect(popover).toContainText("Produto com restrição de exposição");
     await expect(popover).toContainText("A edição do cadastro não remove esta restrição.");
+    await mkdir("node_modules/.loja-publicacao-evidencias", { recursive: true });
+    await page.screenshot({ path: "node_modules/.loja-publicacao-evidencias/depois-restrito-historico.png", fullPage: true, animations: "disabled" });
     await popover.getByRole("button", { name: "Fechar detalhes" }).click();
 
     await page.getByRole("button", { name: "Ver 1 bloqueio de Restrição sem detalhes" }).click();
@@ -434,6 +432,17 @@ test("apresenta PRODUTO_RESTRITO em pendência estruturada e fallback sem sugeri
     await expect(listaFallback).toContainText("Este produto está sujeito a uma restrição de exposição neste canal e não pode ser publicado.");
     await expect(listaFallback).toContainText("Selecione outro produto autorizado para a loja.");
     await expect(page.getByRole("button", { name: "Editar produto", exact: true })).toHaveCount(0);
+});
+
+test("explica o bloqueio por NCM e orienta conferência fiscal sem revisão ADMIN", async t => {
+    const produto = produtoLoja(22, "Produto sintético restrito por NCM", "PRODUTO_RESTRITO_NCM");
+    const { page } = await gestaoProdutos(t, { itens: [produto] });
+
+    await page.getByRole("button", { name: "Ver 1 bloqueio de Produto sintético restrito por NCM" }).click();
+    const detalhes = page.getByRole("dialog", { name: "Avisos e bloqueios" });
+    await expect(detalhes).toContainText("Comercialização online vedada para este NCM");
+    await expect(detalhes).toContainText("Confira o NCM com orientação fiscal.");
+    await expect(detalhes).not.toContainText("revisão administrativa");
 });
 
 test("separa estado de publicação e disponibilidade informada pelo ERP", async t => {
@@ -486,37 +495,29 @@ test("publicação: operações individuais usam a loja selecionada e permitem p
     assert.equal(chamadas.at(-1).lojaId, 2);
 });
 
-test("publicação com avisos exige confirmação, lista pendências e permite cancelar", async t => {
+test("publicação com avisos informativos é direta, sem confirmação adicional", async t => {
     const pendencias = [
         avisoImagem,
     ];
     const item = { ...produtoLoja(10, "Produto com avisos"), pendencias };
     const { page, chamadas } = await gestaoProdutos(t, { itens: [item] });
 
-    const publicar = page.getByRole("button", { name: "Publicar mesmo assim Produto com avisos", exact: true });
+    const publicar = page.getByRole("button", { name: "Publicar Produto com avisos", exact: true });
     await expect(publicar).toBeVisible();
+    await mkdir("node_modules/.loja-publicacao-evidencias", { recursive: true });
+    await page.screenshot({ path: "node_modules/.loja-publicacao-evidencias/antes-publicacao-direta.png", fullPage: true, animations: "disabled" });
     await publicar.click();
-    const dialog = page.getByRole("dialog", { name: "Confirmar publicação com avisos" });
-    await expect(dialog).toContainText("Produto com avisos");
-    await expect(dialog).toContainText(avisoImagem.titulo);
-    await expect(dialog).toContainText(avisoImagem.descricao);
-    await expect(dialog).not.toContainText("Descrição não informada");
-    await dialog.getByRole("button", { name: "Cancelar" }).click();
-    await expect(dialog).toHaveCount(0);
-    assert.equal(chamadas.some(item => item.method === "PUT"), false);
-
-    await publicar.click();
-    await dialog.getByRole("button", { name: "Confirmar publicação" }).click();
     await expect(page.getByRole("button", { name: "Despublicar Produto com avisos", exact: true })).toBeEnabled();
     await expect(page.getByRole("button", { name: "Publicados 1", exact: true })).toBeVisible();
-    assert.deepEqual(chamadas.find(item => item.method === "PUT").body,
-        { publicado: true, confirmarAvisos: true });
+    assert.deepEqual(chamadas.find(item => item.method === "PUT").body, { publicado: true });
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.screenshot({ path: "node_modules/.loja-publicacao-evidencias/depois-publicacao-direta.png", fullPage: true, animations: "disabled" });
 });
 
 test("edição de cadastro abre o produto solicitado e o cancelamento retorna à gestão da loja", async t => {
     const item = { ...produtoLoja(10, "Produto para editar"), pendencias: [
         { codigo: "IMAGEM_AUSENTE", titulo: "Sem fotografia", descricao: "A vitrine usará o fallback visual.",
-            orientacao: "Adicione imagem no cadastro.", confirmavel: true, acao: "EDITAR_PRODUTO" },
+            orientacao: "Adicione imagem no cadastro.", informativo: true, acao: "EDITAR_PRODUTO" },
     ] };
     const page = await pageFor(t);
     const pedidos = [];
@@ -550,7 +551,7 @@ test("editar cadastro e salvar retorna à loja com os avisos atualizados", async
     let precoInvalido = true;
     const item = { ...produtoLoja(10, "Produto para editar", "PRECO_INVALIDO"), imagemUrl: "https://example.test/produto.webp",
         pendencias: [{ codigo: "PRECO_INVALIDO", titulo: "Preço de venda inválido", descricao: "A publicação exige preço positivo.",
-            orientacao: "Informe um preço de venda maior que zero.", confirmavel: false, acao: "EDITAR_PRODUTO" }] };
+            orientacao: "Informe um preço de venda maior que zero.", informativo: false, acao: "EDITAR_PRODUTO" }] };
     const cadastro = { id: 10, empresaId: 1, nome: item.nome, codigoInterno: "10", codigoBarras: null,
         descricao: "", unidadeMedida: "UN", precoCusto: 3, precoVenda: 0, estoqueAtual: 1,
         estoqueMinimo: 0, controlaEstoque: true, ativo: true, composto: false, imagemUrl: item.imagemUrl,
@@ -598,6 +599,7 @@ test("publicacao independe da antiga classificacao e preserva bloqueios comercia
     const itens = [produtoLoja(1, "Permitido"), produtoLoja(2, "Kit", "PRODUTO_COMPOSTO"),
         { ...produtoLoja(3, "Por peso"), unidadeMedida: "KG" }, { ...produtoLoja(4, "Unidade legada"), unidadeMedida: "CX-LEGACY" },
         produtoLoja(5, "Inativo", "PRODUTO_INATIVO"), produtoLoja(6, "Sem preco", "PRECO_INVALIDO")];
+    itens[0].pendencias = [avisoImagem];
     const { page, chamadas } = await gestaoProdutos(t, { itens });
     await page.getByRole("checkbox").first().check();
     await page.getByRole("button", { name: "Publicar selecionados", exact: true }).click();
@@ -786,7 +788,7 @@ test("cards filtram o catálogo completo, preservam a busca e abrem os avisos se
         { ...produtoLoja(3, "Suco de laranja"), pendencias: [avisoImagem], codigoInterno: "SUCO-01" },
         { ...produtoLoja(4, "Kit de bebidas", "PRODUTO_COMPOSTO"), pendencias: [{
             codigo: "PRODUTO_COMPOSTO", titulo: "Produto composto", descricao: "O kit não pode ser publicado neste canal.",
-            orientacao: "Selecione um produto simples.", confirmavel: false,
+            orientacao: "Selecione um produto simples.", informativo: false,
         }, avisoImagem] },
         ...Array.from({ length: 24 }, (_, i) => ({
             ...produtoLoja(i + 5, `Produto ${i + 5}`), imagemUrl: imagem,

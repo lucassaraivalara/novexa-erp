@@ -124,25 +124,13 @@ public class PublicacaoProdutoLojaService {
 
     @Transactional
     public PublicacaoProdutoLojaResultadoDTO alterar(Long lojaId, Long produtoId, boolean publicar, UsuarioAutenticado usuario) {
-        return alterar(lojaId, produtoId, publicar, false, usuario);
-    }
-
-    @Transactional
-    public PublicacaoProdutoLojaResultadoDTO alterar(Long lojaId, Long produtoId, boolean publicar,
-            boolean confirmarAvisos, UsuarioAutenticado usuario) {
         var loja = loja(lojaId, usuario.empresaId(), true);
         var produto = bloquear(produtoId, usuario.empresaId()).orElseThrow(() -> naoEncontrado("Produto"));
-        return alterar(loja, produto, publicar, confirmarAvisos, usuario.usuarioId());
+        return alterar(loja, produto, publicar, usuario.usuarioId());
     }
 
     @Transactional
     public List<PublicacaoProdutoLojaResultadoDTO> alterarLote(Long lojaId, List<Long> ids, boolean publicar, UsuarioAutenticado usuario) {
-        return alterarLote(lojaId, ids, publicar, false, usuario);
-    }
-
-    @Transactional
-    public List<PublicacaoProdutoLojaResultadoDTO> alterarLote(Long lojaId, List<Long> ids, boolean publicar,
-            boolean confirmarAvisos, UsuarioAutenticado usuario) {
         if (ids == null || ids.isEmpty() || ids.size()>100 || ids.stream().anyMatch(id -> id == null || id<=0)
                 || new HashSet<>(ids).size()!=ids.size())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe de 1 a 100 produtos distintos.");
@@ -150,48 +138,8 @@ public class PublicacaoProdutoLojaService {
         var encontrados = new HashMap<Long, ProdutoEntity>();
         // Ordem estável entre lojas; serializa criação do par e concorre com edição do Produto.
         new TreeSet<>(ids).forEach(id -> bloquear(id, usuario.empresaId()).ifPresent(p -> encontrados.put(id,p)));
-        return ids.stream().map(id -> encontrados.containsKey(id) ? alterar(loja, encontrados.get(id), publicar, confirmarAvisos, usuario.usuarioId())
+        return ids.stream().map(id -> encontrados.containsKey(id) ? alterar(loja, encontrados.get(id), publicar, usuario.usuarioId())
                 : new PublicacaoProdutoLojaResultadoDTO(id, false, null, false, "PRODUTO_NAO_ENCONTRADO")).toList();
-    }
-
-    @Transactional
-    public ClassificacaoOnlineDTO revisarClassificacao(Long lojaId, Long produtoId,
-            RevisaoClassificacaoOnlineRequestDTO pedido, UsuarioAutenticado usuario) {
-        if (usuario.perfil() != PerfilUsuario.ADMIN) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Somente ADMIN pode revisar a classificação regulatória.");
-        }
-        if (pedido.classificacao() == ClassificacaoOnline.AUTOMATICA) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A revisão precisa registrar PERMITIDO ou RESTRITO.");
-        }
-        String justificativa = pedido.justificativa() == null ? "" : pedido.justificativa().trim();
-        if (justificativa.length() < 20 || justificativa.length() > 1000) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe uma justificativa de 20 a 1000 caracteres.");
-        }
-        var loja = loja(lojaId, usuario.empresaId(), true);
-        var produto = bloquear(produtoId, usuario.empresaId()).orElseThrow(() -> naoEncontrado("Produto"));
-        var revisor = em.find(UsuarioEntity.class, usuario.usuarioId());
-        if (revisor == null || revisor.getEmpresa() == null || !Boolean.TRUE.equals(revisor.getAtivo())
-                || revisor.getPerfil() != PerfilUsuario.ADMIN
-                || !Objects.equals(revisor.getEmpresa().getId(), usuario.empresaId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Usuário sem permissão para revisar esta classificação.");
-        }
-        ClassificacaoOnline anterior = produto.getClassificacaoOnline() == null
-                ? ClassificacaoOnline.AUTOMATICA : produto.getClassificacaoOnline();
-        String justificativaAnterior = produto.getClassificacaoOnlineJustificativa();
-        Long revisorAnterior = produto.getClassificacaoOnlineRevisorId();
-        if (anterior != pedido.classificacao() || !Objects.equals(justificativaAnterior, justificativa)
-                || !Objects.equals(revisorAnterior, usuario.usuarioId())) {
-            produto.setClassificacaoOnline(pedido.classificacao());
-            produto.setClassificacaoOnlineJustificativa(justificativa);
-            produto.setClassificacaoOnlineRevisorId(usuario.usuarioId());
-            produto.setClassificacaoOnlineRevisadoEm(TempoNovexa.agora());
-            produtos.saveAndFlush(produto);
-            registrarRevisaoClassificacao(produto, revisor, anterior, pedido.classificacao(), justificativa);
-            invalidarSeInelegivel(produto, usuario.usuarioId());
-            catalogoPublico.invalidarEmpresaAposCommit(loja.getEmpresa().getId());
-        }
-        return new ClassificacaoOnlineDTO(produto.getClassificacaoOnline(), produto.getClassificacaoOnlineJustificativa(),
-                produto.getClassificacaoOnlineRevisorId(), produto.getClassificacaoOnlineRevisadoEm());
     }
 
     private Optional<ProdutoEntity> bloquear(Long id, Long empresaId) {
@@ -201,7 +149,7 @@ public class PublicacaoProdutoLojaService {
     }
 
     private PublicacaoProdutoLojaResultadoDTO alterar(LojaVirtualEntity loja, ProdutoEntity produto, boolean publicar,
-            boolean confirmarAvisos, Long usuarioId) {
+            Long usuarioId) {
         invalidarSeInelegivel(produto, usuarioId);
         var existente = publicacoes.findByEmpresa_IdAndLoja_IdAndProduto_Id(loja.getEmpresa().getId(), loja.getId(), produto.getId()).orElse(null);
         var regra = elegibilidade.avaliar(produto);
@@ -210,10 +158,6 @@ public class PublicacaoProdutoLojaService {
         String motivo = publicar && !loja.isAtivo() ? "LOJA_INATIVA" : publicar && !regra.elegivel() ? regra.motivo().name() : null;
         if (motivo != null) return new PublicacaoProdutoLojaResultadoDTO(produto.getId(), false,
                 existente != null && existente.isPublicado(), false, motivo, pendencias);
-        if (publicar && regra.exigeConfirmacao() && !confirmarAvisos) {
-            return new PublicacaoProdutoLojaResultadoDTO(produto.getId(), false,
-                    existente != null && existente.isPublicado(), false, "CONFIRMACAO_AVISOS_NECESSARIA", pendencias);
-        }
         var vinculo = existente;
         if (vinculo == null) {
             vinculo = new PublicacaoProdutoLojaEntity();
@@ -223,9 +167,6 @@ public class PublicacaoProdutoLojaService {
         boolean anterior = vinculo.isPublicado();
         boolean alterado = existente == null || anterior != publicar;
         if (alterado) {
-            if (publicar && confirmarAvisos && regra.exigeConfirmacao()) {
-                registrarConfirmacaoAvisos(vinculo, regra.pendencias(), usuarioId);
-            }
             vinculo.setPublicado(publicar);
             registrar(vinculo, existente == null ? "SEM_VINCULO" : String.valueOf(anterior), publicar, usuarioId);
             catalogoPublico.invalidarEmpresaAposCommit(loja.getEmpresa().getId());
@@ -258,40 +199,6 @@ public class PublicacaoProdutoLojaService {
         auditoria.save(registro);
     }
 
-    private void registrarConfirmacaoAvisos(PublicacaoProdutoLojaEntity vinculo,
-            List<PendenciaPublicacaoLojaDTO> pendencias, Long usuarioId) {
-        var usuario = usuarioId == null ? null : em.find(UsuarioEntity.class, usuarioId);
-        if (usuario == null || usuario.getEmpresa() == null
-                || !Objects.equals(usuario.getEmpresa().getId(), vinculo.getEmpresa().getId())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Usuário responsável indisponível para auditar a confirmação.");
-        }
-        String codigos = pendencias.stream().filter(PendenciaPublicacaoLojaDTO::confirmavel)
-                .map(PendenciaPublicacaoLojaDTO::codigo).distinct().collect(Collectors.joining(","));
-        var registro = new ProdutoAuditoriaEntity();
-        registro.empresa = vinculo.getEmpresa();
-        registro.produto = vinculo.getProduto();
-        registro.usuario = usuario;
-        registro.campo = "publicacao_aviso_confirmado";
-        registro.valorAnterior = codigos.length() > 200 ? codigos.substring(0, 200) : codigos;
-        registro.valorNovo = "CONFIRMADO|loja=" + vinculo.getLoja().getId();
-        registro.dataHora = TempoNovexa.agora();
-        auditoria.save(registro);
-    }
-
-    private void registrarRevisaoClassificacao(ProdutoEntity produto, UsuarioEntity revisor,
-            ClassificacaoOnline anterior, ClassificacaoOnline depois, String justificativa) {
-        var registro = new ProdutoAuditoriaEntity();
-        registro.empresa = produto.getEmpresa();
-        registro.produto = produto;
-        registro.usuario = revisor;
-        registro.campo = "classificacao_online";
-        registro.valorAnterior = anterior.name();
-        String valor = depois.name() + "|" + justificativa;
-        registro.valorNovo = valor.length() > 200 ? valor.substring(0, 200) : valor;
-        registro.dataHora = TempoNovexa.agora();
-        auditoria.save(registro);
-    }
-
     private PendenciaPublicacaoLojaDTO pendenciaLojaInativa() {
         return new PendenciaPublicacaoLojaDTO("LOJA_INATIVA", PendenciaPublicacaoLojaDTO.Categoria.LOJA,
                 "Loja inativa", "Uma loja inativa não recebe novos produtos publicados.", List.of("situação da loja"),
@@ -310,9 +217,7 @@ public class PublicacaoProdutoLojaService {
                 produto.getPrecoVenda(), publicado,
                 publicado && motivo==null, motivo, estado,
                 produto.getCategoria() == null ? null : produto.getCategoria().getId(),
-                produto.getCategoria() == null ? null : produto.getCategoria().getNome(), pendencias,
-                new ClassificacaoOnlineDTO(produto.getClassificacaoOnline(), produto.getClassificacaoOnlineJustificativa(),
-                        produto.getClassificacaoOnlineRevisorId(), produto.getClassificacaoOnlineRevisadoEm()));
+                produto.getCategoria() == null ? null : produto.getCategoria().getNome(), pendencias);
     }
 
     private LojaVirtualEntity loja(Long id, Long empresaId, boolean lock) {

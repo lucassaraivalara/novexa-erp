@@ -1,3 +1,23 @@
+## Atualização da qualificação 0.3.2 (07/12/2026)
+
+A candidata agora também aplica bloqueio pela classificação fiscal estruturada existente (`2402*`, `24031*`, `24041*`, `85434000`), mantendo a remoção da heurística textual e do fluxo ADMIN. Nome/categoria e NCM não coberto não geram revisão; isso não é certificação de conformidade legal. NCM ausente/incorreto e acessórios DEF com NCM genérico são limitações registradas. Sem migration.
+
+Testes H2 direcionados: 39/39 aprovados após as alterações NCM. PostgreSQL sintético 17.6 confirmou Flyway V83 (`1768329388`, success); a primeira execução dos testes HTTP encontrou contaminação por CPF fixo deixado por um cenário concorrente sem rollback. O fixture está sendo ajustado e a suíte direcionada PostgreSQL será repetida. Nenhum dado produtivo foi acessado ou alterado.
+
+### Referências normativas para o bloqueio NCM
+
+- RDC Anvisa 840/2023, art. 9º, II: venda pela internet de produtos fumígenos derivados do tabaco proibida: https://www.gov.br/anvisa/pt-br/composicao/diretoria-colegiada/reunioes-da-diretoria/votos-dos-circuitos-deliberativos-1/2024/cd-1065-2024-voto.pdf
+- RDC Anvisa 855/2024: comercialização/propaganda de DEF e acessórios, peças e refis proibidas: https://www.gov.br/anvisa/pt-br/assuntos/tabaco/danos-a-saude/cigarro-eletronico
+- NCMs de produtos para fumar/inalar: https://www.gov.br/mdic/pt-br/assuntos/camex/estrategia-comercial/arquivos-listas/anexo_i_20230107_vigente_res_412_e_413.pdf
+
+## Hotfix 0.3.2 da Loja Virtual, candidata local (07/12/2026)
+
+Conforme a refer?ncia fornecida pelo propriet?rio, esta candidata parte da produ??o 0.3.1, commit `a428b18c251509be3b9c9eb330178c717536b921`, PostgreSQL 17.6 e Flyway V83. Implementada em branch isolada `hotfix/0.3.2-classificacao-online`; o HEAD permanece no commit-base e as altera??es est?o locais, sem commit, push, merge ou deploy.
+
+A candidata remove a heur?stica textual de revis?o online e mant?m publica??o expl?cita por loja, bloqueio de `RESTRITO` hist?rico e impedimentos operacionais. Change OpenSpec `hotfix-0-3-2-classificacao-online` validada em strict. Testes direcionados: backend 34, frontend 27/27, build, TypeScript e ESLint aprovados. Homologa??o local usa somente H2 em mem?ria; frontend em `http://127.0.0.1:5173` e backend em `http://127.0.0.1:8080`. Evid?ncias e limites em `docs/ux-evolution/onda-3/hotfix-0.3.2-classificacao-online/relatorio.md`.
+
+Este registro descreve uma candidata local, n?o uma publica??o confirmada. As se??es hist?ricas abaixo n?o foram reescritas.
+
 ## Hotfix 0.3.1 da Loja Virtual, candidata local
 
 Os quatro indicadores passam a filtrar Produtos da loja. A descrição continua opcional e deixa de gerar aviso na origem. A coluna Publicação usa um popover para os avisos e bloqueios. A candidata foi homologada localmente em PostgreSQL 17.6 e Flyway V83. Evidências, roteiro e condições de publicação no [relatório do hotfix](../audits/HOTFIX_0.3.1_LOJA_VIRTUAL.md).
