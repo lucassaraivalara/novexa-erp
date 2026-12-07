@@ -1,4 +1,5 @@
 # Proposal
+> **Supersession note (2026-12-07):** The historical RN27 behavior that used name/category keywords to require ADMIN review was superseded by TASK-UX-13.2.1 in Novexa 0.3.2. Keep RN27 below as decision history; the current publication contract is `openspec/specs/publicacao-loja-virtual/spec.md`.
 
 ## Why
 

@@ -1,30 +1,23 @@
-## Atualização da qualificação 0.3.2 (07/12/2026)
+## Produção vigente — Novexa ERP 0.3.2 (07/12/2026)
 
-A candidata agora também aplica bloqueio pela classificação fiscal estruturada existente (`2402*`, `24031*`, `24041*`, `85434000`), mantendo a remoção da heurística textual e do fluxo ADMIN. Nome/categoria e NCM não coberto não geram revisão; isso não é certificação de conformidade legal. NCM ausente/incorreto e acessórios DEF com NCM genérico são limitações registradas. Sem migration.
+- Código publicado: commit `98784e1192f59d111b9669d4cb9eb5ffbeff45d9`, tag anotada `0.3.2`; `main` recebeu fast-forward.
+- Backend Oracle: `novexa-api:hotfix-0.3.2-98784e1`, ARM64, config/Image ID `sha256:d5ed0a5296cde6e332bb5240d32d30d6865db7046a07dfe4702d147bd0b128e1`, JAR SHA-256 `7bcf4d605c954bf155d65236f57974a38a45a3dae4a3fcdc6138215da613a2a8`; readiness/liveness 200, Flyway V83 sem migrations.
+- Frontend Vercel `dpl_DyMY6af8KH6HHBwbwsd5pvTYXK5U` READY, alias `https://novexa-erp.vercel.app`.
+- Backup `novexa-postgres-20261207T165254Z-97d73e17.dump`, SHA-256 `f7a4c4e7463b7158bd6345f5670988f136f3adecde7d63bf6b111dec4dd8cee7`; restore PG17.6 isolado aprovado; V83/checksum `1768329388` preservado.
+- Rollback de aplicação: backend 0.3.1 `novexa-api:hotfix-0.3.1-02f3cf5`, image ID `sha256:3ad7041575de3b8b8ee6d6c0b96320aa36c781f9ec40133b61c0a145debe274a`; frontend `dpl_9qQstfLVwFmjsgoySRqhz2G3KZbn`; banco permanece em V83.
+- Testes finais: H2 backend 39/39, PostgreSQL 17.6 26/26, frontend 28/28; TypeScript/build/lint aprovados. Restore com 203 FKs validadas, zero FKs ou índices inválidos.
 
-Testes H2 direcionados: 39/39 aprovados após as alterações NCM. PostgreSQL sintético 17.6 confirmou Flyway V83 (`1768329388`, success); a primeira execução dos testes HTTP encontrou contaminação por CPF fixo deixado por um cenário concorrente sem rollback. O fixture está sendo ajustado e a suíte direcionada PostgreSQL será repetida. Nenhum dado produtivo foi acessado ou alterado.
+### Bloqueio proporcional por NCM
 
-### Referências normativas para o bloqueio NCM
+A 0.3.2 remove a heurística de palavras-chave e o fluxo ADMIN/justificativa. O bloqueio utiliza exclusivamente os NCM estruturados `2402*`, `24031*`, `24041*` e `85434000`; conserva RESTRITO histórico e impedimentos operacionais. A ausência ou incorreção do NCM não certifica conformidade legal. Referências: RDC Anvisa 840/2023 art. 9º II, RDC 855/2024 e tabela NCM MDIC/Siscomex.
 
-- RDC Anvisa 840/2023, art. 9º, II: venda pela internet de produtos fumígenos derivados do tabaco proibida: https://www.gov.br/anvisa/pt-br/composicao/diretoria-colegiada/reunioes-da-diretoria/votos-dos-circuitos-deliberativos-1/2024/cd-1065-2024-voto.pdf
-- RDC Anvisa 855/2024: comercialização/propaganda de DEF e acessórios, peças e refis proibidas: https://www.gov.br/anvisa/pt-br/assuntos/tabaco/danos-a-saude/cigarro-eletronico
-- NCMs de produtos para fumar/inalar: https://www.gov.br/mdic/pt-br/assuntos/camex/estrategia-comercial/arquivos-listas/anexo_i_20230107_vigente_res_412_e_413.pdf
-
-## Hotfix 0.3.2 da Loja Virtual, candidata local (07/12/2026)
-
-Conforme a refer?ncia fornecida pelo propriet?rio, esta candidata parte da produ??o 0.3.1, commit `a428b18c251509be3b9c9eb330178c717536b921`, PostgreSQL 17.6 e Flyway V83. Implementada em branch isolada `hotfix/0.3.2-classificacao-online`; o HEAD permanece no commit-base e as altera??es est?o locais, sem commit, push, merge ou deploy.
-
-A candidata remove a heur?stica textual de revis?o online e mant?m publica??o expl?cita por loja, bloqueio de `RESTRITO` hist?rico e impedimentos operacionais. Change OpenSpec `hotfix-0-3-2-classificacao-online` validada em strict. Testes direcionados: backend 34, frontend 27/27, build, TypeScript e ESLint aprovados. Homologa??o local usa somente H2 em mem?ria; frontend em `http://127.0.0.1:5173` e backend em `http://127.0.0.1:8080`. Evid?ncias e limites em `docs/ux-evolution/onda-3/hotfix-0.3.2-classificacao-online/relatorio.md`.
-
-Este registro descreve uma candidata local, n?o uma publica??o confirmada. As se??es hist?ricas abaixo n?o foram reescritas.
-
-## Hotfix 0.3.1 da Loja Virtual, candidata local
+## Historico - Hotfix 0.3.1 da Loja Virtual (05/12/2026)
 
 Os quatro indicadores passam a filtrar Produtos da loja. A descrição continua opcional e deixa de gerar aviso na origem. A coluna Publicação usa um popover para os avisos e bloqueios. A candidata foi homologada localmente em PostgreSQL 17.6 e Flyway V83. Evidências, roteiro e condições de publicação no [relatório do hotfix](../audits/HOTFIX_0.3.1_LOJA_VIRTUAL.md).
 
-## Release 0.3.0 — produção (05/12/2026)
+## Historico da release 0.3.0 (05/12/2026)
 
-A versão atual é 0.3.0, código 86ed52986a67126f9b6cd8ad2c6d05bd28917e53, branch main e tag anotada 0.3.0; release/0.3.0-rc.1 preserva o mesmo commit de código. Inclui Ondas 0–2 e TASK-UX-12. TASK-UX-13.2.1 segue excluída e em change independente. A aplicação continua no PostgreSQL 17.6 / Flyway V83, checksum 1768329388, sem migration nova.
+Na publicação de 05/12/2026, a versão era 0.3.0, código 86ed52986a67126f9b6cd8ad2c6d05bd28917e53, branch main e tag anotada 0.3.0; release/0.3.0-rc.1 preserva o mesmo commit de código. Inclui Ondas 0–2 e TASK-UX-12. TASK-UX-13.2.1 segue excluída e em change independente. A aplicação continua no PostgreSQL 17.6 / Flyway V83, checksum 1768329388, sem migration nova.
 
 Backend ativo: novexa-api:release02-0.3.0-rc.1-be88c72, ARM64, deployment Vercel dpl_4FHkhci9dxq9Rr1ZU6uEC8iS9sZX READY no domínio novexa-erp.vercel.app. Backup pré-publicação validado em 2026-12-05: novexa-postgres-20261205T031750Z-b7d06e22.dump, SHA-256 8df065a0ad920a0ea4b6943a47d5046dae4fa9d490b1da70cc07fc077236e514.
 

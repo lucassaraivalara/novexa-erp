@@ -2,7 +2,7 @@
 
 **Data:** 07/12/2026
 **Candidata:** `hotfix/0.3.2-classificacao-online`, baseada na produção `0.3.1` (`a428b18c251509be3b9c9eb330178c717536b921`).
-**Estado:** qualificação PostgreSQL e preflight produtivo concluídos; build e publicação da candidata ainda pendentes. Nenhum dado comercial foi alterado em produção.
+**Estado:** publicada e saudável em produção em 07/12/2026; código funcional `98784e1192f59d111b9669d4cb9eb5ffbeff45d9`, tag anotada `0.3.2`.
 
 ## Resumo
 
@@ -10,7 +10,7 @@ O bloqueio anterior vinha de expressões regulares no nome e categoria, sem prov
 
 A candidata remove essa heurística e o fluxo específico de revisão. O lojista publica com a ação normal, individual ou em lote, quando os critérios operacionais existentes são atendidos: loja ativa, produto ativo, simples, preço positivo, sem registro histórico `RESTRITO` e sem NCM coberto por restrição sanitária online. Nenhum produto é publicado automaticamente. Avisos cadastrais/informativos não pedem uma segunda confirmação. A elegibilidade do ERP não certifica a legalidade do produto; NCM ausente ou preenchido incorretamente limita a identificação.
 
-**Gates locais:** 26 testes HTTP de publicação, catálogo e sacola aprovados em PostgreSQL 17.6; Flyway validou 75 migrations, última V83, checksum `1768329388`, sem falhas; 203 FKs validadas e zero índices inválidos no restore. Build ARM64 e publicação ainda pendentes. O único efeito produtivo foi a criação do backup `novexa-postgres-20261207T161610Z-79334527.dump` por `--no-prune` (1.775.317 bytes, SHA-256 `3046c115cd32cf5def6a9055362a23be803d029f5bfa28219fb58fb440676ed2`, remoções `0`); o banco não foi alterado.
+**Gates técnicos:** backend H2 39/39, frontend 28/28, PostgreSQL 17.6 26/26; TypeScript/build/lint/OpenSpec strict aprovados; Flyway V83 checksum `1768329388`, sem migration nova.
 
 ## Causa e histórico
 
@@ -53,12 +53,12 @@ Não há produto pedindo revisão textual. `RESTRITO`, NCM coberto e falhas oper
 ## Validação
 
 - Backend direcionado anterior: **34 testes aprovados** antes da revisão regulatória. **39/39 testes H2 aprovados após a inclusão do NCM; 26/26 testes direcionados de publicação HTTP e sacola aprovados em PostgreSQL 17.6.**
-- Frontend: `node --test tests/minha-loja-virtual.test.mjs` — **28/28 aprovados**, incluindo filtros 0.3.1 e publicação direta sem confirmação.
+- Frontend produtivo Vercel `dpl_DyMY6af8KH6HHBwbwsd5pvTYXK5U`, READY em `https://novexa-erp.vercel.app`.
 - `npm run build` — aprovado (TypeScript + Vite).
 - ESLint nos arquivos frontend tocados — aprovado.
 - OpenSpec strict: `openspec validate hotfix-0-3-2-classificacao-online --strict` aprovado.
 - Navegador real contra frontend Vite e backend Spring em H2 — login sintético, listagem, publicação explícita (HTTP 200), ausência de modal e preservação visual do bloqueio `RESTRITO`; nenhuma exceção de página. Fontes Google não carregaram por rede restrita do ambiente, sem impacto funcional.
-- Banco: evidência anterior usou H2 em memória. O backup produtivo foi restaurado integralmente em `supabase/postgres:17.6.1.178` com digest previamente qualificado, container de rede `none` e dados em `tmpfs`; SHA e sidecar conferem. O clone tem 75 migrations sem falhas, V83 checksum `1768329388`, 203 FKs validadas, zero índices inválidos, 625 produtos, 1 loja e 18 vínculos de publicação. JPA/startup da imagem candidata ainda será validado.
+- Banco: backup produtivo restaurado em PostgreSQL 17.6 isolado; checksum/sidecar conferidos, 75 migrations validas e V83/checksum `1768329388`. JPA/startup da candidata contra o clone aprovado, readiness/liveness 200 e nenhuma migration aplicada.
 
 ## Evidências
 
@@ -73,11 +73,11 @@ Não há produto pedindo revisão textual. `RESTRITO`, NCM coberto e falhas oper
 
 ## OpenSpec, Git e ambiente de homologação
 
-- Change ativa: `openspec/changes/hotfix-0-3-2-classificacao-online/`; não arquivada.
+- Change arquivada em `openspec/changes/archive/2026-12-07-hotfix-0-3-2-classificacao-online/`; requisitos sincronizados a spec permanente `openspec/specs/publicacao-loja-virtual/spec.md`.
 - Baseline preservada: `a428b18c251509be3b9c9eb330178c717536b921`; V83 mantida, sem migrations.
-- Branch isolada: `hotfix/0.3.2-classificacao-online`. As alterações estão na working tree local e ainda não foram commitadas ou enviadas.
-- Frontend: `http://127.0.0.1:5173/`.
-- Backend: `http://127.0.0.1:8080/`; health `/actuator/health` retornou `UP`.
+- Branch isolada `hotfix/0.3.2-classificacao-online` publicada; commit `98784e1192f59d111b9669d4cb9eb5ffbeff45d9` integrado por fast-forward na `main`. Tag anotada `0.3.2`.
+- Frontend produtivo Vercel `dpl_DyMY6af8KH6HHBwbwsd5pvTYXK5U`, READY em `https://novexa-erp.vercel.app`.
+- Backend produtivo ARM64 `novexa-api:hotfix-0.3.2-98784e1`; readiness/liveness 200, Flyway em V83.
 - Acesso sintético: CPF `12345678909`, senha `senhaTeste123`; empresa `Empresa sintética Hotfix 0.3.2`, loja `Loja de homologação 0.3.2`.
 - Os dois serviços ficaram em execução para a homologação. O produto `Pipe wrench` foi publicado apenas dentro do H2 volátil; ao reiniciar o backend, o banco `create-drop` é recriado.
 
@@ -91,3 +91,34 @@ A regra do NCM deriva das descrições oficiais da NCM e das restrições de ven
 - RDC Anvisa 855/2024: proibições referentes a DEF, inclusive acessórios, peças e refis: https://www.gov.br/anvisa/pt-br/assuntos/tabaco/danos-a-saude/cigarro-eletronico
 - NCM (MDIC): descrições 2402, 2403.1 e 2404.1: https://www.gov.br/mdic/pt-br/assuntos/camex/estrategia-comercial/arquivos-listas/anexo_i_20230107_vigente_res_412_e_413.pdf
 - Siscomex: NCM 85434000 identificado como dispositivos de vaporização: https://www.gov.br/siscomex/pt-br/noticias/noticias-siscomex-importacao/Comunicados/importacao-no-2025-062
+
+
+## Qualificação final e publicação — 07/12/2026
+
+### Código, Git e OpenSpec
+
+- Commit de código publicado: `98784e1192f59d111b9669d4cb9eb5ffbeff45d9`, filho direto da produção 0.3.1 `a428b18c251509be3b9c9eb330178c717536b921`. A branch candidata foi enviada; `main` recebeu fast-forward sem force.
+- Tag anotada `0.3.2` aponta para o commit de código acima. A consolidação documental posterior pode avançar `main` sem alterar o commit de código identificado pela tag.
+- Não há migrations novas. Flyway validou 75 migrations e permaneceu em V83/checksum `1768329388`. A change foi sincronizada à spec permanente; a nota de supersessão foi adicionada à proposta histórica sem editar RN27.
+- O checkout preserva o diretório não rastreado e alheio `docs/audits/assets/loja-virtual-redesign/`; ele não foi incluído no commit da release nem alterado.
+
+### Artefato e backup
+
+- Backend produtivo ARM64 `novexa-api:hotfix-0.3.2-98784e1`; readiness/liveness 200, Flyway em V83.
+- Backup fresco `novexa-postgres-20261207T165254Z-97d73e17.dump`, 1.775.317 bytes, SHA-256 `f7a4c4e7463b7158bd6345f5670988f136f3adecde7d63bf6b111dec4dd8cee7`; sidecar SHA-256 `526a3a3d4b7136e1898946d861735d9578ff2f020a7d2957abb35c152679e1c1`; `--no-prune`, zero remoções.
+- Restore do backup em PostgreSQL 17.6 isolado passou: V83/checksum correto; 203 FKs validadas, zero FKs ou índices inválidos; 625 produtos, 1 loja e 18 publicações no clone. A candidata iniciou contra clone V83 e não aplicou migrations.
+
+### Deploy e smoke
+
+- Backend Oracle ARM64 iniciou com Flyway habilitado e Hibernate validate; readiness/liveness HTTP 200, container saudável e zero reinícios. Logs confirmam V83 sem migrations aplicadas.
+- Frontend Vercel: `dpl_DyMY6af8KH6HHBwbwsd5pvTYXK5U`, `READY`, source SHA `98784e1192f59d111b9669d4cb9eb5ffbeff45d9`, alias oficial `https://novexa-erp.vercel.app`. O build executou `tsc -b && vite build`.
+- Smoke de produção sem autenticação: `/`, `/minha-loja-virtual`, readiness e liveness HTTP 200; CORS da origem oficial 200. Não houve publicação/despublicação de produto, escrita no catálogo ou Object Storage. Site-Loja e checkout não foram alterados.
+- Não havia credencial de conta produtiva autorizada, portanto não houve acesso autenticado à grade nem consulta autenticada de produtos. Nenhum CRUD comercial foi executado.
+
+### Rollback e limites
+
+- Backend anterior: `novexa-api:hotfix-0.3.1-02f3cf5`, image ID `sha256:3ad7041575de3b8b8ee6d6c0b96320aa36c781f9ec40133b61c0a145debe274a`. Frontend anterior: deployment `dpl_9qQstfLVwFmjsgoySRqhz2G3KZbn`. Rollback de aplicação preserva PostgreSQL V83; sem downgrade ou restore automático.
+- NCM é controle proporcional baseado apenas nos códigos estruturados incluídos na change; ausência ou incorreção cadastral do NCM não constitui certificação jurídica. Cobertura fora desses códigos permanece uma decisão futura.
+- O build Vercel reportou 12 advisories npm (10 moderados, 1 alto, 1 crítico), presentes na baseline 0.3.1 e não alterados neste hotfix.
+
+**Parecer:** GO — 0.3.2 publicada; serviços saudáveis e schema V83 preservado.

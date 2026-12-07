@@ -1,5 +1,14 @@
 # Publicação do Novexa: Oracle Cloud VM / Docker
 
+## Produção atual — Hotfix 0.3.2 (07/12/2026)
+
+Publicado por fast-forward da `main` para o commit funcional `98784e1192f59d111b9669d4cb9eb5ffbeff45d9` e tag anotada `0.3.2`. Backend ARM64 `novexa-api:hotfix-0.3.2-98784e1`, config/Image ID `sha256:d5ed0a5296cde6e332bb5240d32d30d6865db7046a07dfe4702d147bd0b128e1`, JAR SHA-256 `7bcf4d605c954bf155d65236f57974a38a45a3dae4a3fcdc6138215da613a2a8`; readiness/liveness 200, Flyway V83 sem migration. Frontend Vercel `dpl_DyMY6af8KH6HHBwbwsd5pvTYXK5U` READY no domínio `https://novexa-erp.vercel.app`.
+
+Backup `novexa-postgres-20261207T165254Z-97d73e17.dump` (1.775.317 bytes, SHA-256 `f7a4c4e7463b7158bd6345f5670988f136f3adecde7d63bf6b111dec4dd8cee7`); sidecar SHA-256 `526a3a3d4b7136e1898946d861735d9578ff2f020a7d2957abb35c152679e1c1`; `--no-prune`, zero remoções. Restore PostgreSQL 17.6 isolado aprovado, 75 migrations válidas, V83 checksum `1768329388`, 203 FKs validadas, zero índices inválidos. Smoke sem autenticação: frontend `/` e `/minha-loja-virtual`, API health e CORS oficial retornaram 200. Sem alterações comerciais, no Site-Loja ou Object Storage.
+
+Rollback de aplicação: backend 0.3.1 `novexa-api:hotfix-0.3.1-02f3cf5` (Image ID `sha256:3ad7041575de3b8b8ee6d6c0b96320aa36c781f9ec40133b61c0a145debe274a`) e Vercel `dpl_9qQstfLVwFmjsgoySRqhz2G3KZbn`; manter o banco em V83, sem downgrade ou restauração automática.
+
+
 ## Publicação 05/12/2026 — Hotfix 0.3.1
 
 O hotfix foi integrado por fast-forward e publicado após o backend ARM64 qualificado: `main` e tag anotada `0.3.1` apontam para `02f3cf5eaf34ffd7d904280b1de4abf1af330076`. Backend `novexa-api:hotfix-0.3.1-02f3cf5` (`linux/arm64`, config `sha256:3ad7041575de3b8b8ee6d6c0b96320aa36c781f9ec40133b61c0a145debe274a`, JAR `3f286e1ec92e5c7706fd297a1c00f012bb97ce698b149cc4567971e66557db57`) e Vercel `dpl_2GrZKmieuksEiChfauxoC7b8mS74` READY no alias `novexa-erp.vercel.app`. Backup fresco `novexa-postgres-20261205T044703Z-4b487a7e.dump`, 1.768.625 bytes, SHA-256 `803aea49f473afb827645bde4fef670d5f775bc4b207c6ce0d9c61e30024cec7`; `--no-prune`, sidecar e restore PG17.6 aprovados. Schema permaneceu V83/checksum `1768329388`; nenhuma migration aplicada. Rollback: imagem `novexa-api:release02-0.3.0-rc.1-be88c72`, Vercel `dpl_B2QBb8V65zCFKEMyKb8xX4CxxtDt`; manter V83 e não restaurar automaticamente. Smoke sem autenticação: probes UP, catálogo administrativo sem token 401, CORS oficial 200 e SPA `/minha-loja-virtual` HTTP 200. Não houve operações comerciais nem escrita no Object Storage; o Site-Loja não foi alterado. Não havia conta produtiva autorizada para validar a tela autenticada.

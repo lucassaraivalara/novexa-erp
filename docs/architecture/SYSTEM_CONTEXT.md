@@ -1,8 +1,8 @@
-## Referência da missão Hotfix 0.3.2 (07/12/2026)
+## Referência vigente de produção — Hotfix 0.3.2 (07/12/2026)
 
-Referências informadas pelo proprietário para a produção no início desta missão: versão 0.3.1, `main` `a428b18c251509be3b9c9eb330178c717536b921`, backend `novexa-api:hotfix-0.3.1-02f3cf5`, deployment ERP Vercel `dpl_9qQstfLVwFmjsgoySRqhz2G3KZbn`, PostgreSQL 17.6 e Flyway V83 (`1768329388`). A candidata 0.3.2 está isolada em `hotfix/0.3.2-classificacao-online`, baseada nesse commit; durante a qualificação o trabalho permanece sem commit, publicação ou alteração produtiva.
+Produção ERP em 0.3.2; commit de código `98784e1192f59d111b9669d4cb9eb5ffbeff45d9`, tag anotada `0.3.2`. Backend `novexa-api:hotfix-0.3.2-98784e1`, `linux/arm64`, config/Image ID `sha256:d5ed0a5296cde6e332bb5240d32d30d6865db7046a07dfe4702d147bd0b128e1`, JAR SHA-256 `7bcf4d605c954bf155d65236f57974a38a45a3dae4a3fcdc6138215da613a2a8`. Frontend Vercel `dpl_DyMY6af8KH6HHBwbwsd5pvTYXK5U` READY no alias oficial `https://novexa-erp.vercel.app`.
 
-O snapshot V82 abaixo é histórico e antecede a produção 0.3.1; não use seus artefatos ou referências de rollback para a missão atual. Confirme as referências efetivas antes de publicar.
+PostgreSQL 17.6 e Flyway V83/checksum `1768329388`, sem nova migration. Readiness/liveness backend 200; smoke público ERP e CORS aprovados. Backup pré-publicação `novexa-postgres-20261207T165254Z-97d73e17.dump`, SHA-256 `f7a4c4e7463b7158bd6345f5670988f136f3adecde7d63bf6b111dec4dd8cee7`, restore em PostgreSQL 17.6 isolado aprovado. Rollback de aplicação: backend `novexa-api:hotfix-0.3.1-02f3cf5` (`sha256:3ad7041575de3b8b8ee6d6c0b96320aa36c781f9ec40133b61c0a145debe274a`) e frontend `dpl_9qQstfLVwFmjsgoySRqhz2G3KZbn`; manter V83. Não houve acesso autenticado a dados comerciais, alteração do Site-Loja, escrita no Object Storage ou operações de publicar/despublicar.
 
 ## Snapshot histórico de produção — PostgreSQL V82 (01/12/2026)
 

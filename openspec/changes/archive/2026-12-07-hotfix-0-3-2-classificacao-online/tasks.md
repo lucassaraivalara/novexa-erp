@@ -17,4 +17,4 @@
 - [x] 3.1 Rodar testes direcionados e validar `openspec validate --strict`; revisar diff para confirmar ausência de migration, publicação automática, mudanças no Site-Loja e regressões dos filtros.
 - [x] 3.2 Iniciar candidata isolada em ambiente sintético, capturar evidências antes/depois e documentar produtos de demonstração que publicam direto e motivos dos bloqueios restantes.
 - [x] 3.3 Qualificar a candidata em PostgreSQL 17.6 isolado com Flyway V83/checksum e validar o mapeamento JPA sem criar migration.
-- [ ] 3.4 Concluir build, TypeScript, lint, smoke, Git e qualificação dos artefatos da release 0.3.2.
+- [x] 3.4 Concluir build, TypeScript, lint, smoke, Git e qualificação dos artefatos da release 0.3.2.
