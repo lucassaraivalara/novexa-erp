@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "files": [
+          "docs/evolucao-operacional/tarefas/EVO-001-mockup.html"
+        ],
+        "createdAt": "2026-12-08T16:14:48.809Z",
+        "reason": "The project design system in frontend/src/theme/theme.ts declares Inter as the Novexa typography token; this proposal follows that established choice."
+      },
+      {
+        "rule": "repeated-container-text",
+        "value": "*",
+        "files": [
+          "docs/evolucao-operacional/tarefas/EVO-001-mockup.html"
+        ],
+        "createdAt": "2026-12-08T16:14:53.168Z",
+        "reason": "In this proposal, Obrigatório marks three distinct required fields (unit, cost, and sale); each marker identifies its own field, so removing it would hide a field-level constraint."
+      }
+    ]
+  }
+}
