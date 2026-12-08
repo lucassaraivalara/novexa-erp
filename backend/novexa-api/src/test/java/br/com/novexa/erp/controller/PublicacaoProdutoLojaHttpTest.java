@@ -94,26 +94,20 @@ class PublicacaoProdutoLojaHttpTest {
                 .andExpect(status().isNotFound());
     }
 
-    @Test void ncmLegalmenteRestritoNaoPublicaEContinuaForaDoCatalogo() throws Exception {
+    @Test void ncmFiscalNaoImpedePublicacaoNemCatalogo() throws Exception {
         produto.setNcm("24022000");
         produtos.saveAndFlush(produto);
 
-        vincularPublicado(loja, produto);
-        mvc.perform(get("/v1/public/lojas/" + loja.getPublicId() + "/catalogo"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.produtos.length()").value(0));
-        vinculo(loja).setPublicado(false);
-        publicacoes.saveAndFlush(vinculo(loja));
-
         alterar(loja, produto, true)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.sucesso").value(false))
-                .andExpect(jsonPath("$.motivo").value("PRODUTO_RESTRITO_NCM"));
+                .andExpect(jsonPath("$.sucesso").value(true))
+                .andExpect(jsonPath("$.publicado").value(true));
 
+        catalogoPublico.invalidarEmpresa(empresa.getId());
+        mvc.perform(get("/v1/public/lojas/" + loja.getPublicId() + "/catalogo"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.produtos.length()").value(1));
         mvc.perform(get(base(loja)).header("Authorization", token).param("situacao", "PUBLICADOS"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(0));
-        mvc.perform(get(base(loja)).header("Authorization", token).param("situacao", "PENDENTES"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].motivo").value("PRODUTO_RESTRITO_NCM"))
-                .andExpect(jsonPath("$.items[0].pendencias[0].camposResponsaveis[0]").value("NCM: 24022000"));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(1));
     }
 
     @Test void cardsUsamTotaisDaLojaEPublicamProdutoSemDescricaoDiretamente() throws Exception {
@@ -325,12 +319,13 @@ class PublicacaoProdutoLojaHttpTest {
                 .andExpect(jsonPath("$[3].sucesso").value(true))
                 .andExpect(jsonPath("$[4].motivo").value("PRODUTO_COMPOSTO"))
                 .andExpect(jsonPath("$[5].motivo").value("PRECO_INVALIDO"))
-                .andExpect(jsonPath("$[6].motivo").value("PRODUTO_RESTRITO_NCM"))
+                .andExpect(jsonPath("$[6].sucesso").value(true))
+                .andExpect(jsonPath("$[6].publicado").value(true))
                 .andExpect(jsonPath("$[7].sucesso").value(true))
                 .andExpect(jsonPath("$[7].publicado").value(true))
                 .andExpect(jsonPath("$[8].motivo").value("PRODUTO_NAO_ENCONTRADO"))
                 .andExpect(jsonPath("$[9].motivo").value("PRODUTO_NAO_ENCONTRADO"));
-        assertThat(publicacoes.findAllByEmpresa_IdAndLoja_IdOrderByProduto_IdAsc(empresa.getId(),loja.getId())).hasSize(4);
+        assertThat(publicacoes.findAllByEmpresa_IdAndLoja_IdOrderByProduto_IdAsc(empresa.getId(),loja.getId())).hasSize(5);
         mvc.perform(put(base(loja)+"/publicacoes").header("Authorization",token).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsBytes(Map.of("produtoIds",List.of(produto.getId(),comumSemNcm.getId()),"publicado",false))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].publicado").value(false))

@@ -49,9 +49,8 @@ public class ElegibilidadePublicacaoService {
         Objects.requireNonNull(produto, "produto");
         List<PendenciaPublicacaoLojaDTO> pendencias = new ArrayList<>();
         Motivo motivo = null;
-        boolean ncmRestrito = ncmComRestricaoOnline(produto.getNcm());
-        StatusOnline status = ncmRestrito ? StatusOnline.RESTRICTED : StatusOnline.APPROVED;
-        String motivoStatus = ncmRestrito ? "NCM_RESTRITO" : "SEM_RESTRICAO_ESPECIFICA";
+        StatusOnline status = StatusOnline.APPROVED;
+        String motivoStatus = "SEM_RESTRICAO_ESPECIFICA";
         if (!Boolean.TRUE.equals(produto.getAtivo())) {
             motivo = adicionarBloqueio(pendencias, Motivo.PRODUTO_INATIVO, PendenciaPublicacaoLojaDTO.Categoria.CADASTRO,
                     "Produto inativo", "A situação atual do cadastro está inativa.",
@@ -71,16 +70,6 @@ public class ElegibilidadePublicacaoService {
                     "A regra atual do ERP não permite publicar produtos compostos neste canal.",
                     List.of("Tipo do produto: composto"), "Cadastre um produto simples para publicá-lo nesta loja.",
                     PendenciaPublicacaoLojaDTO.Acao.NENHUMA, motivo);
-        }
-
-        if (ncmRestrito) {
-            motivo = adicionarBloqueio(pendencias, Motivo.PRODUTO_RESTRITO_NCM,
-                    PendenciaPublicacaoLojaDTO.Categoria.RESTRICAO,
-                    "Comercialização online vedada para este NCM",
-                    "O NCM cadastrado identifica produto fumígeno para fumar ou inalar, ou dispositivo eletrônico para fumar, cuja oferta online é proibida no Brasil.",
-                    List.of("NCM: " + produto.getNcm()),
-                    "Confira o NCM do produto com orientação fiscal. Enquanto esse enquadramento estiver cadastrado, a publicação permanece bloqueada.",
-                    PendenciaPublicacaoLojaDTO.Acao.EDITAR_PRODUTO, motivo);
         }
 
         if (semImagem(produto)) {
@@ -108,8 +97,8 @@ public class ElegibilidadePublicacaoService {
     }
 
     /**
-     * Compatibilidade com os consumidores internos: publicação controla o vínculo,
-     * não comprova conformidade nem altera a decisão sobre restrições específicas.
+     * Compatibilidade com consumidores internos: publicação controla o vínculo,
+     * não altera a elegibilidade nem certifica conformidade regulatória.
      */
     public Resultado avaliar(ProdutoEntity produto, boolean publicacaoExplicitamenteAutorizada) {
         return avaliar(produto);
@@ -117,20 +106,6 @@ public class ElegibilidadePublicacaoService {
 
     static boolean semImagem(ProdutoEntity produto) {
         return produto.getImagemPath() == null || produto.getImagemPath().isBlank();
-    }
-
-    /**
-     * Códigos NCM existentes que identificam produtos sujeitos a proibição de oferta online:
-     * 2402 (charutos, cigarrilhas e cigarros), 2403.1 (tabaco para fumar), 2404.1
-     * (produtos para inalação sem combustão) e 8543.40.00 (dispositivos eletrônicos para fumar).
-     * Não usa nome, descrição ou categoria como substituto da classificação fiscal.
-     */
-    static boolean ncmComRestricaoOnline(String ncm) {
-        if (ncm == null || ncm.length() != 8) return false;
-        return ncm.startsWith("2402")
-                || ncm.startsWith("24031")
-                || ncm.startsWith("24041")
-                || "85434000".equals(ncm);
     }
 
     public List<Motivo> avaliarTodos(ProdutoEntity produto) {

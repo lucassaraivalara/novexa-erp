@@ -268,15 +268,15 @@ class ValidacaoSacolaLojaHttpTest {
     }
 
     @Test
-    void sacolaReutilizaBloqueioPorNcmRegulatorio() throws Exception {
+    void sacolaNaoBloqueiaProdutoPeloNcmFiscal() throws Exception {
         produto.setNcm("85434000");
         produtos.saveAndFlush(produto);
 
         mvc.perform(post(caminho(loja)).contentType(MediaType.APPLICATION_JSON)
                         .content(pedido(publicacao.getProductRef(), 1, "10.00")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.podeProsseguir").value(false))
-                .andExpect(jsonPath("$.itens[0].divergencias[0]").value("PRODUTO_RESTRITO"));
+                .andExpect(jsonPath("$.podeProsseguir").value(true))
+                .andExpect(jsonPath("$.itens[0].valido").value(true));
     }
 
     @Test

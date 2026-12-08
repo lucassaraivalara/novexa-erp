@@ -120,7 +120,7 @@ class CatalogoPublicoLojaServiceTest {
         verifyNoInteractions(disponibilidade, imagens);
     }
 
-    @Test void catalogoNaoExpoeProdutoComNcmRestritoMesmoComPublicacaoAtiva() {
+    @Test void catalogoExpoeProdutoMesmoComNcmFiscalDaListaAnteriormenteBloqueada() {
         var empresa = new EmpresaEntity();
         empresa.setId(21L);
         var loja = new LojaVirtualEntity();
@@ -149,9 +149,8 @@ class CatalogoPublicoLojaServiceTest {
         var resposta = service.consultar(publicId);
 
         assertThat(new String(resposta.corpo(), java.nio.charset.StandardCharsets.UTF_8))
-                .isEqualTo("{\"produtos\":[]}");
-        assertThat(vinculo.getProductRefExpostoEm()).isNull();
-        verifyNoInteractions(imagens);
+                .contains("Tabaco Hakkah 20g").contains("\"elegibilidadeOnline\":\"APPROVED\"");
+        assertThat(vinculo.getProductRefExpostoEm()).isNotNull();
     }
 
     @Test void catalogoPreservaVinculoLegadoAtivoSemReclassificarProdutoAutomatico() {

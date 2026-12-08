@@ -4,9 +4,9 @@ Base `ee152c94b3ccd2903b0945a0bf2bd3a7228daf21`, branch `hotfix/0.3.3-elegibilid
 
 ## Implementação
 
-Alteração funcional restrita a `ElegibilidadePublicacaoService`: produtos sem NCM sujeito a restrição retornam `APPROVED`/`SEM_RESTRICAO_ESPECIFICA`, independentemente de NCM ausente, vínculo ativo, aprovação `PERMITIDO` ou classificação interna `AUTOMATICA`/`RESTRITO`. Publicar/despublicar só controla exposição, sem comprovar conformidade regulatória. O overload interno com booleano delega à mesma avaliação, preservando consumidores sem duplicar decisão.
+Alteração funcional restrita a `ElegibilidadePublicacaoService`: NCM e classificação interna `AUTOMATICA`/`PERMITIDO`/`RESTRITO` não bloqueiam publicação, catálogo ou sacola. A elegibilidade retorna `APPROVED`/`SEM_RESTRICAO_ESPECIFICA` quanto a esses atributos. Publicar/despublicar só controla exposição, sem comprovar conformidade regulatória. O overload interno com booleano delega à mesma avaliação, preservando consumidores sem duplicar decisão.
 
-Restrições específicas por NCM e validações de preço/produto ativo/composição, disponibilidade/estoque, permissões, auditoria e isolamento existentes permanecem. A classificação persistida `RESTRITO` não bloqueia sozinha nem é removida ou reescrita. Não foram adicionados campos, migrations, heurísticas por nome/marca/categoria, IDs fixos, modais ou etapas de aprovação. Nenhum dado produtivo foi acessado ou alterado. Nenhum produto, estoque, classificação ou vínculo foi reescrito por esta implementação.
+NCM permanece dado fiscal, sem gate de publicação. Permanecem as validações de preço/produto ativo/composição, disponibilidade/estoque, permissões, auditoria e isolamento existentes. A classificação persistida `RESTRITO` não bloqueia nem é removida ou reescrita; os enums de elegibilidade e motivos antigos permanecem compatíveis, mas não são emitidos por NCM. Não foram adicionados campos, migrations, heurísticas por nome/marca/categoria, IDs fixos, modais ou etapas de aprovação. Nenhum dado produtivo foi acessado ou alterado. Nenhum produto, estoque, classificação ou vínculo foi reescrito por esta implementação.
 
 ## Verificação direcionada
 
@@ -21,6 +21,6 @@ Restrições específicas por NCM e validações de preço/produto ativo/composi
 
 O contrato mantém os campos e enum `APPROVED | RESTRICTED | INDETERMINATE`. Muda a razão auxiliar dos produtos comuns para `SEM_RESTRICAO_ESPECIFICA`; o Site-Loja decide pelo enum e permanece compatível em `ERP_AUTHORITATIVE`. Catálogo e sacola continuam consumindo a mesma regra, com vínculo ativo exigido separadamente para exposição/compra. `APPROVED` não certifica conformidade jurídica.
 
-O contrato e o código não dispõem de evidência confiável além dos NCMs restritos reconhecidos pela regra existente. A classificação interna `RESTRITO` não é usada como prova legal. Casos concretos já sinalizados sem NCM confiável exigem decisão operacional específica antes da publicação; nenhuma heurística ou reclassificação automática foi criada.
+O ERP não usa NCM nem classificação interna como autorização ou impedimento regulatório para publicação. `APPROVED` é somente a decisão operacional do catálogo; não certifica conformidade legal. Nenhuma heurística ou reclassificação automática foi criada.
 
-Parecer: **GO técnico para o ajuste**. **NO-GO para publicação coordenada enquanto o produto real comprovadamente sujeito a restrição online, ainda sem NCM restrito cadastrado, não for tratado pelo controle operacional existente**. A classificação interna não consegue substituir essa evidência sem reintroduzir falsos bloqueios. Os artefatos e a main permanecem intocados; este candidato requer novo empacotamento antes da publicação. Sem push, merge ou deploy.
+Parecer: **GO técnico para o ajuste**. A regra remove o bloqueio de publicação baseado em NCM, inclusive para os NCMs anteriormente bloqueados; publicação operacional não equivale a certificação regulatória. Os artefatos e a main permanecem intocados; este candidato requer novo empacotamento antes da publicação. Sem push, merge ou deploy.
