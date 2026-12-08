@@ -1,7 +1,6 @@
 package br.com.novexa.erp.service;
 
 import br.com.novexa.erp.dto.PendenciaPublicacaoLojaDTO;
-import br.com.novexa.erp.entity.ClassificacaoOnline;
 import br.com.novexa.erp.entity.ProdutoEntity;
 import org.springframework.stereotype.Service;
 
@@ -51,13 +50,8 @@ public class ElegibilidadePublicacaoService {
         List<PendenciaPublicacaoLojaDTO> pendencias = new ArrayList<>();
         Motivo motivo = null;
         boolean ncmRestrito = ncmComRestricaoOnline(produto.getNcm());
-        boolean classificacaoRestrita = produto.getClassificacaoOnline() == ClassificacaoOnline.RESTRITO;
-        StatusOnline status = ncmRestrito || classificacaoRestrita
-                ? StatusOnline.RESTRICTED
-                : StatusOnline.APPROVED;
-        String motivoStatus = ncmRestrito ? "NCM_RESTRITO"
-                : classificacaoRestrita ? "RESTRICAO_HISTORICA"
-                : "SEM_RESTRICAO_ESPECIFICA";
+        StatusOnline status = ncmRestrito ? StatusOnline.RESTRICTED : StatusOnline.APPROVED;
+        String motivoStatus = ncmRestrito ? "NCM_RESTRITO" : "SEM_RESTRICAO_ESPECIFICA";
         if (!Boolean.TRUE.equals(produto.getAtivo())) {
             motivo = adicionarBloqueio(pendencias, Motivo.PRODUTO_INATIVO, PendenciaPublicacaoLojaDTO.Categoria.CADASTRO,
                     "Produto inativo", "A situação atual do cadastro está inativa.",
@@ -87,15 +81,6 @@ public class ElegibilidadePublicacaoService {
                     List.of("NCM: " + produto.getNcm()),
                     "Confira o NCM do produto com orientação fiscal. Enquanto esse enquadramento estiver cadastrado, a publicação permanece bloqueada.",
                     PendenciaPublicacaoLojaDTO.Acao.EDITAR_PRODUTO, motivo);
-        }
-
-        if (classificacaoRestrita) {
-            motivo = adicionarBloqueio(pendencias, Motivo.PRODUTO_RESTRITO, PendenciaPublicacaoLojaDTO.Categoria.RESTRICAO,
-                    "Produto com restrição de exposição",
-                    "Este produto está sujeito a uma restrição de exposição neste canal.",
-                    List.of("Regra de exposição: produto restrito"),
-                    "O registro histórico de restrição permanece ativo. Selecione outro produto autorizado para a loja.",
-                    PendenciaPublicacaoLojaDTO.Acao.NENHUMA, motivo);
         }
 
         if (semImagem(produto)) {

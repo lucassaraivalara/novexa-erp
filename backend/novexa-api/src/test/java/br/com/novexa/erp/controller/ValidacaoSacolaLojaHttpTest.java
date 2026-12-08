@@ -255,22 +255,12 @@ class ValidacaoSacolaLojaHttpTest {
     }
 
     @Test
-    void bloqueiaProdutoRestritoNaSacolaMasAceitaAcessorioPermitido() throws Exception {
+    void classificacaoRestritaNaoBloqueiaProdutoComumNaSacola() throws Exception {
         produto.setCategoria(categorias.saveAndFlush(new CategoriaProdutoEntity(empresa, "Fumígenos", true)));
-        produto.setNome("Tabaco Hakkah 20g");
+        produto.setNome("Produto comum");
         produto.setClassificacaoOnline(ClassificacaoOnline.RESTRITO);
         produtos.saveAndFlush(produto);
 
-        mvc.perform(post(caminho(loja)).contentType(MediaType.APPLICATION_JSON)
-                        .content(pedido(publicacao.getProductRef(), 1, "10.00")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.podeProsseguir").value(false))
-                .andExpect(jsonPath("$.itens[0].valido").value(false))
-                .andExpect(jsonPath("$.itens[0].divergencias[0]").value("PRODUTO_RESTRITO"));
-
-        produto.setNome("Piteira de metal");
-        produto.setClassificacaoOnline(ClassificacaoOnline.PERMITIDO);
-        produtos.saveAndFlush(produto);
         mvc.perform(post(caminho(loja)).contentType(MediaType.APPLICATION_JSON)
                         .content(pedido(publicacao.getProductRef(), 1, "10.00")))
                 .andExpect(status().isOk())

@@ -258,21 +258,21 @@ class PublicacaoProdutoLojaHttpTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.produtos.length()").value(1));
     }
 
-    @Test void publicacaoNormalNaoRemoveRestricaoHistoricaNemPublicaVinculoAusente() throws Exception {
+    @Test void publicacaoNormalPreservaClassificacaoInternaSemBloquearVinculo() throws Exception {
         produto.setClassificacaoOnline(ClassificacaoOnline.RESTRITO);
         produto.setClassificacaoOnlineJustificativa("Restrição registrada anteriormente");
         produtos.saveAndFlush(produto);
 
         alterar(loja, produto, true)
-                .andExpect(jsonPath("$.sucesso").value(false))
-                .andExpect(jsonPath("$.motivo").value("PRODUTO_RESTRITO"));
+                .andExpect(jsonPath("$.sucesso").value(true))
+                .andExpect(jsonPath("$.publicado").value(true));
 
         var preservado = produtos.findByIdAndEmpresaId(produto.getId(), empresa.getId()).orElseThrow();
         assertThat(preservado.getClassificacaoOnline()).isEqualTo(ClassificacaoOnline.RESTRITO);
         assertThat(preservado.getClassificacaoOnlineJustificativa())
                 .isEqualTo("Restrição registrada anteriormente");
         assertThat(publicacoes.findByEmpresa_IdAndLoja_IdAndProduto_Id(
-                empresa.getId(), loja.getId(), produto.getId())).isEmpty();
+                empresa.getId(), loja.getId(), produto.getId()).orElseThrow().isPublicado()).isTrue();
     }
 
     @Test void vinculoLegadoAtivoPreservaAutorizacaoSemReclassificarProduto() throws Exception {
@@ -450,7 +450,7 @@ class PublicacaoProdutoLojaHttpTest {
                 .andExpect(status().isNotFound());
     }
 
-    @Test void termosTextuaisNaoBloqueiamPublicacaoERestritoLegadoContinuaBloqueado() throws Exception {
+    @Test void termosTextuaisEClassificacaoInternaNaoBloqueiamPublicacao() throws Exception {
         produto.setCategoria(categorias.saveAndFlush(new CategoriaProdutoEntity(empresa, "Fumígenos", true)));
         produto.setNome("Vape Piteira de metal");
         produtos.saveAndFlush(produto);
@@ -466,10 +466,10 @@ class PublicacaoProdutoLojaHttpTest {
         produto.setClassificacaoOnline(ClassificacaoOnline.RESTRITO);
         produtos.saveAndFlush(produto);
         catalogoPublico.invalidarEmpresa(empresa.getId());
-        mvc.perform(get(caminho)).andExpect(status().isOk()).andExpect(jsonPath("$.produtos.length()").value(0));
-        alterar(loja, produto, true).andExpect(jsonPath("$.sucesso").value(false))
-                .andExpect(jsonPath("$.motivo").value("PRODUTO_RESTRITO"));
-        assertThat(vinculo(loja).isPublicado()).isFalse();
+        mvc.perform(get(caminho)).andExpect(status().isOk()).andExpect(jsonPath("$.produtos.length()").value(1));
+        alterar(loja, produto, true).andExpect(jsonPath("$.sucesso").value(true))
+                .andExpect(jsonPath("$.publicado").value(true));
+        assertThat(vinculo(loja).isPublicado()).isTrue();
     }
 
     @Test void avisoInformativoNaoExigeConfirmacaoERequestAntigoEhTolerado() throws Exception {

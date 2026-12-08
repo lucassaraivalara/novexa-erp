@@ -120,7 +120,7 @@ class CatalogoPublicoLojaServiceTest {
         verifyNoInteractions(disponibilidade, imagens);
     }
 
-    @Test void catalogoNaoExpoeProdutoRestritoMesmoComPublicacaoAtiva() {
+    @Test void catalogoNaoExpoeProdutoComNcmRestritoMesmoComPublicacaoAtiva() {
         var empresa = new EmpresaEntity();
         empresa.setId(21L);
         var loja = new LojaVirtualEntity();
@@ -132,7 +132,8 @@ class CatalogoPublicoLojaServiceTest {
         produto.setCategoria(new CategoriaProdutoEntity(empresa, "Fumígenos", true));
         produto.setAtivo(true);
         produto.setPrecoVenda(BigDecimal.TEN);
-        produto.setClassificacaoOnline(ClassificacaoOnline.RESTRITO);
+        produto.setNcm("24031100");
+        produto.setClassificacaoOnline(ClassificacaoOnline.PERMITIDO);
         var vinculo = new PublicacaoProdutoLojaEntity();
         vinculo.setEmpresa(empresa);
         vinculo.setLoja(loja);

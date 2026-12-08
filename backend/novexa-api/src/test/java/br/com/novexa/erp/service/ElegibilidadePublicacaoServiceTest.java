@@ -231,35 +231,39 @@ class ElegibilidadePublicacaoServiceTest {
     }
 
     @Test
-    void classificacaoHistoricaRestritaContinuaBloqueandoMesmoComNcmPermitido() {
+    void classificacaoRestritaSemNcmRestritoNaoBloqueiaNemReclassificaProduto() {
         var produto = produto("UN");
         produto.setNcm("82041200");
         produto.setClassificacaoOnline(ClassificacaoOnline.RESTRITO);
 
-        assertThat(elegibilidade.avaliar(produto).motivo())
-                .isEqualTo(ElegibilidadePublicacaoService.Motivo.PRODUTO_RESTRITO);
-        assertThat(elegibilidade.avaliar(produto).elegibilidadeOnline())
-                .isEqualTo(ElegibilidadePublicacaoService.StatusOnline.RESTRICTED);
+        var resultado = elegibilidade.avaliar(produto);
+
+        assertThat(resultado.elegivel()).isTrue();
+        assertThat(resultado.motivo()).isNull();
+        assertThat(resultado.elegibilidadeOnline())
+                .isEqualTo(ElegibilidadePublicacaoService.StatusOnline.APPROVED);
         assertThat(elegibilidade.avaliarTodos(produto))
-                .containsExactly(ElegibilidadePublicacaoService.Motivo.PRODUTO_RESTRITO);
+                .isEmpty();
+        assertThat(produto.getClassificacaoOnline()).isEqualTo(ClassificacaoOnline.RESTRITO);
     }
 
     @Test
-    void restricaoConfirmadaBloqueiaSemSugerirEdicaoCadastral() {
+    void restricaoLegalPorNcmBloqueiaMesmoComClassificacaoPermitida() {
         var produto = produto("UN");
-        produto.setClassificacaoOnline(ClassificacaoOnline.RESTRITO);
+        produto.setNcm("24021000");
+        produto.setClassificacaoOnline(ClassificacaoOnline.PERMITIDO);
 
         var resultado = elegibilidade.avaliar(produto);
 
-        assertThat(resultado.motivo()).isEqualTo(ElegibilidadePublicacaoService.Motivo.PRODUTO_RESTRITO);
+        assertThat(resultado.motivo()).isEqualTo(ElegibilidadePublicacaoService.Motivo.PRODUTO_RESTRITO_NCM);
         assertThat(resultado.elegibilidadeOnline())
                 .isEqualTo(ElegibilidadePublicacaoService.StatusOnline.RESTRICTED);
         assertThat(resultado.pendencias()).anySatisfy(p -> {
-            assertThat(p.codigo()).isEqualTo("PRODUTO_RESTRITO");
+            assertThat(p.codigo()).isEqualTo("PRODUTO_RESTRITO_NCM");
             assertThat(p.informativo()).isFalse();
             assertThat(p.categoria()).isEqualTo(PendenciaPublicacaoLojaDTO.Categoria.RESTRICAO);
-            assertThat(p.orientacao()).contains("registro histórico");
-            assertThat(p.acao()).isEqualTo(PendenciaPublicacaoLojaDTO.Acao.NENHUMA);
+            assertThat(p.camposResponsaveis()).contains("NCM: 24021000");
+            assertThat(p.acao()).isEqualTo(PendenciaPublicacaoLojaDTO.Acao.EDITAR_PRODUTO);
         });
     }
 
