@@ -107,6 +107,7 @@ class ElegibilidadePublicacaoServiceTest {
         var categoriaFumigenos = new CategoriaProdutoEntity(empresa, "Fumígenos", true);
 
         var tabaco = produto("UN");
+        tabaco.setClassificacaoOnline(ClassificacaoOnline.PERMITIDO);
         tabaco.setNome("Vape Piteira de metal");
         tabaco.setCategoria(categoriaFumigenos);
         var sinal = elegibilidade.avaliar(tabaco);
@@ -116,6 +117,7 @@ class ElegibilidadePublicacaoServiceTest {
         assertThat(elegibilidade.avaliarTodos(tabaco)).isEmpty();
 
         var todasPendencias = produto("UN");
+        todasPendencias.setClassificacaoOnline(ClassificacaoOnline.PERMITIDO);
         todasPendencias.setAtivo(false);
         todasPendencias.setNome("Vape Piteira de metal");
         todasPendencias.setCategoria(categoriaFumigenos);
@@ -125,6 +127,7 @@ class ElegibilidadePublicacaoServiceTest {
                 .isEqualTo(ElegibilidadePublicacaoService.Motivo.PRODUTO_INATIVO);
 
         var acessorio = produto("UN");
+        acessorio.setClassificacaoOnline(ClassificacaoOnline.PERMITIDO);
         acessorio.setNome("Vape Piteira de metal");
         acessorio.setCategoria(categoriaFumigenos);
         assertThat(elegibilidade.avaliar(acessorio).elegivel()).isTrue();
@@ -157,6 +160,7 @@ class ElegibilidadePublicacaoServiceTest {
         var categoriaFumigenos = new CategoriaProdutoEntity(empresa, "Fumígenos", true);
         for (var ncm : new String[]{null, "82041200", "24039100", "24039910", "24049100", "24049200"}) {
             var produto = produto("UN");
+            produto.setClassificacaoOnline(ClassificacaoOnline.PERMITIDO);
             produto.setNcm(ncm);
             produto.setNome("Pipe wrench ou acessório vape");
             produto.setCategoria(categoriaFumigenos);
@@ -168,6 +172,39 @@ class ElegibilidadePublicacaoServiceTest {
     }
 
     @Test
+    void automaticoSemDecisaoEstruturadaPermaneceIndeterminadoSemInferirPeloTextoOuNcmAusente() {
+        var produto = produto("UN");
+        produto.setClassificacaoOnline(ClassificacaoOnline.AUTOMATICA);
+        produto.setNome("Piteira de metal");
+        produto.setNcm(null);
+
+        var resultado = elegibilidade.avaliar(produto);
+
+        assertThat(resultado.elegibilidadeOnline())
+                .isEqualTo(ElegibilidadePublicacaoService.StatusOnline.INDETERMINATE);
+        assertThat(resultado.motivo()).isEqualTo(ElegibilidadePublicacaoService.Motivo.ELEGIBILIDADE_INDETERMINADA);
+        assertThat(resultado.pendencias()).anySatisfy(p -> {
+            assertThat(p.codigo()).isEqualTo("ELEGIBILIDADE_INDETERMINADA");
+            assertThat(p.acao()).isEqualTo(PendenciaPublicacaoLojaDTO.Acao.CONFIRMAR_ELEGIBILIDADE);
+            assertThat(p.descricao()).doesNotContain("NCM");
+        });
+    }
+
+    @Test
+    void permitidoSemNcmContinuaAprovadoSemCertificacaoLegal() {
+        var produto = produto("UN");
+        produto.setNcm(null);
+        produto.setClassificacaoOnline(ClassificacaoOnline.PERMITIDO);
+
+        var resultado = elegibilidade.avaliar(produto);
+
+        assertThat(resultado.elegivel()).isTrue();
+        assertThat(resultado.elegibilidadeOnline())
+                .isEqualTo(ElegibilidadePublicacaoService.StatusOnline.APPROVED);
+        assertThat(resultado.motivoElegibilidade()).isEqualTo("PERMITIDO_EXPLICITO");
+    }
+
+    @Test
     void classificacaoHistoricaRestritaContinuaBloqueandoMesmoComNcmPermitido() {
         var produto = produto("UN");
         produto.setNcm("82041200");
@@ -175,6 +212,8 @@ class ElegibilidadePublicacaoServiceTest {
 
         assertThat(elegibilidade.avaliar(produto).motivo())
                 .isEqualTo(ElegibilidadePublicacaoService.Motivo.PRODUTO_RESTRITO);
+        assertThat(elegibilidade.avaliar(produto).elegibilidadeOnline())
+                .isEqualTo(ElegibilidadePublicacaoService.StatusOnline.RESTRICTED);
         assertThat(elegibilidade.avaliarTodos(produto))
                 .containsExactly(ElegibilidadePublicacaoService.Motivo.PRODUTO_RESTRITO);
     }
@@ -187,6 +226,8 @@ class ElegibilidadePublicacaoServiceTest {
         var resultado = elegibilidade.avaliar(produto);
 
         assertThat(resultado.motivo()).isEqualTo(ElegibilidadePublicacaoService.Motivo.PRODUTO_RESTRITO);
+        assertThat(resultado.elegibilidadeOnline())
+                .isEqualTo(ElegibilidadePublicacaoService.StatusOnline.RESTRICTED);
         assertThat(resultado.pendencias()).anySatisfy(p -> {
             assertThat(p.codigo()).isEqualTo("PRODUTO_RESTRITO");
             assertThat(p.informativo()).isFalse();
@@ -201,6 +242,7 @@ class ElegibilidadePublicacaoServiceTest {
         var empresa = new EmpresaEntity();
         empresa.setControlaEstoque(true);
         var produto = produto("UN");
+        produto.setClassificacaoOnline(ClassificacaoOnline.PERMITIDO);
         produto.setEmpresa(empresa);
         produto.setEstoqueAtual(BigDecimal.ZERO);
 
@@ -231,6 +273,7 @@ class ElegibilidadePublicacaoServiceTest {
         produto.setUnidadeMedida(unidade);
         produto.setPrecoVenda(new BigDecimal("10.00"));
         produto.setAtivo(true);
+        produto.setClassificacaoOnline(ClassificacaoOnline.PERMITIDO);
         return produto;
     }
 }

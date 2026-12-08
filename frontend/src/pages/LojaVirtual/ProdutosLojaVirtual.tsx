@@ -11,7 +11,7 @@ import AppTable, { type Coluna } from "../../components/ui/AppTable";
 import CampoTexto from "../../components/ui/CampoTexto";
 import LoadingState from "../../components/ui/LoadingState";
 import EmptyState from "../../components/ui/EmptyState";
-import { alterarPublicacaoLojaVirtual, alterarPublicacoesLojaVirtual, consultarResumoProdutosLojaVirtual, listarProdutosLojaVirtual, mensagemLojaVirtual } from "../../services/lojaVirtualService";
+import { alterarPublicacaoLojaVirtual, alterarPublicacoesLojaVirtual, confirmarElegibilidadeOnline, consultarResumoProdutosLojaVirtual, listarProdutosLojaVirtual, mensagemLojaVirtual } from "../../services/lojaVirtualService";
 import type { LojaVirtual, PendenciaPublicacaoLoja, ProdutoLojaVirtual, ResultadoPublicacaoLoja, ResumoProdutosLojaVirtual, SituacaoProdutosLoja } from "../../types/lojaVirtual";
 import type { PaginaResponse } from "../../types/paginacao";
 
@@ -21,6 +21,7 @@ const motivos: Record<string, string> = {
     PRODUTO_COMPOSTO: "Kits e produtos compostos não podem ser publicados nesta etapa.",
     PRODUTO_RESTRITO_NCM: "O NCM cadastrado identifica um produto com oferta online proibida. Confira a classificação fiscal; a publicação permanece bloqueada enquanto ela estiver registrada.",
     PRODUTO_RESTRITO: "Este produto está sujeito a uma restrição de exposição neste canal e não pode ser publicado.",
+    ELEGIBILIDADE_INDETERMINADA: "Ainda não há uma decisão de elegibilidade online para este produto.",
     LOJA_INATIVA: "Loja inativa. Ative a loja antes de publicar.",
     PRODUTO_NAO_ENCONTRADO: "Produto não encontrado. Atualize a lista antes de tentar novamente.",
 };
@@ -59,10 +60,12 @@ function ehInformativo(pendencia: PendenciaPublicacaoLoja): boolean {
     return pendencia.informativo ?? pendencia.confirmavel ?? false;
 }
 
-function PendenciasProduto({ produto, pendencias, onAtivarLoja }: {
+function PendenciasProduto({ produto, pendencias, onAtivarLoja, onConfirmarElegibilidade, disabled }: {
     produto: ProdutoLojaVirtual;
     pendencias: PendenciaPublicacaoLoja[];
     onAtivarLoja: () => void;
+    onConfirmarElegibilidade: (produtoId: number) => void;
+    disabled: boolean;
 }) {
     const id = useId();
     const [ancora, setAncora] = useState<HTMLButtonElement | null>(null);
@@ -108,6 +111,11 @@ function PendenciasProduto({ produto, pendencias, onAtivarLoja }: {
             </Stack>
             {pendencias.some(item => item.acao === "ATIVAR_LOJA") &&
                 <Button size="small" sx={{ mt: 1 }} onClick={onAtivarLoja}>Voltar para ativar loja</Button>}
+            {pendencias.some(item => item.acao === "CONFIRMAR_ELEGIBILIDADE") &&
+                <Button size="small" variant="contained" sx={{ mt: 1 }} disabled={disabled}
+                    onClick={() => { setAncora(null); onConfirmarElegibilidade(produto.produtoId); }}>
+                    Confirmar elegibilidade online
+                </Button>}
         </Popover>
     </>;
 }
@@ -122,6 +130,7 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
     const [carregando, setCarregando] = useState(true);
     const [erroConsulta, setErroConsulta] = useState("");
     const [erroOperacao, setErroOperacao] = useState("");
+    const [mensagemOperacao, setMensagemOperacao] = useState("");
     const [tentativa, setTentativa] = useState(0);
     const [selecionados, setSelecionados] = useState<number[]>([]);
     const [executando, setExecutando] = useState(false);
@@ -193,6 +202,7 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
         emOperacao.current = true;
         setExecutando(true);
         setErroOperacao("");
+        setMensagemOperacao("");
         setRetorno(null);
         try {
             const resultado = lote
@@ -212,7 +222,7 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
     }
 
     function publicarProduto(produto: ProdutoLojaVirtual) {
-        if (produto.publicado) {
+        if (produto.publicacaoAtiva ?? produto.publicado) {
             void operar([produto.produtoId], false, false);
             return;
         }
@@ -220,8 +230,30 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
     }
 
     function publicarSelecionados() {
-        const produtosParaPublicar = linhas.filter(item => selecionados.includes(item.produtoId) && !item.publicado);
+        const produtosParaPublicar = linhas.filter(item => selecionados.includes(item.produtoId) && !(item.publicacaoAtiva ?? item.publicado));
         void operar(produtosParaPublicar.map(item => item.produtoId), true, produtosParaPublicar.length > 1);
+    }
+
+    async function confirmarElegibilidade(produtoId: number) {
+        if (emOperacao.current || bloqueado) return;
+        emOperacao.current = true;
+        setExecutando(true);
+        setErroOperacao("");
+        setMensagemOperacao("");
+        setRetorno(null);
+        try {
+            const resultado = await confirmarElegibilidadeOnline(loja.id, produtoId);
+            if (!resultado.sucesso || resultado.elegibilidadeOnline !== "APPROVED") {
+                throw new Error("Não foi possível confirmar a elegibilidade online deste produto.");
+            }
+            setMensagemOperacao("Elegibilidade confirmada. A situação da publicação não foi alterada.");
+            setTentativa(anterior => anterior + 1);
+        } catch (erro) {
+            setErroOperacao(mensagemLojaVirtual(erro, "Não foi possível confirmar a elegibilidade. Atualize a lista antes de tentar novamente."));
+        } finally {
+            emOperacao.current = false;
+            setExecutando(false);
+        }
     }
 
     function editarCadastro(produtoId: number) {
@@ -244,13 +276,17 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
 
     function estado(produto: ProdutoLojaVirtual) {
         const pendencias = pendenciasDoProduto(produto);
+        const publicacaoAtiva = produto.publicacaoAtiva ?? produto.publicado;
+        const publicadoNoCatalogo = produto.publicado;
         return <Stack spacing={0.5} sx={{ alignItems: "flex-start" }}>
-            <Chip size="small" label={produto.publicado ? "Publicado" : "Não publicado"}
-                sx={produto.publicado
+            <Chip size="small" label={publicadoNoCatalogo ? "Publicado" : "Não publicado"}
+                sx={publicadoNoCatalogo
                     ? { bgcolor: "success.light", color: "success.main" }
                     : { bgcolor: "action.hover", color: "text.secondary" }} />
+            {publicacaoAtiva && !publicadoNoCatalogo && <Typography variant="caption" color="warning.main">Vínculo ativo, fora do catálogo</Typography>}
             {pendencias.length > 0
-                ? <PendenciasProduto produto={produto} pendencias={pendencias} onAtivarLoja={onVoltar} />
+                ? <PendenciasProduto produto={produto} pendencias={pendencias} onAtivarLoja={onVoltar}
+                    onConfirmarElegibilidade={confirmarElegibilidade} disabled={bloqueado} />
                 : null}
         </Stack>;
     }
@@ -299,10 +335,11 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
 
     function acao(produto: ProdutoLojaVirtual) {
         const avisos = pendenciasDoProduto(produto);
+        const publicacaoAtiva = produto.publicacaoAtiva ?? produto.publicado;
         const precisaEditar = avisos.some(item => item.acao === "EDITAR_PRODUTO");
         const possuiBloqueio = Boolean(produto.motivo) || avisos.some(item => !ehInformativo(item));
         return <Stack direction={{ xs: "column", sm: "row" }} spacing={0.5} sx={{ alignItems: { xs: "stretch", sm: "center" }, justifyContent: "flex-end", flexWrap: "wrap" }}>
-            {produto.publicado ? <Button size="small" color="inherit" aria-label={`Despublicar ${produto.nome}`} disabled={bloqueado} onClick={() => publicarProduto(produto)}>Despublicar</Button>
+            {publicacaoAtiva ? <Button size="small" color="inherit" aria-label={`Despublicar ${produto.nome}`} disabled={bloqueado} onClick={() => publicarProduto(produto)}>Despublicar</Button>
                 : possuiBloqueio ? null : <Button size="small" aria-label={`Publicar ${produto.nome}`} variant="contained"
                     disabled={bloqueado} onClick={() => publicarProduto(produto)}>
                     Publicar
@@ -369,14 +406,15 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
             <Box sx={{ display: "flex", alignItems: "center", flex: 1 }}>
                 <Typography variant="body2">{selecionados.length} {selecionados.length === 1 ? "selecionado" : "selecionados"} · página atual</Typography>
             </Box>
-            {linhas.some(item => selecionados.includes(item.produtoId) && !item.publicado) && <Button variant="contained" disabled={bloqueado}
+            {linhas.some(item => selecionados.includes(item.produtoId) && !(item.publicacaoAtiva ?? item.publicado)) && <Button variant="contained" disabled={bloqueado}
                 onClick={publicarSelecionados}>Publicar selecionados</Button>}
-            {linhas.some(item => selecionados.includes(item.produtoId) && item.publicado) && <Button variant="outlined" disabled={bloqueado}
+            {linhas.some(item => selecionados.includes(item.produtoId) && (item.publicacaoAtiva ?? item.publicado)) && <Button variant="outlined" disabled={bloqueado}
                 onClick={() => void operar(selecionados, false, true)}>Despublicar selecionados</Button>}
             <Button disabled={executando} onClick={() => setSelecionados([])}>Limpar seleção</Button>
         </Stack>}
         {executando && <Typography role="status" variant="body2">Atualizando publicações…</Typography>}
         {erroOperacao && <Alert severity="error" onClose={() => setErroOperacao("")}>{erroOperacao}</Alert>}
+        {mensagemOperacao && <Alert severity="success" onClose={() => setMensagemOperacao("")}>{mensagemOperacao}</Alert>}
         {retorno && <Paper variant="outlined" sx={{ p: 2 }}>
             <Alert severity={rejeitados ? aprovados ? "warning" : "error" : "success"} onClose={() => setRetorno(null)}>
                 {aprovados} {retorno.publicar ? aprovados === 1 ? "publicado" : "publicados" : aprovados === 1 ? "despublicado" : "despublicados"}; {rejeitados} {rejeitados === 1 ? "rejeitado" : "rejeitados"}.

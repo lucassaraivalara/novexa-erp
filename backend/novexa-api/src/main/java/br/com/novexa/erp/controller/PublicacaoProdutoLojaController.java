@@ -35,6 +35,12 @@ public class PublicacaoProdutoLojaController {
         return service.consultar(lojaId, produtoId, usuario.empresaId());
     }
 
+    @PostMapping("/{produtoId}/elegibilidade-online/confirmacao")
+    public ConfirmacaoElegibilidadeOnlineDTO confirmarElegibilidade(@PathVariable Long lojaId,
+            @PathVariable Long produtoId, @AuthenticationPrincipal UsuarioAutenticado usuario) {
+        return service.confirmarElegibilidadeOnline(lojaId, produtoId, usuario);
+    }
+
     @PutMapping("/{produtoId}/publicacao")
     public PublicacaoProdutoLojaResultadoDTO alterar(@PathVariable Long lojaId, @PathVariable Long produtoId,
             @Valid @RequestBody PublicacaoProdutoLojaRequestDTO pedido, @AuthenticationPrincipal UsuarioAutenticado usuario) {

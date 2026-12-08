@@ -3,6 +3,7 @@ package br.com.novexa.erp.service;
 import br.com.novexa.erp.controller.CatalogoPublicoLojaController;
 import br.com.novexa.erp.controller.ProdutoImagemController;
 import br.com.novexa.erp.entity.EmpresaEntity;
+import br.com.novexa.erp.entity.ClassificacaoOnline;
 import br.com.novexa.erp.entity.CategoriaProdutoEntity;
 import br.com.novexa.erp.entity.LojaVirtualEntity;
 import br.com.novexa.erp.entity.ProdutoEntity;
@@ -131,6 +132,7 @@ class CatalogoPublicoLojaServiceTest {
         produto.setCategoria(new CategoriaProdutoEntity(empresa, "Fumígenos", true));
         produto.setAtivo(true);
         produto.setPrecoVenda(BigDecimal.TEN);
+        produto.setClassificacaoOnline(ClassificacaoOnline.RESTRITO);
         var vinculo = new PublicacaoProdutoLojaEntity();
         vinculo.setEmpresa(empresa);
         vinculo.setLoja(loja);
@@ -147,6 +149,39 @@ class CatalogoPublicoLojaServiceTest {
 
         assertThat(new String(resposta.corpo(), java.nio.charset.StandardCharsets.UTF_8))
                 .isEqualTo("{\"produtos\":[]}");
+        assertThat(vinculo.getProductRefExpostoEm()).isNull();
+        verifyNoInteractions(imagens);
+    }
+
+    @Test void catalogoNaoExpoeProdutoIndeterminadoComVinculoLegadoAtivo() {
+        var empresa = new EmpresaEntity();
+        empresa.setId(21L);
+        var loja = new LojaVirtualEntity();
+        loja.setEmpresa(empresa);
+        var produto = new ProdutoEntity();
+        produto.setId(43L);
+        produto.setEmpresa(empresa);
+        produto.setNome("Produto sem decisão estruturada");
+        produto.setAtivo(true);
+        produto.setPrecoVenda(BigDecimal.TEN);
+        produto.setClassificacaoOnline(ClassificacaoOnline.AUTOMATICA);
+        var vinculo = new PublicacaoProdutoLojaEntity();
+        vinculo.setEmpresa(empresa);
+        vinculo.setLoja(loja);
+        vinculo.setProduto(produto);
+        vinculo.setPublicado(true);
+        var publicId = UUID.randomUUID();
+        when(lojas.findByPublicIdAndAtivoTrue(publicId)).thenReturn(Optional.of(loja));
+        when(publicacoes.listarCatalogoPublicado(empresa.getId(), loja.getId())).thenReturn(List.of(vinculo));
+        var service = new CatalogoPublicoLojaService(lojas, publicacoes,
+                new DisponibilidadeLojaVirtualService(new ElegibilidadePublicacaoService()), imagens,
+                new ObjectMapper(), Clock.systemUTC());
+
+        var resposta = service.consultar(publicId);
+
+        assertThat(new String(resposta.corpo(), java.nio.charset.StandardCharsets.UTF_8))
+                .isEqualTo("{\"produtos\":[]}");
+        assertThat(vinculo.isPublicado()).isTrue();
         assertThat(vinculo.getProductRefExpostoEm()).isNull();
         verifyNoInteractions(imagens);
     }

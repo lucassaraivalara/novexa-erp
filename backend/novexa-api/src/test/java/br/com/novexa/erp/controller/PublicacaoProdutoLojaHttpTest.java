@@ -207,6 +207,111 @@ class PublicacaoProdutoLojaHttpTest {
         assertThat(publicacoes.findAllByEmpresa_IdAndProduto_IdOrderByLoja_IdAsc(empresa.getId(),produto.getId())).hasSize(2);
     }
 
+    @Test void elegibilidadeIndeterminadaExigeAcaoExplicitaAntesDaPublicacao() throws Exception {
+        produto.setClassificacaoOnline(ClassificacaoOnline.AUTOMATICA);
+        produtos.saveAndFlush(produto);
+
+        alterar(loja, produto, true)
+                .andExpect(jsonPath("$.sucesso").value(false))
+                .andExpect(jsonPath("$.publicado").value(false))
+                .andExpect(jsonPath("$.motivo").value("ELEGIBILIDADE_INDETERMINADA"));
+        assertThat(publicacoes.findByEmpresa_IdAndLoja_IdAndProduto_Id(
+                empresa.getId(), loja.getId(), produto.getId())).isEmpty();
+
+        var operador = br.com.novexa.erp.support.AutenticacaoTeste.token(usuarios, jwt, empresa,
+                PerfilUsuario.OPERADOR,
+                Long.toString(ThreadLocalRandom.current().nextLong(10_000_000_000L, 100_000_000_000L)));
+        mvc.perform(post(base(loja) + "/" + produto.getId() + "/elegibilidade-online/confirmacao")
+                        .header("Authorization", operador))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sucesso").value(true))
+                .andExpect(jsonPath("$.alterado").value(true))
+                .andExpect(jsonPath("$.elegibilidadeOnline").value("APPROVED"));
+
+        var atualizado = produtos.findByIdAndEmpresaId(produto.getId(), empresa.getId()).orElseThrow();
+        assertThat(atualizado.getClassificacaoOnline()).isEqualTo(ClassificacaoOnline.PERMITIDO);
+        assertThat(atualizado.getClassificacaoOnlineRevisorId()).isNotNull();
+        assertThat(atualizado.getClassificacaoOnlineRevisadoEm()).isNotNull();
+        assertThat(publicacoes.findByEmpresa_IdAndLoja_IdAndProduto_Id(
+                empresa.getId(), loja.getId(), produto.getId())).isEmpty();
+        mvc.perform(get("/v1/public/lojas/" + loja.getPublicId() + "/catalogo"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.produtos.length()").value(0));
+
+        alterar(loja, produto, true).andExpect(jsonPath("$.sucesso").value(true));
+        // A transação externa do teste não confirma; a unidade do catálogo cobre a invalidação afterCommit.
+        catalogoPublico.invalidarEmpresa(empresa.getId());
+        mvc.perform(get("/v1/public/lojas/" + loja.getPublicId() + "/catalogo"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.produtos.length()").value(1))
+                .andExpect(jsonPath("$.produtos[0].elegibilidadeOnline").value("APPROVED"))
+                .andExpect(jsonPath("$.produtos[0].motivoElegibilidade").value("PERMITIDO_EXPLICITO"));
+    }
+
+    @Test void confirmacaoNaoRemoveRestricaoHistoricaNemPublicaAutomaticamenteVinculoAusente() throws Exception {
+        produto.setClassificacaoOnline(ClassificacaoOnline.RESTRITO);
+        produto.setClassificacaoOnlineJustificativa("Restrição registrada anteriormente");
+        produtos.saveAndFlush(produto);
+
+        mvc.perform(post(base(loja) + "/" + produto.getId() + "/elegibilidade-online/confirmacao")
+                        .header("Authorization", token))
+                .andExpect(status().isConflict());
+
+        var preservado = produtos.findByIdAndEmpresaId(produto.getId(), empresa.getId()).orElseThrow();
+        assertThat(preservado.getClassificacaoOnline()).isEqualTo(ClassificacaoOnline.RESTRITO);
+        assertThat(preservado.getClassificacaoOnlineJustificativa())
+                .isEqualTo("Restrição registrada anteriormente");
+        assertThat(publicacoes.findByEmpresa_IdAndLoja_IdAndProduto_Id(
+                empresa.getId(), loja.getId(), produto.getId())).isEmpty();
+    }
+
+    @Test void confirmacaoNaoAcessaProdutoDeOutraEmpresa() throws Exception {
+        var externo = produto(outra);
+        externo.setClassificacaoOnline(ClassificacaoOnline.AUTOMATICA);
+        produtos.saveAndFlush(externo);
+
+        mvc.perform(post(base(loja) + "/" + externo.getId() + "/elegibilidade-online/confirmacao")
+                        .header("Authorization", token))
+                .andExpect(status().isNotFound());
+
+        assertThat(produtos.findById(externo.getId()).orElseThrow().getClassificacaoOnline())
+                .isEqualTo(ClassificacaoOnline.AUTOMATICA);
+    }
+
+    @Test void vinculoLegadoIndeterminadoNaoContaComoExposicaoNemEAlteradoAutomaticamente() throws Exception {
+        produto.setClassificacaoOnline(ClassificacaoOnline.AUTOMATICA);
+        produtos.saveAndFlush(produto);
+        vincularPublicado(loja, produto);
+
+        mvc.perform(get(base(loja) + "/resumo").header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.publicados").value(0))
+                .andExpect(jsonPath("$.naoPublicados").value(1));
+        mvc.perform(get(base(loja) + "/" + produto.getId()).header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.publicado").value(false))
+                .andExpect(jsonPath("$.publicacaoAtiva").value(true))
+                .andExpect(jsonPath("$.exposicaoPermitida").value(false));
+        assertThat(vinculo(loja).isPublicado()).isTrue();
+        alterar(loja, produto, true)
+                .andExpect(jsonPath("$.sucesso").value(false))
+                .andExpect(jsonPath("$.publicado").value(false))
+                .andExpect(jsonPath("$.motivo").value("ELEGIBILIDADE_INDETERMINADA"));
+        assertThat(vinculo(loja).isPublicado()).isTrue();
+        mvc.perform(get("/v1/public/lojas/" + loja.getPublicId() + "/catalogo"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.produtos.length()").value(0));
+
+        mvc.perform(post(base(loja) + "/" + produto.getId() + "/elegibilidade-online/confirmacao")
+                        .header("Authorization", token))
+                .andExpect(status().isOk());
+        assertThat(vinculo(loja).isPublicado()).isTrue();
+        // A transação externa do teste não confirma; a unidade do catálogo cobre a invalidação afterCommit.
+        catalogoPublico.invalidarEmpresa(empresa.getId());
+        mvc.perform(get("/v1/public/lojas/" + loja.getPublicId() + "/catalogo"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.produtos.length()").value(1))
+                .andExpect(jsonPath("$.produtos[0].elegibilidadeOnline").value("APPROVED"));
+    }
+
     @Test void loteParcialRetornaCadaMotivoSemRevelarEmpresaAlheia() throws Exception {
         produto.setImagemPath(null);
         produtos.saveAndFlush(produto);
@@ -216,8 +321,9 @@ class PublicacaoProdutoLojaHttpTest {
         var kit=produto(empresa); kit.setComposto(true); produtos.saveAndFlush(kit);
         var preco=produto(empresa); preco.setPrecoVenda(BigDecimal.ZERO); produtos.saveAndFlush(preco);
         var tabaco=produto(empresa); tabaco.setNcm("24022000"); produtos.saveAndFlush(tabaco);
+        var indeterminado=produto(empresa); indeterminado.setClassificacaoOnline(ClassificacaoOnline.AUTOMATICA); produtos.saveAndFlush(indeterminado);
         var externo=produto(outra);
-        var ids=List.of(produto.getId(),inativo.getId(),fracao.getId(),legado.getId(),kit.getId(),preco.getId(),tabaco.getId(),externo.getId(),Long.MAX_VALUE);
+        var ids=List.of(produto.getId(),inativo.getId(),fracao.getId(),legado.getId(),kit.getId(),preco.getId(),tabaco.getId(),indeterminado.getId(),externo.getId(),Long.MAX_VALUE);
         mvc.perform(put(base(loja)+"/publicacoes").header("Authorization",token).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsBytes(Map.of("produtoIds",ids,"publicado",true))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].sucesso").value(true))
@@ -229,8 +335,9 @@ class PublicacaoProdutoLojaHttpTest {
                 .andExpect(jsonPath("$[4].motivo").value("PRODUTO_COMPOSTO"))
                 .andExpect(jsonPath("$[5].motivo").value("PRECO_INVALIDO"))
                 .andExpect(jsonPath("$[6].motivo").value("PRODUTO_RESTRITO_NCM"))
-                .andExpect(jsonPath("$[7].motivo").value("PRODUTO_NAO_ENCONTRADO"))
-                .andExpect(jsonPath("$[8].motivo").value("PRODUTO_NAO_ENCONTRADO"));
+                .andExpect(jsonPath("$[7].motivo").value("ELEGIBILIDADE_INDETERMINADA"))
+                .andExpect(jsonPath("$[8].motivo").value("PRODUTO_NAO_ENCONTRADO"))
+                .andExpect(jsonPath("$[9].motivo").value("PRODUTO_NAO_ENCONTRADO"));
         assertThat(publicacoes.findAllByEmpresa_IdAndLoja_IdOrderByProduto_IdAsc(empresa.getId(),loja.getId())).hasSize(3);
         mvc.perform(put(base(loja)+"/publicacoes").header("Authorization",token).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsBytes(Map.of("produtoIds",List.of(produto.getId()),"publicado",false))))
@@ -265,6 +372,17 @@ class PublicacaoProdutoLojaHttpTest {
         var trilha=auditoria.findByEmpresaIdAndProdutoIdOrderByDataHoraDescIdDesc(empresa.getId(),produto.getId());
         assertThat(trilha.stream().filter(a -> a.campo.startsWith("publicacao_loja_")).toList()).hasSize(5)
                 .allSatisfy(a -> {assertThat(a.usuario).isNotNull(); assertThat(a.dataHora).isNotNull();});
+    }
+
+    @Test void inativacaoContinuaDespublicandoVinculoLegadoMesmoComElegibilidadeIndeterminada() throws Exception {
+        produto.setClassificacaoOnline(ClassificacaoOnline.AUTOMATICA);
+        produtos.saveAndFlush(produto);
+        vincularPublicado(loja, produto);
+
+        mvc.perform(delete("/produtos/" + produto.getId()).header("Authorization", token))
+                .andExpect(status().isNoContent());
+
+        assertThat(vinculo(loja).isPublicado()).isFalse();
     }
 
     @Test void precoInvalidoExigeRepublicacaoMasPrecoValidoNovoPreservaVinculo() throws Exception {
@@ -381,6 +499,7 @@ class PublicacaoProdutoLojaHttpTest {
     @Test void endpointAntigoDeRevisaoNaoGravaClassificacao() throws Exception {
         produto.setNome("Piteira de metal");
         produto.setCategoria(categorias.saveAndFlush(new CategoriaProdutoEntity(empresa, "Fumígenos", true)));
+        produto.setClassificacaoOnline(ClassificacaoOnline.AUTOMATICA);
         produtos.saveAndFlush(produto);
 
         mvc.perform(put(base(loja) + "/" + produto.getId() + "/classificacao-online")
@@ -453,5 +572,5 @@ class PublicacaoProdutoLojaHttpTest {
     }
     private EmpresaEntity empresa() {var e=new EmpresaEntity();e.setRazaoSocial("Empresa");e.setAtivo(true);e.getCadastro().setRegimeTributario(RegimeTributario.SIMPLES_NACIONAL);return empresas.saveAndFlush(e);}
     private LojaVirtualEntity loja(EmpresaEntity e) {var l=new LojaVirtualEntity();l.setEmpresa(e);l.setNome("Loja");return lojas.saveAndFlush(l);}
-    private ProdutoEntity produto(EmpresaEntity e) {var p=new ProdutoEntity();p.setEmpresa(e);p.setNome("Produto");p.setDescricao("Descrição de teste");p.setImagemPath("fixture-image");p.setCategoria(categoriasPadrao.computeIfAbsent(e.getId(), id -> categorias.saveAndFlush(new CategoriaProdutoEntity(e,"Geral",true))));p.setUnidadeMedida("UN");p.setPrecoVenda(BigDecimal.TEN);p.setEstoqueAtual(new BigDecimal("2.500"));return produtos.saveAndFlush(p);}
+    private ProdutoEntity produto(EmpresaEntity e) {var p=new ProdutoEntity();p.setEmpresa(e);p.setNome("Produto");p.setDescricao("Descrição de teste");p.setImagemPath("fixture-image");p.setCategoria(categoriasPadrao.computeIfAbsent(e.getId(), id -> categorias.saveAndFlush(new CategoriaProdutoEntity(e,"Geral",true))));p.setUnidadeMedida("UN");p.setPrecoVenda(BigDecimal.TEN);p.setClassificacaoOnline(ClassificacaoOnline.PERMITIDO);p.setEstoqueAtual(new BigDecimal("2.500"));return produtos.saveAndFlush(p);}
 }

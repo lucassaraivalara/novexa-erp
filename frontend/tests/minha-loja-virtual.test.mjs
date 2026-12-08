@@ -343,6 +343,15 @@ async function gestaoProdutos(t, { itens = [produtoLoja(10, "Produto inteiro", n
             params: Object.fromEntries(url.searchParams), body: request.method() === "PUT" ? request.postDataJSON() : null };
         chamadas.push(chamada);
         if (interceptar && await interceptar(route, chamada)) return;
+        if (request.method() === "POST" && url.pathname.endsWith("/elegibilidade-online/confirmacao")) {
+            const produtoId = Number(url.pathname.match(/\/produtos\/(\d+)\/elegibilidade-online\/confirmacao$/)?.[1]);
+            const produto = produtos.find(item => item.produtoId === produtoId);
+            if (!produto) return route.fulfill({ status: 404, json: { detail: "Produto not found." } });
+            produto.motivo = null;
+            produto.pendencias = produto.pendencias.filter(item => item.codigo !== "ELEGIBILIDADE_INDETERMINADA");
+            produto.disponibilidade.elegibilidade = { motivo: null, elegibilidadeOnline: "APPROVED", motivoElegibilidade: "PERMITIDO_EXPLICITO", pendencias: produto.pendencias };
+            return route.fulfill({ json: { produtoId, sucesso: true, alterado: true, elegibilidadeOnline: "APPROVED", motivoElegibilidade: "PERMITIDO_EXPLICITO" } });
+        }
         if (request.method() === "GET") {
             const busca = url.searchParams.get("busca") ?? "", pagina = Number(url.searchParams.get("page")), size = Number(url.searchParams.get("size"));
             const situacao = url.searchParams.get("situacao") ?? "TODOS";
@@ -593,6 +602,25 @@ test("editar cadastro e salvar retorna à loja com os avisos atualizados", async
     await expect(page.getByRole("button", { name: "Avisos e bloqueios 0", exact: true })).toBeVisible();
     assert.ok(chamadas.some(item => item.method === "PUT" && item.path === "/produtos/10"));
     assert.ok(chamadas.filter(item => item.method === "GET" && item.path === "/lojas-virtuais/1/produtos").length >= 2);
+});
+
+test("confirma elegibilidade indeterminada sem publicar o produto", async t => {
+    const item = produtoLoja(17, "Produto pendente", "ELEGIBILIDADE_INDETERMINADA");
+    item.pendencias = [{ codigo: "ELEGIBILIDADE_INDETERMINADA", titulo: "Elegibilidade online não confirmada",
+        descricao: "O ERP ainda não tem uma decisão estruturada para expor este produto.",
+        orientacao: "Confirme que este produto pode ser ofertado online. Isso não publica o produto.",
+        acao: "CONFIRMAR_ELEGIBILIDADE", informativo: false }];
+    item.disponibilidade.elegibilidade = { motivo: "ELEGIBILIDADE_INDETERMINADA", elegibilidadeOnline: "INDETERMINATE",
+        motivoElegibilidade: "CONFIRMACAO_NECESSARIA", pendencias: item.pendencias };
+    const { page, chamadas } = await gestaoProdutos(t, { itens: [item] });
+
+    await page.getByRole("button", { name: "Ver 1 bloqueio de Produto pendente", exact: true }).click();
+    await page.getByRole("button", { name: "Confirmar elegibilidade online", exact: true }).click();
+
+    await expect(page.getByRole("alert").filter({ hasText: "Elegibilidade confirmada" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Publicar Produto pendente", exact: true })).toBeEnabled();
+    assert.equal(chamadas.filter(item => item.method === "POST" && item.path.endsWith("/elegibilidade-online/confirmacao")).length, 1);
+    assert.equal(chamadas.filter(item => item.method === "PUT").length, 0);
 });
 
 test("publicacao independe da antiga classificacao e preserva bloqueios comerciais", async t => {

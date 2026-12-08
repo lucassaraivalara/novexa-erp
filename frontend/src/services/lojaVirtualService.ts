@@ -1,7 +1,7 @@
 import axios from "axios";
 import api from "./api";
 import type { PaginaResponse } from "../types/paginacao";
-import type { LojaVirtual, ProdutoLojaVirtual, ResumoProdutosLojaVirtual, ResultadoPublicacaoLoja, SituacaoProdutosLoja } from "../types/lojaVirtual";
+import type { LojaVirtual, ProdutoLojaVirtual, ResumoProdutosLojaVirtual, ResultadoConfirmacaoElegibilidade, ResultadoPublicacaoLoja, SituacaoProdutosLoja } from "../types/lojaVirtual";
 
 export type FiltrosLojaVirtual = {
     page: number;
@@ -45,6 +45,11 @@ export const alterarPublicacoesLojaVirtual = async (lojaId: number, produtoIds: 
     (await api.put<ResultadoPublicacaoLoja[]>(`/lojas-virtuais/${lojaId}/produtos/publicacoes`, {
         produtoIds, publicado,
     })).data;
+
+export const confirmarElegibilidadeOnline = async (lojaId: number, produtoId: number) =>
+    (await api.post<ResultadoConfirmacaoElegibilidade>(
+        `/lojas-virtuais/${lojaId}/produtos/${produtoId}/elegibilidade-online/confirmacao`,
+    )).data;
 
 export function mensagemLojaVirtual(erro: unknown, padrao: string): string {
     if (!axios.isAxiosError(erro)) return padrao;

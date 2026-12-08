@@ -125,7 +125,8 @@ public class CatalogoPublicoLojaService {
                 produto.getMarca() == null ? null : produto.getMarca().getNome(),
                 produto.getPrecoVenda(), imagens.obterUrlPublica(
                         produto.getImagemPath(), empresaId, produto.getId()),
-                estado.disponibilidade(), estado.quantidadeMaxima(), estado.estoqueBaixo());
+                estado.disponibilidade(), estado.quantidadeMaxima(), estado.estoqueBaixo(),
+                estado.elegibilidade().elegibilidadeOnline(), estado.elegibilidade().motivoElegibilidade());
     }
 
     private String etag(byte[] corpo) {

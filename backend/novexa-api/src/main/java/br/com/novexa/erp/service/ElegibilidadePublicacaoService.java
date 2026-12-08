@@ -18,12 +18,22 @@ public class ElegibilidadePublicacaoService {
         PRECO_INVALIDO,
         PRODUTO_COMPOSTO,
         PRODUTO_RESTRITO_NCM,
-        PRODUTO_RESTRITO
+        PRODUTO_RESTRITO,
+        ELEGIBILIDADE_INDETERMINADA
     }
 
-    public record Resultado(Motivo motivo, List<PendenciaPublicacaoLojaDTO> pendencias) {
+    public enum StatusOnline { APPROVED, RESTRICTED, INDETERMINATE }
+
+    public record Resultado(Motivo motivo, StatusOnline elegibilidadeOnline,
+                            String motivoElegibilidade, List<PendenciaPublicacaoLojaDTO> pendencias) {
         public Resultado {
+            Objects.requireNonNull(elegibilidadeOnline, "elegibilidadeOnline");
             pendencias = List.copyOf(pendencias);
+        }
+
+        public Resultado(Motivo motivo, List<PendenciaPublicacaoLojaDTO> pendencias) {
+            this(motivo, motivo == null ? StatusOnline.APPROVED : StatusOnline.RESTRICTED,
+                    motivo == null ? "DECISAO_EXPLICITA" : motivo.name(), pendencias);
         }
 
         public Resultado(Motivo motivo) {
@@ -31,7 +41,7 @@ public class ElegibilidadePublicacaoService {
         }
 
         public boolean elegivel() {
-            return motivo == null;
+            return motivo == null && elegibilidadeOnline == StatusOnline.APPROVED;
         }
 
     }
@@ -40,6 +50,17 @@ public class ElegibilidadePublicacaoService {
         Objects.requireNonNull(produto, "produto");
         List<PendenciaPublicacaoLojaDTO> pendencias = new ArrayList<>();
         Motivo motivo = null;
+        boolean ncmRestrito = ncmComRestricaoOnline(produto.getNcm());
+        boolean classificacaoRestrita = produto.getClassificacaoOnline() == ClassificacaoOnline.RESTRITO;
+        StatusOnline status = ncmRestrito || classificacaoRestrita
+                ? StatusOnline.RESTRICTED
+                : produto.getClassificacaoOnline() == ClassificacaoOnline.PERMITIDO
+                    ? StatusOnline.APPROVED
+                    : StatusOnline.INDETERMINATE;
+        String motivoStatus = ncmRestrito ? "NCM_RESTRITO"
+                : classificacaoRestrita ? "RESTRICAO_HISTORICA"
+                : status == StatusOnline.APPROVED ? "PERMITIDO_EXPLICITO"
+                : "CONFIRMACAO_NECESSARIA";
         if (!Boolean.TRUE.equals(produto.getAtivo())) {
             motivo = adicionarBloqueio(pendencias, Motivo.PRODUTO_INATIVO, PendenciaPublicacaoLojaDTO.Categoria.CADASTRO,
                     "Produto inativo", "A situação atual do cadastro está inativa.",
@@ -61,7 +82,7 @@ public class ElegibilidadePublicacaoService {
                     PendenciaPublicacaoLojaDTO.Acao.NENHUMA, motivo);
         }
 
-        if (ncmComRestricaoOnline(produto.getNcm())) {
+        if (ncmRestrito) {
             motivo = adicionarBloqueio(pendencias, Motivo.PRODUTO_RESTRITO_NCM,
                     PendenciaPublicacaoLojaDTO.Categoria.RESTRICAO,
                     "Comercialização online vedada para este NCM",
@@ -71,13 +92,23 @@ public class ElegibilidadePublicacaoService {
                     PendenciaPublicacaoLojaDTO.Acao.EDITAR_PRODUTO, motivo);
         }
 
-        if (produto.getClassificacaoOnline() == ClassificacaoOnline.RESTRITO) {
+        if (classificacaoRestrita) {
             motivo = adicionarBloqueio(pendencias, Motivo.PRODUTO_RESTRITO, PendenciaPublicacaoLojaDTO.Categoria.RESTRICAO,
                     "Produto com restrição de exposição",
                     "Este produto está sujeito a uma restrição de exposição neste canal.",
                     List.of("Regra de exposição: produto restrito"),
                     "O registro histórico de restrição permanece ativo. Selecione outro produto autorizado para a loja.",
                     PendenciaPublicacaoLojaDTO.Acao.NENHUMA, motivo);
+        }
+
+        if (status == StatusOnline.INDETERMINATE) {
+            motivo = adicionarBloqueio(pendencias, Motivo.ELEGIBILIDADE_INDETERMINADA,
+                    PendenciaPublicacaoLojaDTO.Categoria.RESTRICAO,
+                    "Elegibilidade online não confirmada",
+                    "O ERP ainda não tem uma decisão estruturada para expor este produto no catálogo público.",
+                    List.of("elegibilidade online"),
+                    "Confirme que este produto pode ser ofertado online. Isso não publica o produto.",
+                    PendenciaPublicacaoLojaDTO.Acao.CONFIRMAR_ELEGIBILIDADE, motivo);
         }
 
         if (semImagem(produto)) {
@@ -101,7 +132,7 @@ public class ElegibilidadePublicacaoService {
                     List.of("estoque"), "Reponha o estoque se quiser voltar a aceitar pedidos.", PendenciaPublicacaoLojaDTO.Acao.NENHUMA));
         }
 
-        return new Resultado(motivo, pendencias);
+        return new Resultado(motivo, status, motivoStatus, pendencias);
     }
 
     static boolean semImagem(ProdutoEntity produto) {

@@ -80,6 +80,7 @@ class ValidacaoSacolaLojaHttpTest {
         produto.setUnidadeMedida("UN");
         produto.setControlaEstoque(true);
         produto.setPrecoVenda(new BigDecimal("10.00"));
+        produto.setClassificacaoOnline(ClassificacaoOnline.PERMITIDO);
         produto.setEstoqueAtual(new BigDecimal("2.500"));
         produto = produtos.saveAndFlush(produto);
 
@@ -104,6 +105,8 @@ class ValidacaoSacolaLojaHttpTest {
                     .andExpect(jsonPath("$.itens[0].precoAtual").value(10.00))
                     .andExpect(jsonPath("$.itens[0].quantidadeMaxima").value(2))
                     .andExpect(jsonPath("$.itens[0].disponibilidade").value("AVAILABLE"))
+                    .andExpect(jsonPath("$.itens[0].elegibilidadeOnline").value("APPROVED"))
+                    .andExpect(jsonPath("$.itens[0].motivoElegibilidade").value("PERMITIDO_EXPLICITO"))
                     .andExpect(jsonPath("$.itens[0].produtoId").doesNotExist())
                     .andExpect(jsonPath("$.itens[0].empresaId").doesNotExist())
                     .andExpect(jsonPath("$.itens[0].precoCusto").doesNotExist())
@@ -113,6 +116,24 @@ class ValidacaoSacolaLojaHttpTest {
         assertThat(produtos.findById(produto.getId()).orElseThrow().getEstoqueAtual())
                 .isEqualByComparingTo("2.500");
         assertThat(publicacoes.findById(publicacao.getId()).orElseThrow().isPublicado()).isTrue();
+    }
+
+    @Test
+    void recusaSacolaDeProdutoIndeterminadoSemAlterarVinculoOuEstoque() throws Exception {
+        produto.setClassificacaoOnline(ClassificacaoOnline.AUTOMATICA);
+        produtos.saveAndFlush(produto);
+
+        mvc.perform(post(caminho(loja)).contentType(MediaType.APPLICATION_JSON)
+                        .content(pedido(publicacao.getProductRef(), 1, "10.00")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.podeProsseguir").value(false))
+                .andExpect(jsonPath("$.itens[0].elegibilidadeOnline").value("INDETERMINATE"))
+                .andExpect(jsonPath("$.itens[0].motivoElegibilidade").value("CONFIRMACAO_NECESSARIA"))
+                .andExpect(jsonPath("$.itens[0].divergencias[0]").value("ELEGIBILIDADE_INDETERMINADA"));
+
+        assertThat(publicacoes.findById(publicacao.getId()).orElseThrow().isPublicado()).isTrue();
+        assertThat(produtos.findById(produto.getId()).orElseThrow().getEstoqueAtual())
+                .isEqualByComparingTo("2.500");
     }
 
     @Test
@@ -263,7 +284,7 @@ class ValidacaoSacolaLojaHttpTest {
                         .content(pedido(publicacao.getProductRef(), 1, "10.00")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.podeProsseguir").value(false))
-                .andExpect(jsonPath("$.itens[0].divergencias[0]").value("PRODUTO_RESTRITO_NCM"));
+                .andExpect(jsonPath("$.itens[0].divergencias[0]").value("PRODUTO_RESTRITO"));
     }
 
     @Test
