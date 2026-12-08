@@ -47,14 +47,6 @@ public class ElegibilidadePublicacaoService {
     }
 
     public Resultado avaliar(ProdutoEntity produto) {
-        return avaliar(produto, false);
-    }
-
-    /**
-     * Avalia a exposição no contexto de um vínculo ativo ou de uma ação explícita de publicar.
-     * A classificação automática nunca é convertida; a escolha operacional fica registrada no vínculo.
-     */
-    public Resultado avaliar(ProdutoEntity produto, boolean publicacaoExplicitamenteAutorizada) {
         Objects.requireNonNull(produto, "produto");
         List<PendenciaPublicacaoLojaDTO> pendencias = new ArrayList<>();
         Motivo motivo = null;
@@ -62,14 +54,10 @@ public class ElegibilidadePublicacaoService {
         boolean classificacaoRestrita = produto.getClassificacaoOnline() == ClassificacaoOnline.RESTRITO;
         StatusOnline status = ncmRestrito || classificacaoRestrita
                 ? StatusOnline.RESTRICTED
-                : produto.getClassificacaoOnline() == ClassificacaoOnline.PERMITIDO
-                    ? StatusOnline.APPROVED
-                    : publicacaoExplicitamenteAutorizada ? StatusOnline.APPROVED : StatusOnline.INDETERMINATE;
+                : StatusOnline.APPROVED;
         String motivoStatus = ncmRestrito ? "NCM_RESTRITO"
                 : classificacaoRestrita ? "RESTRICAO_HISTORICA"
-                : produto.getClassificacaoOnline() == ClassificacaoOnline.PERMITIDO ? "PERMITIDO_EXPLICITO"
-                : publicacaoExplicitamenteAutorizada ? "PUBLICACAO_EXPLICITA"
-                : "AUTORIZACAO_AINDA_NAO_SELECIONADA";
+                : "SEM_RESTRICAO_ESPECIFICA";
         if (!Boolean.TRUE.equals(produto.getAtivo())) {
             motivo = adicionarBloqueio(pendencias, Motivo.PRODUTO_INATIVO, PendenciaPublicacaoLojaDTO.Categoria.CADASTRO,
                     "Produto inativo", "A situação atual do cadastro está inativa.",
@@ -110,8 +98,6 @@ public class ElegibilidadePublicacaoService {
                     PendenciaPublicacaoLojaDTO.Acao.NENHUMA, motivo);
         }
 
-        if (status == StatusOnline.INDETERMINATE && motivo == null) motivo = Motivo.ELEGIBILIDADE_INDETERMINADA;
-
         if (semImagem(produto)) {
             pendencias.add(avisar("IMAGEM_AUSENTE", PendenciaPublicacaoLojaDTO.Categoria.CADASTRO,
                     "Sem imagem", "O produto será exibido com a imagem padrão da loja.", List.of(),
@@ -134,6 +120,14 @@ public class ElegibilidadePublicacaoService {
         }
 
         return new Resultado(motivo, status, motivoStatus, pendencias);
+    }
+
+    /**
+     * Compatibilidade com os consumidores internos: publicação controla o vínculo,
+     * não comprova conformidade nem altera a decisão sobre restrições específicas.
+     */
+    public Resultado avaliar(ProdutoEntity produto, boolean publicacaoExplicitamenteAutorizada) {
+        return avaliar(produto);
     }
 
     static boolean semImagem(ProdutoEntity produto) {

@@ -7,7 +7,7 @@ ERP, banco e API pública concordam sobre os 28 produtos publicados, mas o Site-
 ## What Changes
 
 - Formalizar `elegibilidadeOnline` como contrato autoritativo do ERP com `APPROVED`, `RESTRICTED` ou `INDETERMINATE`.
-- Preservar as decisões persistidas `PERMITIDO` e `RESTRITO`. Para `AUTOMATICA`, usar a própria ação normal e explícita de publicar como autorização de exposição, sem etapa adicional nem reclassificação do produto.
+- Dispensar aprovação cadastral de produtos comuns: `AUTOMATICA` e `PERMITIDO` não diferem como requisito de publicação. Preservar `RESTRITO` e NCM coberto; ausência de NCM isolada não bloqueia. Publicar controla o vínculo, sem comprovar conformidade nem alterar a decisão sobre restrições específicas.
 - Reutilizar a decisão única em publicação individual/em lote, consulta administrativa, catálogo público e validação da sacola.
 - Retornar do catálogo somente produtos autorizados e com publicação ativa; preservar vínculos legados ativos, salvo restrição estruturada ou bloqueio operacional.
 - Preservar os impedimentos operacionais e restrições estruturadas existentes; nunca inferir por texto nem converter classificações em massa.

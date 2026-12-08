@@ -106,7 +106,7 @@ class ValidacaoSacolaLojaHttpTest {
                     .andExpect(jsonPath("$.itens[0].quantidadeMaxima").value(2))
                     .andExpect(jsonPath("$.itens[0].disponibilidade").value("AVAILABLE"))
                     .andExpect(jsonPath("$.itens[0].elegibilidadeOnline").value("APPROVED"))
-                    .andExpect(jsonPath("$.itens[0].motivoElegibilidade").value("PERMITIDO_EXPLICITO"))
+                    .andExpect(jsonPath("$.itens[0].motivoElegibilidade").value("SEM_RESTRICAO_ESPECIFICA"))
                     .andExpect(jsonPath("$.itens[0].produtoId").doesNotExist())
                     .andExpect(jsonPath("$.itens[0].empresaId").doesNotExist())
                     .andExpect(jsonPath("$.itens[0].precoCusto").doesNotExist())
@@ -119,7 +119,7 @@ class ValidacaoSacolaLojaHttpTest {
     }
 
     @Test
-    void vinculoLegadoAtivoAutorizaValidacaoSemReclassificarProdutoAutomatico() throws Exception {
+    void produtoComumPublicadoPermiteValidacaoSemReclassificarProdutoAutomatico() throws Exception {
         produto.setClassificacaoOnline(ClassificacaoOnline.AUTOMATICA);
         produtos.saveAndFlush(produto);
 
@@ -128,7 +128,7 @@ class ValidacaoSacolaLojaHttpTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.podeProsseguir").value(true))
                 .andExpect(jsonPath("$.itens[0].elegibilidadeOnline").value("APPROVED"))
-                .andExpect(jsonPath("$.itens[0].motivoElegibilidade").value("PUBLICACAO_EXPLICITA"))
+                .andExpect(jsonPath("$.itens[0].motivoElegibilidade").value("SEM_RESTRICAO_ESPECIFICA"))
                 .andExpect(jsonPath("$.itens[0].divergencias").isEmpty());
 
         assertThat(publicacoes.findById(publicacao.getId()).orElseThrow().isPublicado()).isTrue();

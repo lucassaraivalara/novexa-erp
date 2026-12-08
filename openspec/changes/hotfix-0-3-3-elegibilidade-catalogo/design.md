@@ -9,33 +9,35 @@ O ERP já centraliza as restrições estruturadas de publicação, mas a primeir
 `elegibilidadeOnline` descreve a autorização atual de exposição no ERP, não uma certificação jurídica.
 
 1. `RESTRICTED` prevalece quando há classificação histórica `RESTRITO` ou NCM coberto pelas restrições já implementadas.
-2. `PERMITIDO` histórico continua sendo decisão positiva explícita, salvo se uma restrição estruturada prevalecer.
-3. Para `AUTOMATICA`, nome, descrição, categoria, marca, CEST ausente e NCM ausente não provam permissão ou proibição. Sem vínculo ativo, o estado informativo é `INDETERMINATE`.
-4. A ação normal e explícita **Publicar** é a decisão operacional do lojista. Se os bloqueios estruturados e operacionais existentes não se aplicarem, o ERP ativa e audita o vínculo da loja sem alterar `classificacaoOnline`; enquanto esse vínculo estiver ativo, o estado efetivo é `APPROVED` com razão `PUBLICACAO_EXPLICITA`.
-5. Vínculos legados já ativos representam a publicação explicitamente escolhida anteriormente e continuam elegíveis sob a mesma regra, sem atualização em massa. Uma restrição estruturada sempre os sobrepõe; produtos restritos são retirados do catálogo e sacola.
-6. Despublicar não exige elegibilidade e continua disponível para permitir retirada imediata. Com o vínculo inativo, um produto `AUTOMATICA` volta a `INDETERMINATE`; a republicação é uma nova ação explícita.
+2. `AUTOMATICA` e `PERMITIDO` não exigem aprovação cadastral: sem restrição específica registrada o estado é `APPROVED`, razão `SEM_RESTRICAO_ESPECIFICA`, mesmo sem NCM ou vínculo ativo. Os valores persistidos são preservados.
+3. Nome, descrição, categoria, marca e ausência de NCM não são classificadores. Não há inferência textual nem exigência universal de NCM.
+4. A ação normal **Publicar** ativa e audita o vínculo da loja, sem alterar classificação, estoque ou a decisão sobre restrições específicas. Não é prova de conformidade regulatória.
+5. Vínculos legados permanecem intactos. Uma restrição estruturada prevalece na leitura do catálogo e da sacola, inclusive sobre `PERMITIDO` e vínculo ativo.
+6. Despublicar continua disponível. A despublicação não altera o estado sobre restrições; republicar exige apenas nova ação operacional explícita.
 
 ## Decisão compartilhada
 
-O serviço central recebe o contexto de autorização de exposição (`vínculo ativo` ou `ação de publicação solicitada`). Lista administrativa, filtros, publicação individual/lote, catálogo público e sacola usam a mesma decisão contextual. A consulta administrativa mantém `INDETERMINATE` para o item não publicado, mas oferece a ação normal de publicar quando não há bloqueio conhecido. O filtro Publicáveis estima o resultado da mesma avaliação com a ação explícita solicitada.
+Lista administrativa, filtros, publicação individual/lote, catálogo e sacola usam a mesma decisão centralizada, independente de publicação. A assinatura interna com booleano permanece compatível, mas delega à mesma avaliação sem contexto de vínculo. Preço, produto ativo, composição, estoque e disponibilidade mantêm suas regras atuais.
 
 Avisos de imagem/categoria e disponibilidade permanecem distintos da elegibilidade. A publicação segue auditada pelo vínculo produto-loja existente. Nenhum produto recebe publicação automaticamente e nenhuma classificação persistida é reescrita.
 
 ## Transição e dados legados
 
-Não há backfill nem migration. Os vínculos ativos mantêm a escolha histórica do lojista; vínculos inativos não recebem aprovação inferida. `RESTRITO` e NCM coberto continuam bloqueando inclusive vínculos ativos. No conjunto produtivo investigado, os 28 publicados estavam `AUTOMATICA`, sem NCM, e nenhum dos 625 registros estava `RESTRITO`; conforme esses fatos e a ausência de uma regra estruturada adicional, a transição mantém os 28 vínculos ativos sem alterar produto ou publicação. A conferência de IDs em produção permanece somente leitura e não é parte dos testes sintéticos desta change.
+Não há backfill, migration ou escrita automática. O cadastro dos 625 produtos não precisa de revisão generalizada. A simplificação não resolve informações insuficientes de casos concretos já sinalizados: os sinais persistidos conhecidos não distinguem esses itens dos comuns. Antes de disponibilizá-los, o responsável deve registrar a restrição comprovada pelo NCM real ou controle `RESTRITO` existente, ou retirar pontualmente a exposição pelo controle Despublicar enquanto esclarece a documentação. Não executar essas ações automaticamente nem inferir NCM; a pendência é direcionada aos casos concretos, sem classificador novo.
 
-`APPROVED` significa que o ERP permite exposição segundo as regras estruturadas que possui e a decisão explícita de publicação do lojista; não declara conformidade legal geral. Se o negócio futuramente exigir validação legal além dos controles existentes, será necessária uma fonte cadastral estruturada e uma decisão própria, fora desta change.
+`APPROVED` significa ausência de restrição específica registrada nos controles existentes. Não certifica conformidade legal nem resulta da ação de publicar. Evidência externa concreta não deve ser ignorada por falta de preenchimento cadastral; permanece condição operacional direcionada antes da publicação dos itens afetados.
 
 ## Contrato e compatibilidade
 
 - Campo autoritativo: `elegibilidadeOnline`, enum JSON `APPROVED | RESTRICTED | INDETERMINATE`.
-- Campo complementar `motivoElegibilidade` usa razões estáveis (`PERMITIDO_EXPLICITO`, `PUBLICACAO_EXPLICITA`, `NCM_RESTRITO`, `RESTRICAO_HISTORICA`, `AUTORIZACAO_AINDA_NAO_SELECIONADA`). Consumidores decidem pelo enum, não pela razão.
+- Campo complementar `motivoElegibilidade`: `SEM_RESTRICAO_ESPECIFICA`, `NCM_RESTRITO` ou `RESTRICAO_HISTORICA`. Consumidores decidem pelo enum, não pela razão. O enum `INDETERMINATE` é preservado por compatibilidade, sem impor revisão generalizada a `AUTOMATICA`.
 - O catálogo inclui somente vínculos ativos cuja decisão compartilhada seja `APPROVED` e cujos requisitos operacionais estejam atendidos. Não envia dados de produtos restritos/indeterminados.
 - A validação da sacola usa a mesma decisão para o vínculo atual e continua validando publicação, preço e disponibilidade.
 - Respostas são aditivas. Site-Loja 0.3.2 continua compatível quando o campo estiver ausente; quando presente, `ERP_AUTHORITATIVE` utiliza somente a decisão do ERP.
 
-## Verificação de integração externa
+## Histórico de verificação anterior à simplificação final
+
+Os números e limitações desta seção registram a etapa anterior. A regra vigente é a decisão acima; os resultados finais estão em `docs/ux-evolution/onda-3/hotfix-0.3.3-elegibilidade-catalogo/simplificacao-final.md`.
 
 Executar os testes oficiais do provider do checkout Gemini numa cópia temporária do app, com dependências somente leitura referenciadas e cache Vite gravável fora do repositório Site-Loja. Não alterar arquivos, lockfile, node_modules, cache ou Git desse checkout.
 
@@ -50,7 +52,7 @@ Executar os testes oficiais do provider do checkout Gemini numa cópia temporár
 
 ### Transição legada esperada
 
-O snapshot produtivo previamente consultado registrou 28 vínculos publicados, todos com produto `AUTOMATICA` e sem NCM; nenhum dos 625 produtos estava `RESTRITO`. Esses 28 vínculos ativos são tratados como decisões explícitas anteriores do lojista e seguem `APPROVED` sem escrita em produto/vínculo, desde que as restrições estruturadas e os bloqueios operacionais atuais não tenham mudado. Os outros produtos não são publicados automaticamente: cada novo vínculo exige ação normal explícita. A elegibilidade não é certificação jurídica; na ausência de NCM não há inferência textual ou declaração legal.
+O snapshot já conhecido dos 28 vínculos ativos não contém sinais estruturados para separar os casos concretos sinalizados dos produtos comuns. A regra vigente não usa o vínculo como aprovação regulatória. Essa limitação exige tratamento operacional direcionado dos casos concretos antes de disponibilizá-los, conforme a seção Transição e dados legados; não há revisão generalizada nem consulta produtiva nova nesta implementação.
 
 ## Riscos e rollback
 

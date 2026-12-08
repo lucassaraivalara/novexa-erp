@@ -172,7 +172,7 @@ class ElegibilidadePublicacaoServiceTest {
     }
 
     @Test
-    void automaticoSemVinculoPermaneceIndeterminadoMasPublicacaoExplicitaAutorizaSemReclassificar() {
+    void produtoComumAutomaticoSemNcmDispensaAprovacaoMesmoSemVinculo() {
         var produto = produto("UN");
         produto.setClassificacaoOnline(ClassificacaoOnline.AUTOMATICA);
         produto.setNome("Piteira de metal");
@@ -181,16 +181,39 @@ class ElegibilidadePublicacaoServiceTest {
         var resultado = elegibilidade.avaliar(produto);
 
         assertThat(resultado.elegibilidadeOnline())
-                .isEqualTo(ElegibilidadePublicacaoService.StatusOnline.INDETERMINATE);
-        assertThat(resultado.motivo()).isEqualTo(ElegibilidadePublicacaoService.Motivo.ELEGIBILIDADE_INDETERMINADA);
+                .isEqualTo(ElegibilidadePublicacaoService.StatusOnline.APPROVED);
+        assertThat(resultado.motivo()).isNull();
+        assertThat(resultado.motivoElegibilidade()).isEqualTo("SEM_RESTRICAO_ESPECIFICA");
         assertThat(resultado.pendencias()).noneMatch(p -> p.codigo().equals("ELEGIBILIDADE_INDETERMINADA"));
 
         var publicadoExplicitamente = elegibilidade.avaliar(produto, true);
         assertThat(publicadoExplicitamente.elegivel()).isTrue();
         assertThat(publicadoExplicitamente.elegibilidadeOnline())
                 .isEqualTo(ElegibilidadePublicacaoService.StatusOnline.APPROVED);
-        assertThat(publicadoExplicitamente.motivoElegibilidade()).isEqualTo("PUBLICACAO_EXPLICITA");
+        assertThat(publicadoExplicitamente.motivoElegibilidade()).isEqualTo("SEM_RESTRICAO_ESPECIFICA");
         assertThat(produto.getClassificacaoOnline()).isEqualTo(ClassificacaoOnline.AUTOMATICA);
+    }
+
+    @Test
+    void publicacaoOperacionalNaoAlteraDecisaoDeElegibilidade() {
+        for (var classificacao : ClassificacaoOnline.values()) {
+            for (var ncm : new String[]{null, "82041200", "24022000"}) {
+                var produto = produto("UN");
+                produto.setClassificacaoOnline(classificacao);
+                produto.setNcm(ncm);
+
+                var semPublicacao = elegibilidade.avaliar(produto, false);
+                var comPublicacao = elegibilidade.avaliar(produto, true);
+
+                assertThat(comPublicacao.elegibilidadeOnline())
+                        .as("classificação %s, NCM %s", classificacao, ncm)
+                        .isEqualTo(semPublicacao.elegibilidadeOnline());
+                assertThat(comPublicacao.motivoElegibilidade())
+                        .isEqualTo(semPublicacao.motivoElegibilidade());
+                assertThat(produto.getClassificacaoOnline()).isEqualTo(classificacao);
+                assertThat(produto.getNcm()).isEqualTo(ncm);
+            }
+        }
     }
 
     @Test
@@ -204,7 +227,7 @@ class ElegibilidadePublicacaoServiceTest {
         assertThat(resultado.elegivel()).isTrue();
         assertThat(resultado.elegibilidadeOnline())
                 .isEqualTo(ElegibilidadePublicacaoService.StatusOnline.APPROVED);
-        assertThat(resultado.motivoElegibilidade()).isEqualTo("PERMITIDO_EXPLICITO");
+        assertThat(resultado.motivoElegibilidade()).isEqualTo("SEM_RESTRICAO_ESPECIFICA");
     }
 
     @Test

@@ -212,6 +212,12 @@ class PublicacaoProdutoLojaHttpTest {
         produto.setNcm(null);
         produtos.saveAndFlush(produto);
 
+        mvc.perform(get(base(loja) + "/" + produto.getId()).header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.publicado").value(false))
+                .andExpect(jsonPath("$.exposicaoPermitida").value(true))
+                .andExpect(jsonPath("$.disponibilidade.elegibilidade.elegibilidadeOnline").value("APPROVED"));
+
         var operador = br.com.novexa.erp.support.AutenticacaoTeste.token(usuarios, jwt, empresa,
                 PerfilUsuario.OPERADOR,
                 Long.toString(ThreadLocalRandom.current().nextLong(10_000_000_000L, 100_000_000_000L)));
@@ -234,7 +240,7 @@ class PublicacaoProdutoLojaHttpTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.produtos.length()").value(1))
                 .andExpect(jsonPath("$.produtos[0].elegibilidadeOnline").value("APPROVED"))
-                .andExpect(jsonPath("$.produtos[0].motivoElegibilidade").value("PUBLICACAO_EXPLICITA"));
+                .andExpect(jsonPath("$.produtos[0].motivoElegibilidade").value("SEM_RESTRICAO_ESPECIFICA"));
 
         mvc.perform(put(base(loja) + "/" + produto.getId() + "/publicacao").header("Authorization", operador)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"publicado\":false}"))
@@ -306,9 +312,9 @@ class PublicacaoProdutoLojaHttpTest {
         var kit=produto(empresa); kit.setComposto(true); produtos.saveAndFlush(kit);
         var preco=produto(empresa); preco.setPrecoVenda(BigDecimal.ZERO); produtos.saveAndFlush(preco);
         var tabaco=produto(empresa); tabaco.setNcm("24022000"); produtos.saveAndFlush(tabaco);
-        var indeterminado=produto(empresa); indeterminado.setClassificacaoOnline(ClassificacaoOnline.AUTOMATICA); produtos.saveAndFlush(indeterminado);
+        var comumSemNcm=produto(empresa); comumSemNcm.setClassificacaoOnline(ClassificacaoOnline.AUTOMATICA); produtos.saveAndFlush(comumSemNcm);
         var externo=produto(outra);
-        var ids=List.of(produto.getId(),inativo.getId(),fracao.getId(),legado.getId(),kit.getId(),preco.getId(),tabaco.getId(),indeterminado.getId(),externo.getId(),Long.MAX_VALUE);
+        var ids=List.of(produto.getId(),inativo.getId(),fracao.getId(),legado.getId(),kit.getId(),preco.getId(),tabaco.getId(),comumSemNcm.getId(),externo.getId(),Long.MAX_VALUE);
         mvc.perform(put(base(loja)+"/publicacoes").header("Authorization",token).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsBytes(Map.of("produtoIds",ids,"publicado",true))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].sucesso").value(true))
@@ -326,8 +332,11 @@ class PublicacaoProdutoLojaHttpTest {
                 .andExpect(jsonPath("$[9].motivo").value("PRODUTO_NAO_ENCONTRADO"));
         assertThat(publicacoes.findAllByEmpresa_IdAndLoja_IdOrderByProduto_IdAsc(empresa.getId(),loja.getId())).hasSize(4);
         mvc.perform(put(base(loja)+"/publicacoes").header("Authorization",token).contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsBytes(Map.of("produtoIds",List.of(produto.getId()),"publicado",false))))
-                .andExpect(status().isOk()).andExpect(jsonPath("$[0].publicado").value(false));
+                .content(json.writeValueAsBytes(Map.of("produtoIds",List.of(produto.getId(),comumSemNcm.getId()),"publicado",false))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].publicado").value(false))
+                .andExpect(jsonPath("$[1].publicado").value(false));
+        assertThat(produtos.findById(comumSemNcm.getId()).orElseThrow().getClassificacaoOnline())
+                .isEqualTo(ClassificacaoOnline.AUTOMATICA);
     }
 
     @Test void escopaLojaProdutoELoteEExigeSessao() throws Exception {

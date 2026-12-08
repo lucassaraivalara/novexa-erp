@@ -182,7 +182,7 @@ class CatalogoPublicoLojaServiceTest {
         assertThat(new String(resposta.corpo(), java.nio.charset.StandardCharsets.UTF_8))
                 .contains("Produto automático legado")
                 .contains("\"elegibilidadeOnline\":\"APPROVED\"")
-                .contains("\"motivoElegibilidade\":\"PUBLICACAO_EXPLICITA\"");
+                .contains("\"motivoElegibilidade\":\"SEM_RESTRICAO_ESPECIFICA\"");
         assertThat(vinculo.isPublicado()).isTrue();
         assertThat(vinculo.getProductRefExpostoEm()).isNotNull();
         assertThat(produto.getClassificacaoOnline()).isEqualTo(ClassificacaoOnline.AUTOMATICA);

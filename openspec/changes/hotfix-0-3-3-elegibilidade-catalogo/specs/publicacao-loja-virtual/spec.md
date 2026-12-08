@@ -4,7 +4,7 @@
 
 ### Requirement: Elegibilidade sem inferência por palavras-chave
 
-O ERP SHALL decidir elegibilidade com `RESTRICTED`, `APPROVED` ou `INDETERMINATE`, usando somente restrições estruturadas já suportadas e a decisão explícita do lojista. Nome, descrição, marca e categoria SHALL NOT provar permissão ou proibição. NCM ou CEST ausentes SHALL NOT, isoladamente, classificar o produto como restrito.
+O ERP SHALL decidir elegibilidade com o contrato `RESTRICTED`, `APPROVED` ou `INDETERMINATE`, usando as restrições específicas estruturadas já suportadas, sem depender da publicação ou de aprovação cadastral generalizada. Nome, descrição, marca e categoria SHALL NOT provar permissão ou proibição. NCM ou CEST ausentes SHALL NOT, isoladamente, classificar o produto como restrito.
 
 #### Scenario: Restrição estruturada prevalece
 - **WHEN** o produto possui classificação histórica `RESTRITO` ou NCM coberto pelas restrições existentes
@@ -16,15 +16,15 @@ O ERP SHALL decidir elegibilidade com `RESTRICTED`, `APPROVED` ou `INDETERMINATE
 
 #### Scenario: Automático sem decisão e sem publicação ativa
 - **WHEN** o produto está `AUTOMATICA`, não tem restrição conhecida e não possui vínculo ativo
-- **THEN** a consulta informa `INDETERMINATE`, mas a ausência de NCM não cria bloqueio; a ação normal Publicar pode ser usada se os demais bloqueios não existirem
+- **THEN** a consulta informa `APPROVED` com razão `SEM_RESTRICAO_ESPECIFICA`, sem aprovação manual ou NCM obrigatório; Publicar permanece sujeito aos bloqueios operacionais existentes
 
 #### Scenario: Publicação explícita de produto automático
 - **WHEN** um usuário autorizado solicita publicar produto `AUTOMATICA`, sem restrição estruturada e com requisitos operacionais atendidos
-- **THEN** o ERP ativa e audita o vínculo produto-loja, retorna sucesso e considera o produto `APPROVED` enquanto o vínculo estiver ativo, sem alterar `classificacaoOnline`
+- **THEN** o ERP ativa e audita o vínculo produto-loja sem alterar `classificacaoOnline` ou a decisão sobre restrições específicas, que independe do vínculo
 
 #### Scenario: Vínculo legado ativo
 - **WHEN** um vínculo de publicação legado está ativo para produto `AUTOMATICA` sem restrição estruturada
-- **THEN** o ERP considera essa publicação previamente escolhida como autorização atual e mantém o item elegível, sem backfill ou escrita no produto
+- **THEN** o ERP preserva o vínculo, sem backfill ou escrita no produto; a decisão sobre restrições específicas é independente dessa publicação
 
 #### Scenario: Classificação explicitamente permitida
 - **WHEN** o produto tem `PERMITIDO` e não possui restrição estruturada
@@ -36,11 +36,11 @@ O ERP SHALL decidir elegibilidade com `RESTRICTED`, `APPROVED` ou `INDETERMINATE
 
 #### Scenario: Acessório ou produto de outra classificação fiscal
 - **WHEN** nome/categoria contém termo ambíguo e o NCM não está coberto
-- **THEN** o texto não decide elegibilidade; sem vínculo ativo o estado base fica indeterminado, mas o lojista pode usar diretamente a ação Publicar
+- **THEN** o texto não decide elegibilidade; sem restrição específica registrada o estado é `APPROVED` mesmo sem vínculo ativo e o lojista pode usar diretamente Publicar
 
 #### Scenario: Ausência de NCM
 - **WHEN** o produto não tem NCM cadastrado
-- **THEN** isso não o torna `RESTRICTED`; em estado `AUTOMATICA` sem vínculo ativo permanece `INDETERMINATE` até uma ação explícita do lojista, sem exigir uma etapa de classificação separada
+- **THEN** isso não o torna `RESTRICTED` nem exige classificação separada; sem restrição específica registrada retorna `APPROVED` inclusive em `AUTOMATICA`, sem depender do vínculo
 
 #### Scenario: NCM ausente
 - **WHEN** o produto não possui NCM cadastrado
@@ -96,11 +96,11 @@ O sistema SHALL permitir que usuários com a permissão normal publiquem diretam
 
 ### Requirement: Catálogo e sacola reutilizam uma única elegibilidade
 
-O mesmo serviço SHALL avaliar a decisão usando o contexto de publicação ativa ou solicitada nos pontos administrativos, publicação, catálogo e sacola. Um vínculo ativo e sem restrição pode justificar `APPROVED`; um produto automático sem vínculo ativo permanece `INDETERMINATE`. A disponibilidade de estoque continua independente da autorização de exposição.
+O mesmo serviço SHALL avaliar restrições específicas independentemente de publicação ativa ou solicitada nos pontos administrativos, publicação, catálogo e sacola. Sem restrição específica registrada o estado é `APPROVED`, inclusive em `AUTOMATICA` sem NCM. O vínculo controla a exposição, sem comprovar conformidade. A disponibilidade de estoque continua independente.
 
 #### Scenario: Catálogo inclui item publicado automaticamente
 - **WHEN** o vínculo está ativo e o produto `AUTOMATICA` não tem restrição estruturada nem bloqueio operacional
-- **THEN** o catálogo retorna o item com `elegibilidadeOnline: "APPROVED"` e razão `PUBLICACAO_EXPLICITA`
+- **THEN** o catálogo retorna o item com `elegibilidadeOnline: "APPROVED"` e razão `SEM_RESTRICAO_ESPECIFICA`
 
 #### Scenario: Catálogo exclui item não aprovado ou bloqueado
 - **WHEN** um produto não está publicado ou a decisão compartilhada resulta `RESTRICTED`/`INDETERMINATE`
@@ -120,7 +120,7 @@ O mesmo serviço SHALL avaliar a decisão usando o contexto de publicação ativ
 
 #### Scenario: Produto operacionalmente elegível publicado
 - **WHEN** produto ativo, simples, com preço válido e vínculo ativo não tem restrição estruturada
-- **THEN** catálogo e sacola usam a mesma avaliação contextual `APPROVED`, independentemente de imagem ou classificação automática
+- **THEN** catálogo e sacola usam a mesma avaliação centralizada `APPROVED`, independentemente de imagem, vínculo como prova ou classificação automática
 
 #### Scenario: Produto restrito por NCM ou histórico
 - **WHEN** NCM coberto ou estado histórico `RESTRITO` está presente
@@ -134,11 +134,11 @@ O mesmo serviço SHALL avaliar a decisão usando o contexto de publicação ativ
 
 ### Requirement: Contrato explícito e compatível de elegibilidade
 
-O ERP SHALL expor `elegibilidadeOnline` como string enum autoritativo `APPROVED`, `RESTRICTED` ou `INDETERMINATE`, acompanhado opcionalmente por razão estável `motivoElegibilidade`. `APPROVED` representa permissão de exposição do ERP segundo as regras estruturadas existentes e o consentimento operacional explícito do lojista; não é certificação jurídica geral.
+O ERP SHALL preservar `elegibilidadeOnline` como string enum autoritativo `APPROVED`, `RESTRICTED` ou `INDETERMINATE`, acompanhado por `motivoElegibilidade`. `APPROVED` representa ausência de restrição específica registrada nos controles existentes, sem depender do consentimento de publicação e sem certificar conformidade jurídica. `INDETERMINATE` permanece compatível com consumidores, sem ser imposto universalmente a produtos comuns sem NCM.
 
 #### Scenario: Produto autorizado no catálogo
 - **WHEN** produto elegível e com vínculo ativo é retornado
-- **THEN** contém `elegibilidadeOnline: "APPROVED"` e `motivoElegibilidade: "PUBLICACAO_EXPLICITA"` para produto `AUTOMATICA`
+- **THEN** contém `elegibilidadeOnline: "APPROVED"` e `motivoElegibilidade: "SEM_RESTRICAO_ESPECIFICA"`, inclusive para produto `AUTOMATICA`
 
 #### Scenario: Produto histórico restrito
 - **WHEN** produto resolvido na validação tem NCM bloqueado ou `RESTRITO` histórico
@@ -146,7 +146,11 @@ O ERP SHALL expor `elegibilidadeOnline` como string enum autoritativo `APPROVED`
 
 #### Scenario: Indeterminado resolvido na sacola
 - **WHEN** a referência resolve para produto sem vínculo ativo e sem restrição
-- **THEN** a solicitação é recusada como `PRODUTO_NAO_PUBLICADO`; não é atribuída uma aprovação baseada em ausência de NCM
+- **THEN** a solicitação é recusada como `PRODUTO_NAO_PUBLICADO`, independentemente da decisão sobre restrições específicas
+
+#### Scenario: Caso concreto sem informação confiável
+- **WHEN** existe evidência externa concreta de restrição que ainda não está representada nos controles cadastrais
+- **THEN** a simplificação não certifica esse item; a disponibilização depende de tratamento pontual pelo responsável usando NCM real, restrição existente ou retirada operacional temporária, sem heurística por texto, IDs fixos ou revisão generalizada
 
 #### Scenario: Compatibilidade de clientes
 - **WHEN** cliente antigo recebe os novos campos aditivos ou ERP anterior omite o campo

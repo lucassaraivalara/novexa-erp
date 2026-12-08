@@ -358,12 +358,6 @@ async function gestaoProdutos(t, { itens = [produtoLoja(10, "Produto inteiro", n
             if (sucesso) {
                 produto.publicado = body.publicado; produto.publicacaoAtiva = body.publicado;
                 produto.exposicaoPermitida = body.publicado && !produto.motivo;
-                if (produto.disponibilidade?.elegibilidade?.elegibilidadeOnline === "INDETERMINATE") {
-                    produto.disponibilidade.elegibilidade = { ...produto.disponibilidade.elegibilidade,
-                        motivo: body.publicado ? null : "ELEGIBILIDADE_INDETERMINADA",
-                        elegibilidadeOnline: body.publicado ? "APPROVED" : "INDETERMINATE",
-                        motivoElegibilidade: body.publicado ? "PUBLICACAO_EXPLICITA" : "AUTORIZACAO_AINDA_NAO_SELECIONADA" };
-                }
             }
             return { produtoId: id, sucesso, publicado: produto.publicado, alterado, motivo: sucesso ? null : produto.motivo };
         });
@@ -606,8 +600,8 @@ test("editar cadastro e salvar retorna à loja com os avisos atualizados", async
 
 test("publica produto automatico com a acao normal sem etapa de classificacao", async t => {
     const item = produtoLoja(17, "Produto automático");
-    item.disponibilidade.elegibilidade = { motivo: "ELEGIBILIDADE_INDETERMINADA", elegibilidadeOnline: "INDETERMINATE",
-        motivoElegibilidade: "AUTORIZACAO_AINDA_NAO_SELECIONADA", pendencias: [] };
+    item.disponibilidade.elegibilidade = { motivo: null, elegibilidadeOnline: "APPROVED",
+        motivoElegibilidade: "SEM_RESTRICAO_ESPECIFICA", pendencias: [] };
     const { page, chamadas } = await gestaoProdutos(t, { itens: [item] });
 
     await expect(page.getByRole("button", { name: "Publicar Produto automático", exact: true })).toBeEnabled();
