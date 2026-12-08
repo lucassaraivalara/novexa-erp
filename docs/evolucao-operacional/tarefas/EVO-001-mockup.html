@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light" data-product="simple">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F7F9FB">
+  <title>Proposta EVO-001 | Novexa ERP</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: #F7F9FB;
+      --surface: #FFFFFF;
+      --field: #FFFFFF;
+      --text: #101828;
+      --secondary: #5D6B7A;
+      --divider: #E4E8EC;
+      --primary: #0E7C66;
+      --primary-soft: #E7F4F0;
+      --focus: #0E7C66;
+      --tooltip: #101828;
+      --tooltip-text: #FFFFFF;
+      --shadow: 0 1px 3px rgba(16, 24, 40, .06);
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --canvas: #0E1828;
+      --surface: #1B2B40;
+      --field: #122136;
+      --text: #E5EDF6;
+      --secondary: #B1C1D3;
+      --divider: #34495F;
+      --primary: #62D0BA;
+      --primary-soft: #183D3B;
+      --focus: #62D0BA;
+      --tooltip: #E5EDF6;
+      --tooltip-text: #0E1828;
+      --shadow: 0 4px 14px rgba(0, 0, 0, .18);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    button, input { font: inherit; }
+    button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+    .page {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+      padding: 28px clamp(16px, 4vw, 40px) 40px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      z-index: 5;
+      padding: 8px 12px;
+      transform: translateY(-150%);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+    }
+    .skip-link:focus-visible { transform: translateY(0); outline: 2px solid var(--focus); }
+
+    .topbar, .page-heading, .section-heading, .balance, .field-label, .toggle-row, .actions, .tab-row {
+      display: flex;
+      align-items: center;
+    }
+
+    .topbar {
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .brand-mark {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      border-radius: 10px;
+      background: var(--primary);
+      color: var(--surface);
+      font-size: 18px;
+      font-weight: 750;
+    }
+    .brand-name { display: block; font-size: 15px; font-weight: 700; }
+    .brand-context { display: block; color: var(--secondary); font-size: 12px; }
+
+    .toolbar { display: flex; gap: 8px; }
+    .tool-button {
+      min-height: 40px;
+      padding: 8px 12px;
+      border: 1px solid var(--divider);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .tool-button:hover { background: var(--primary-soft); }
+
+    .preview-note {
+      margin: 18px 0;
+      padding: 9px 12px;
+      border-left: 3px solid var(--primary);
+      background: var(--primary-soft);
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .tab-row {
+      min-width: 0;
+      gap: 22px;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--divider);
+      white-space: nowrap;
+    }
+    .tab-row span { padding: 12px 0; color: var(--secondary); }
+    .tab-row .active { border-bottom: 2px solid var(--primary); color: var(--text); font-weight: 650; }
+
+    .form-surface {
+      margin-top: 22px;
+      padding: clamp(18px, 3vw, 32px);
+      border: 1px solid var(--divider);
+      border-radius: 10px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .page-heading {
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: 22px; line-height: 1.25; font-weight: 700; text-wrap: balance; }
+    h2 { font-size: 15px; line-height: 1.4; font-weight: 650; }
+    .subtitle { margin-top: 5px; color: var(--secondary); font-size: 13px; }
+    .product-type {
+      display: inline-flex;
+      align-items: center;
+      min-height: 30px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px 24px;
+    }
+    .group { min-width: 0; }
+    .group.acquisition { grid-column: span 2; }
+    .section-heading {
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 34px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--divider);
+    }
+    .acquisition-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+
+    .field { min-width: 0; }
+    .field-label {
+      min-height: 22px;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .required { color: var(--secondary); font-size: 11px; font-weight: 400; }
+    .input-wrap { position: relative; }
+    .input {
+      width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid var(--divider);
+      border-radius: 6px;
+      background: var(--field);
+      color: var(--text);
+      outline: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .input:focus-visible, .tool-button:focus-visible, .info:focus-visible, .switch:focus-visible, .action:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+    .input[readonly] { background: var(--canvas); }
+    .unit-input { padding-right: 48px; }
+    .unit-suffix {
+      position: absolute;
+      top: 50%;
+      right: 12px;
+      transform: translateY(-50%);
+      color: var(--secondary);
+      pointer-events: none;
+    }
+    .helper { min-height: 18px; margin-top: 5px; color: var(--secondary); font-size: 12px; line-height: 1.4; }
+
+    .info {
+      position: relative;
+      display: inline-grid;
+      width: 32px;
+      height: 32px;
+      flex: 0 0 32px;
+      place-items: center;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--secondary);
+      cursor: help;
+      font-weight: 700;
+    }
+    .info:hover { background: var(--primary-soft); color: var(--primary); }
+    .tooltip {
+      position: absolute;
+      z-index: 2;
+      top: calc(100% + 6px);
+      right: 0;
+      width: min(280px, 80vw);
+      padding: 9px 11px;
+      border-radius: 6px;
+      background: var(--tooltip);
+      color: var(--tooltip-text);
+      box-shadow: var(--shadow);
+      text-align: left;
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 1.45;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .15s ease, visibility .15s ease;
+    }
+    .info:hover .tooltip, .info:focus .tooltip { opacity: 1; visibility: visible; }
+    @media (prefers-reduced-motion: reduce) {
+      .tooltip { transition: none; }
+    }
+
+    .stock-section { margin-top: 30px; }
+    .stock-grid {
+      display: grid;
+      grid-template-columns: minmax(230px, 1fr) minmax(220px, 1fr) minmax(210px, .9fr);
+      align-items: start;
+      gap: 20px 24px;
+    }
+    .toggle-row { min-height: 44px; justify-content: space-between; gap: 12px; }
+    .toggle-copy { min-width: 0; }
+    .toggle-copy .field-label { justify-content: flex-start; margin: 0; }
+    .toggle-help { max-width: 290px; color: var(--secondary); font-size: 12px; line-height: 1.4; }
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 28px;
+      flex: 0 0 44px;
+      border: 0;
+      border-radius: 99px;
+      background: var(--divider);
+      cursor: pointer;
+    }
+    .switch::after {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--surface);
+      content: "";
+      transition: transform .15s ease;
+    }
+    .switch[aria-checked="true"] { background: var(--primary); }
+    .switch[aria-checked="true"]::after { transform: translateX(16px); }
+    @media (prefers-reduced-motion: reduce) {
+      .switch::after { transition: none; }
+    }
+
+    .balance {
+      min-width: 0;
+      min-height: 72px;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 2px 0 0 16px;
+      border-left: 2px solid var(--primary);
+    }
+    .balance-copy { min-width: 0; }
+    .balance-label { color: var(--secondary); font-size: 12px; font-weight: 600; }
+    .balance-value { margin-top: 2px; font-size: 22px; line-height: 1.25; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .balance-value small { color: var(--secondary); font-size: 13px; font-weight: 600; }
+    .balance-note { margin-top: 4px; color: var(--secondary); font-size: 12px; }
+
+    .compound-view { display: none; }
+    html[data-product="kit"] .simple-view { display: none; }
+    html[data-product="kit"] .compound-view { display: block; }
+    .compound-view .balance { max-width: 340px; }
+    .compound-message {
+      margin-top: 15px;
+      padding: 11px 13px;
+      border-left: 3px solid var(--primary);
+      background: var(--primary-soft);
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .actions {
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 30px;
+      padding-top: 18px;
+      border-top: 1px solid var(--divider);
+    }
+    .action {
+      min-width: 96px;
+      min-height: 40px;
+      padding: 8px 16px;
+      border: 1px solid var(--divider);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+    }
+    .action.primary { border-color: var(--primary); background: var(--primary); color: var(--surface); }
+    html[data-theme="dark"] .action.primary { color: #092620; }
+
+    .footer-note { margin-top: 16px; color: var(--secondary); font-size: 12px; text-align: right; }
+
+    @media (max-width: 800px) {
+      .pricing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .group.acquisition { grid-column: span 2; }
+      .group.commercial { grid-column: span 2; }
+      .stock-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .balance { grid-column: span 2; }
+    }
+
+    @media (max-width: 560px) {
+      .page { padding: 16px 12px 24px; }
+      .topbar { align-items: flex-start; }
+      .brand-context { max-width: 130px; }
+      .toolbar { flex-direction: column; align-items: stretch; }
+      .tool-button { min-height: 44px; padding: 7px 10px; font-size: 12px; }
+      .info { width: 44px; height: 44px; flex-basis: 44px; }
+      .form-surface { margin-top: 14px; padding: 18px 14px; }
+      .page-heading { flex-direction: column; margin-bottom: 22px; }
+      .pricing-grid, .acquisition-fields, .stock-grid { grid-template-columns: minmax(0, 1fr); }
+      .group.acquisition, .group.commercial, .balance { grid-column: auto; }
+      .stock-section { margin-top: 24px; }
+      .toggle-row { min-height: 48px; }
+      .actions { justify-content: flex-start; }
+      .action { flex: 1; min-height: 44px; }
+      .footer-note { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#content">Ir para Preços e estoque</a>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">N</span>
+        <div>
+          <span class="brand-name">Novexa ERP</span>
+          <span class="brand-context">Cadastro de produto</span>
+        </div>
+      </div>
+      <div class="toolbar" role="group" aria-label="Controles da prévia">
+        <button class="tool-button" id="product-toggle" type="button" aria-pressed="false">Ver Kit/Combo</button>
+        <button class="tool-button" id="theme-toggle" type="button">Ativar tema escuro</button>
+      </div>
+    </header>
+
+    <p class="preview-note"><strong>Proposta visual para homologação.</strong> Esta prévia é estática e não grava dados.</p>
+
+    <nav class="tab-row" aria-label="Abas ilustrativas do cadastro">
+      <span>Dados gerais</span>
+      <span class="active" aria-current="page">Preços e estoque</span>
+      <span>Fornecedores</span>
+      <span>Kit/Combo</span>
+      <span>Fiscal</span>
+    </nav>
+
+    <main class="form-surface" id="content">
+      <div class="page-heading" aria-live="polite">
+        <div>
+          <h1 id="product-name">Café em grãos</h1>
+          <p class="subtitle">Valores ilustrativos para comparar a hierarquia e a distribuição.</p>
+        </div>
+        <span class="product-type" id="product-type">Produto simples</span>
+      </div>
+
+      <div class="pricing-grid">
+        <section class="group acquisition" aria-labelledby="acquisition-title">
+          <div class="section-heading"><h2 id="acquisition-title">Custo e aquisição</h2></div>
+          <div class="acquisition-fields">
+            <div class="field">
+              <label class="field-label" for="unit">Unidade de medida <span class="required">Obrigatório</span></label>
+              <input class="input" id="unit" name="unidadeMedida" value="KG" autocomplete="off" spellcheck="false" aria-describedby="unit-helper" required>
+              <p class="helper" id="unit-helper">Unidade usada nas movimentações.</p>
+            </div>
+            <div class="field">
+              <div class="field-label">
+                <label for="cost">Preço de custo</label>
+                <span class="field-label">
+                  <span class="required" id="cost-required">Obrigatório</span>
+                  <button class="info" type="button" aria-label="Ajuda sobre preço de custo" aria-describedby="cost-help">i
+                    <span class="sr-only" id="cost-help">Custo cadastrado, com até duas casas decimais. Em Kit/Combo, o custo é calculado pelos componentes.</span>
+                    <span class="tooltip" aria-hidden="true">Custo cadastrado, com até duas casas decimais. Em Kit/Combo, o custo é calculado pelos componentes.</span>
+                  </button>
+                </span>
+              </div>
+              <input class="input" id="cost" name="precoCusto" value="28,50" inputmode="decimal" autocomplete="off" aria-describedby="cost-helper" required>
+              <p class="helper" id="cost-helper">Custo cadastrado · até 2 casas decimais.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="group commercial" aria-labelledby="commercial-title">
+          <div class="section-heading"><h2 id="commercial-title">Comercialização</h2></div>
+          <div class="field">
+            <div class="field-label"><label for="sale">Preço de venda</label><span class="required">Obrigatório</span></div>
+            <input class="input" id="sale" name="precoVenda" value="42,90" inputmode="decimal" autocomplete="off" required>
+          </div>
+        </section>
+      </div>
+
+      <section class="stock-section" aria-labelledby="stock-title">
+        <div class="section-heading"><h2 id="stock-title">Estoque</h2></div>
+        <div class="simple-view">
+          <div class="stock-grid">
+            <div class="toggle-row">
+              <div class="toggle-copy">
+                <div class="field-label">
+                  <span>Controla estoque</span>
+                  <button class="info" type="button" aria-label="Ajuda sobre controle de estoque" aria-describedby="stock-help">i
+                    <span class="sr-only" id="stock-help">Aplicado nas vendas quando o controle de estoque da empresa está ativado.</span>
+                    <span class="tooltip" aria-hidden="true">Aplicado nas vendas quando o controle de estoque da empresa está ativado.</span>
+                  </button>
+                </div>
+                <p class="toggle-help" id="control-helper">Considerado nas vendas quando a empresa controla estoque.</p>
+              </div>
+              <button class="switch" id="stock-switch" type="button" role="switch" aria-checked="true" aria-label="Controla estoque" aria-describedby="control-helper stock-help"></button>
+            </div>
+
+            <div class="field">
+              <div class="field-label">
+                <label for="minimum">Estoque mínimo</label>
+                <button class="info" type="button" aria-label="Ajuda sobre estoque mínimo" aria-describedby="minimum-help">i
+                  <span class="sr-only" id="minimum-help">Nível de alerta para identificar estoque baixo. Aceita até três casas decimais e não altera o saldo atual.</span>
+                  <span class="tooltip" aria-hidden="true">Nível de alerta para identificar estoque baixo. Aceita até três casas decimais e não altera o saldo atual.</span>
+                </button>
+              </div>
+              <div class="input-wrap">
+                <input class="input unit-input" id="minimum" name="estoqueMinimo" value="3,000" inputmode="decimal" autocomplete="off" aria-describedby="minimum-helper minimum-help" required>
+                <span class="unit-suffix" aria-hidden="true">KG</span>
+              </div>
+              <p class="helper" id="minimum-helper">Nível de alerta · até 3 casas decimais.</p>
+            </div>
+
+            <div class="balance">
+              <div class="balance-copy">
+                <p class="balance-label">Saldo atual</p>
+                <p class="balance-value">18,500 <small>KG</small></p>
+                <p class="balance-note">Somente consulta nesta proposta. Ajuste em EVO-002.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="compound-view">
+          <div class="balance">
+            <div class="balance-copy">
+              <p class="balance-label">Disponibilidade calculada</p>
+              <p class="balance-value">6 <small>combos</small></p>
+              <p class="balance-note">Calculada a partir dos componentes atuais.</p>
+            </div>
+          </div>
+          <p class="compound-message">Kit/Combo não recebe estoque físico. Movimente os componentes.</p>
+        </div>
+      </section>
+
+      <div class="actions" role="group" aria-label="Ações ilustrativas">
+        <button class="action" type="button" disabled>Cancelar</button>
+        <button class="action primary" type="button" disabled>Salvar produto</button>
+      </div>
+      <p class="footer-note">Campos e ações são apenas ilustrativos.</p>
+    </main>
+  </div>
+
+  <script>
+    const root = document.documentElement;
+    const themeButton = document.getElementById("theme-toggle");
+    const productButton = document.getElementById("product-toggle");
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    const costInput = document.getElementById("cost");
+    const minimumInput = document.getElementById("minimum");
+    const stockSwitch = document.getElementById("stock-switch");
+
+    themeButton.addEventListener("click", () => {
+      const dark = root.dataset.theme !== "dark";
+      root.dataset.theme = dark ? "dark" : "light";
+      root.style.colorScheme = dark ? "dark" : "light";
+      themeButton.textContent = dark ? "Ativar tema claro" : "Ativar tema escuro";
+      themeColor.content = dark ? "#0E1828" : "#F7F9FB";
+    });
+
+    productButton.addEventListener("click", () => {
+      const kit = root.dataset.product !== "kit";
+      root.dataset.product = kit ? "kit" : "simple";
+      productButton.setAttribute("aria-pressed", String(kit));
+      productButton.textContent = kit ? "Ver produto simples" : "Ver Kit/Combo";
+      document.getElementById("product-type").textContent = kit ? "Kit/Combo" : "Produto simples";
+      document.getElementById("product-name").textContent = kit ? "Combo café da manhã" : "Café em grãos";
+      costInput.value = kit ? "Calculado" : "28,50";
+      costInput.readOnly = kit;
+      costInput.required = !kit;
+      document.getElementById("cost-required").hidden = kit;
+      document.getElementById("cost-helper").textContent = kit ? "Calculado pelos componentes." : "Custo cadastrado · até 2 casas decimais.";
+    });
+
+    stockSwitch.addEventListener("click", () => {
+      const enabled = stockSwitch.getAttribute("aria-checked") !== "true";
+      stockSwitch.setAttribute("aria-checked", String(enabled));
+      minimumInput.disabled = !enabled;
+      minimumInput.setAttribute("aria-disabled", String(!enabled));
+    });
+  </script>
+</body>
+</html>

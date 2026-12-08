@@ -1,8 +1,6 @@
-## Estado atual da produção — PostgreSQL V82 (01/12/2026)
+## Estado atual da produção: PostgreSQL V83 (03/12/2026)
 
-Backend em produção: `novexa-api:postgres-audit-v82-4e21908`, imagem ARM64 `sha256:0d66d3cbb0706cdfbf8c221ebd86150b917d50281424ee7c7c15d32a5940e284`, commit `4e21908bd39d87b7fe894651d89359d941d63973`. Flyway V82 aplicada no PostgreSQL 17.6; 74 migrations bem-sucedidas, 11 FKs compostas validadas, índice de histórico válido. Readiness/liveness 200, Nginx válido e sem alteração; sem deploy Vercel ou mudanças em dados/produtos.
-
-Rollback somente da aplicação: `novexa-api:hybrid-upload-f94584df`; manter V82 e não fazer downgrade/restore automático. A base oficial compartilhada é `main`/`origin/main`, incluindo o backend publicado `4e21908`; `release/0.2.0-v82` é a referência da versão, preservando `release/0.2.0-v81`. A leitura pública final retornou um produto publicado e elegível, ETag e imagem assinada servida pelo backend; o resultado vazio anterior era anterior à publicação do item. O item atual está sem estoque, sem ação de compra. Consulte [CURRENT_STATE.md](CURRENT_STATE.md) e o [histórico de publicação](../deploy/producao.md).
+A V83, referente à conversão de produto simples para Kit/Combo, está registrada como publicada em `main` e `release/0.2.0-v83`. O backend usa a imagem ARM64 `novexa-api:kit-combo-v83-220583fe`; a migration V83 foi aplicada e validada no PostgreSQL 17.6. O registro dos artefatos, versão de banco e limites está em [CURRENT_STATE.md](CURRENT_STATE.md) e no [histórico de publicação](../deploy/producao.md). Confira esses documentos antes de escolher uma base ou preparar uma publicação. A referência anterior `release/0.2.0-v82` permanece preservada.
 
 ## Auditoria PostgreSQL — revisão independente (01/12/2026)
 
@@ -85,7 +83,7 @@ Não misturar Caixa do PDV com Dados Bancários nem com o tipo CAIXA da Conta Fi
 
 ## Como consultar a documentação
 
-O [índice por domínio e roteiro para novos chats](CONTEXT_INDEX.md) aponta regras, código, testes e OpenSpec relacionados. Este arquivo mantém a visão geral; não substitui o índice nem o estado verificado. A lista “Pós-MVP” acima é histórica: confirme entregas posteriores em [CURRENT_STATE.md](CURRENT_STATE.md) e no manifesto da release da base autorizada antes de tratá-la como pendência.
+O [índice por domínio e roteiro para novos chats](CONTEXT_INDEX.md) aponta regras, código, testes e OpenSpec relacionados. Este arquivo mantém a visão geral; não substitui o índice nem o estado verificado. A [área de Evolução Operacional](../evolucao-operacional/README.md) registra princípios, propostas e tarefas incrementais. A lista “Pós-MVP” acima é histórica: confirme entregas posteriores em [CURRENT_STATE.md](CURRENT_STATE.md) e no manifesto da release da base autorizada antes de tratá-la como pendência.
 
 Regras vinculantes do saldo e da identidade bancária: [FINANCEIRO_RULES.md](FINANCEIRO_RULES.md).
 

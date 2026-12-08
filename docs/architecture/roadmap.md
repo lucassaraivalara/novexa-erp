@@ -1,8 +1,6 @@
-## Estado atual — publicação PostgreSQL V82 (01/12/2026)
+## Estado atual — publicação PostgreSQL V83 (03/12/2026)
 
-V82 está em produção na imagem ARM64 `novexa-api:postgres-audit-v82-4e21908` (commit `4e21908bd39d87b7fe894651d89359d941d63973`); Flyway 82 e as 11 FKs tenant foram validadas, com readiness/liveness 200. Rollback preservado para a imagem anterior `novexa-api:hybrid-upload-f94584df`, sem downgrade de schema. Nenhum deploy Vercel ou alteração de dados ocorreu.
-
-A V82 está publicada e a integração PostgreSQL foi consolidada por fast-forward na `main` oficial e registrada em `release/0.2.0-v82`, preservando a release V81. A consulta pública final retorna um produto elegível e sua imagem OCI assinada; a resposta vazia anterior ocorreu antes de haver publicação. O produto atual está sem estoque e continua sem possibilidade de compra. Ver [CURRENT_STATE.md](CURRENT_STATE.md) e [histórico de publicação](../deploy/producao.md).
+V83, referente à conversão de produto simples para Kit/Combo, está registrada como publicada em `main` e `release/0.2.0-v83`; os refs locais disponíveis coincidem no commit `fb9ea284`. O estado, os artefatos e os limites da publicação estão em [CURRENT_STATE.md](CURRENT_STATE.md) e [histórico de publicação](../deploy/producao.md). A frente de evolução incremental está em [docs/evolucao-operacional](../evolucao-operacional/README.md).
 
 ## Auditoria PostgreSQL — revisão pré-publicação (01/12/2026)
 
