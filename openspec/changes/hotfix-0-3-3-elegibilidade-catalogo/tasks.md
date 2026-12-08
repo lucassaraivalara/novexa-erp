@@ -1,35 +1,25 @@
 # Tasks
 
-## 1. Decisão central de elegibilidade
+## 1. Decisão central e transição
 
-- [x] 1.1 Estender a decisão compartilhada para produzir `APPROVED`, `RESTRICTED` ou `INDETERMINATE`, preservando motivos e avisos operacionais; cobrir cada estado, NCM, texto ambíguo e classificação histórica em testes unitários.
-- [x] 1.2 Reutilizar o estado no resumo/listagem administrativa e na publicação individual/em lote; provar por testes que resultados não aprovados não têm sucesso e que elegibilidade não altera saldo/estoque.
+- [x] 1.1 Ajustar o serviço compartilhado para decisão contextual: restrição estruturada prevalece; `PERMITIDO` continua explícito; `AUTOMATICA` sem vínculo ativo é indeterminado, e vínculo ativo/ação de publicar representam autorização operacional sem reclassificar produto.
+- [x] 1.2 Cobrir estados, NCM/sem NCM, termos ambíguos, `RESTRITO` histórico, publicação individual/lote e ausência de conversão ou publicação em massa.
 
-## 2. Declaração explícita no ERP
+## 2. Publicação e administração
 
-- [x] 2.1 Criar operação autenticada que muda somente `AUTOMATICA` para `PERMITIDO`, com mesmo escopo de permissão da publicação, lock multiempresa, auditoria, metadados existentes e invalidação pós-commit; testar rejeição de `RESTRITO`/NCM coberto e ausência de publicação automática.
-- [x] 2.2 Integrar uma ação individual e sem modal à tela Minha Loja Virtual para resolver apenas `INDETERMINATE`; testar que não exige ADMIN/justificativa, preserva busca/filtros da 0.3.2 e não publica produto despublicado.
+- [x] 2.1 Remover a confirmação/classificação separada da UI e rota administrativa; preservar a ação normal Publicar, o vínculo e sua auditoria existente.
+- [x] 2.2 Manter filtros, indicadores e DTOs administrativos coerentes: vínculos ativos publicados, produtos não publicados com estado base, e filtro Publicáveis baseado no resultado da ação solicitada.
+- [x] 2.3 Permitir despublicação em qualquer estado; republicação deve ser nova ação explícita.
 
 ## 3. Contrato público e sacola
 
-- [x] 3.1 Expor `elegibilidadeOnline` e razão estável nos DTOs administrativos/públicos; catalogar apenas vínculos publicados e aprovados, preservando isolamento, ETag e campos existentes; testar o JSON e o filtro.
-- [x] 3.2 Fazer a validação da sacola usar o mesmo resultado e retornar `PRODUTO_RESTRITO` ou `ELEGIBILIDADE_INDETERMINADA` com o estado explícito; validar produto aprovado, restrito, indeterminado, despublicado, preço e estoque.
+- [x] 3.1 Catálogo consulta decisão contextual do vínculo ativo, preserva ETag/invalidação e omite restrições ou vínculos inativos.
+- [x] 3.2 Sacola reutiliza a decisão para vínculo ativo e retorna `PRODUTO_NAO_PUBLICADO`, `PRODUTO_RESTRITO` ou `ELEGIBILIDADE_INDETERMINADA` coerentes, sem alterar regras de preço/estoque.
+- [x] 3.3 Validar regressões em testes backend direcionados, build frontend, TypeScript, lint e OpenSpec strict.
 
-## 4. Qualificação e documentação
+## 4. Qualificação de ambientes e integração
 
-- [x] 4.1 Executar a qualificação PostgreSQL 17.6/V83 se a instância isolada estiver disponível; não havia PostgreSQL 17.6 nem Docker, a indisponibilidade foi registrada e os testes direcionados disponíveis passaram em H2 sintético, sem produção.
-- [x] 4.2 Validar o contrato com o ErpCatalogProvider real do checkout Gemini executado em memória, sem gravar no repositório externo; provar que o ID APPROVED aparece, os estados RESTRICTED/INDETERMINATE são filtrados e fallbackEvaluatedCount=0; documentar compatibilidade, motivo, integração e limites. A suíte Vite externa não foi executada porque tentou escrever um cache dentro do checkout protegido (EPERM).
-- [x] 4.3 Executar build, TypeScript, lint, testes direcionados e `openspec validate hotfix-0-3-3-elegibilidade-catalogo --strict`; revisar diff, estado Git, V83, worktrees e evidências antes de registrar a candidata local.
-
-## Estado dos gates (2026-12-08)
-
-- Backend: 53 testes direcionados passaram em H2 sintético, sem Flyway; build/compilação passou.
-- Frontend: npm run build, lint dos três arquivos fonte e 29 testes Playwright de Minha Loja Virtual passaram.
-- Integração: ErpCatalogProvider real, carregado em memória do checkout externo, apresentou somente o ID aprovado e não usou fallback para nenhum dos três estados explícitos.
-- OpenSpec strict passou; nenhuma migration foi criada; baseline V83 preservada.
-- PostgreSQL 17.6 não estava disponível; Docker indisponível e somente PostgreSQL 18 instalado. Qualificação PG17.6 permanece pendente para liberar publicação coordenada.
-
-## Workflow follow-up
-
-- Arquivar a change somente após homologação do proprietário e publicação coordenada dos dois repositórios.
-- Não fazer push, merge ou deploy nesta tarefa.
+- [ ] 4.1 Validar Flyway V83/checksum `1768329388`, inicialização, persistência e cenários críticos em PostgreSQL 17.6 isolado; não usar H2 como substituto.
+  - Pendente: Docker Desktop não expõe o pipe do daemon e WSL retorna `E_ACCESSDENIED`; o ambiente local encontrado contém PostgreSQL 18. A validação H2 foi registrada somente como evidência direcionada, nunca como substituto.
+- [x] 4.2 Executar a suíte oficial do ErpCatalogProvider e publicação/sacola do checkout Gemini em cópia temporária gravável, mantendo seu repositório intacto; provar modo `ERP_AUTHORITATIVE` sem fallback para estados explícitos.
+- [x] 4.3 Revisar diff e estado Git, registrar evidências/impacto legado, confirmar ausência de migrations e preparar commit local para homologação, sem push ou deploy.

@@ -60,7 +60,7 @@ class CatalogoPublicoLojaServiceTest {
         var idPublico = UUID.randomUUID();
         when(lojas.findByPublicIdAndAtivoTrue(idPublico)).thenReturn(Optional.of(loja));
         when(publicacoes.listarCatalogoPublicado(empresa.getId(), loja.getId())).thenReturn(List.of(publicacao));
-        when(disponibilidade.avaliar(produto)).thenReturn(new DisponibilidadeLojaVirtualService.Resultado(
+        when(disponibilidade.avaliar(produto, true)).thenReturn(new DisponibilidadeLojaVirtualService.Resultado(
                 new ElegibilidadePublicacaoService.Resultado(null), DisponibilidadeLojaVirtualService.Estado.UNCONTROLLED,
                 null, null));
         String urlImagem = "https://api.test/imagens/produtos/21/42?expires=123&signature=abc";
@@ -153,7 +153,7 @@ class CatalogoPublicoLojaServiceTest {
         verifyNoInteractions(imagens);
     }
 
-    @Test void catalogoNaoExpoeProdutoIndeterminadoComVinculoLegadoAtivo() {
+    @Test void catalogoPreservaVinculoLegadoAtivoSemReclassificarProdutoAutomatico() {
         var empresa = new EmpresaEntity();
         empresa.setId(21L);
         var loja = new LojaVirtualEntity();
@@ -161,7 +161,7 @@ class CatalogoPublicoLojaServiceTest {
         var produto = new ProdutoEntity();
         produto.setId(43L);
         produto.setEmpresa(empresa);
-        produto.setNome("Produto sem decisão estruturada");
+        produto.setNome("Produto automático legado");
         produto.setAtivo(true);
         produto.setPrecoVenda(BigDecimal.TEN);
         produto.setClassificacaoOnline(ClassificacaoOnline.AUTOMATICA);
@@ -180,10 +180,12 @@ class CatalogoPublicoLojaServiceTest {
         var resposta = service.consultar(publicId);
 
         assertThat(new String(resposta.corpo(), java.nio.charset.StandardCharsets.UTF_8))
-                .isEqualTo("{\"produtos\":[]}");
+                .contains("Produto automático legado")
+                .contains("\"elegibilidadeOnline\":\"APPROVED\"")
+                .contains("\"motivoElegibilidade\":\"PUBLICACAO_EXPLICITA\"");
         assertThat(vinculo.isPublicado()).isTrue();
-        assertThat(vinculo.getProductRefExpostoEm()).isNull();
-        verifyNoInteractions(imagens);
+        assertThat(vinculo.getProductRefExpostoEm()).isNotNull();
+        assertThat(produto.getClassificacaoOnline()).isEqualTo(ClassificacaoOnline.AUTOMATICA);
     }
 
     @Test void invalidaCatalogosDaEmpresaSomenteAposCommitDaPublicacao() {
@@ -206,7 +208,7 @@ class CatalogoPublicoLojaServiceTest {
         var publicId = UUID.randomUUID();
         when(lojas.findByPublicIdAndAtivoTrue(publicId)).thenReturn(Optional.of(loja));
         when(publicacoes.listarCatalogoPublicado(21L, null)).thenReturn(List.of());
-        when(disponibilidade.avaliar(produto)).thenReturn(new DisponibilidadeLojaVirtualService.Resultado(
+        when(disponibilidade.avaliar(produto, true)).thenReturn(new DisponibilidadeLojaVirtualService.Resultado(
                 new ElegibilidadePublicacaoService.Resultado(null), DisponibilidadeLojaVirtualService.Estado.UNCONTROLLED,
                 null, null));
         var service = new CatalogoPublicoLojaService(lojas, publicacoes, disponibilidade, imagens,
@@ -258,7 +260,7 @@ class CatalogoPublicoLojaServiceTest {
         var publicId = loja.getPublicId();
         when(lojas.findByPublicIdAndAtivoTrue(publicId)).thenReturn(Optional.of(loja));
         when(publicacoes.listarCatalogoPublicado(21L, 13L)).thenReturn(List.of(publicacao));
-        when(disponibilidade.avaliar(produto)).thenReturn(new DisponibilidadeLojaVirtualService.Resultado(
+        when(disponibilidade.avaliar(produto, true)).thenReturn(new DisponibilidadeLojaVirtualService.Resultado(
                 new ElegibilidadePublicacaoService.Resultado(null),
                 DisponibilidadeLojaVirtualService.Estado.UNCONTROLLED, null, null));
 

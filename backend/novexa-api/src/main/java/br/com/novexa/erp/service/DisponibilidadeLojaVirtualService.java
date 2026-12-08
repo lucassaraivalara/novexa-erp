@@ -24,7 +24,11 @@ public class DisponibilidadeLojaVirtualService {
     }
 
     public Resultado avaliar(ProdutoEntity produto) {
-        var resultado = elegibilidade.avaliar(produto);
+        return avaliar(produto, false);
+    }
+
+    public Resultado avaliar(ProdutoEntity produto, boolean publicacaoExplicitamenteAutorizada) {
+        var resultado = elegibilidade.avaliar(produto, publicacaoExplicitamenteAutorizada);
         var empresa = Objects.requireNonNull(produto.getEmpresa(), "empresa do produto");
         boolean controleEfetivo = Boolean.TRUE.equals(empresa.getControlaEstoque())
                 && Boolean.TRUE.equals(produto.getControlaEstoque());

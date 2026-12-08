@@ -47,6 +47,14 @@ public class ElegibilidadePublicacaoService {
     }
 
     public Resultado avaliar(ProdutoEntity produto) {
+        return avaliar(produto, false);
+    }
+
+    /**
+     * Avalia a exposição no contexto de um vínculo ativo ou de uma ação explícita de publicar.
+     * A classificação automática nunca é convertida; a escolha operacional fica registrada no vínculo.
+     */
+    public Resultado avaliar(ProdutoEntity produto, boolean publicacaoExplicitamenteAutorizada) {
         Objects.requireNonNull(produto, "produto");
         List<PendenciaPublicacaoLojaDTO> pendencias = new ArrayList<>();
         Motivo motivo = null;
@@ -56,11 +64,12 @@ public class ElegibilidadePublicacaoService {
                 ? StatusOnline.RESTRICTED
                 : produto.getClassificacaoOnline() == ClassificacaoOnline.PERMITIDO
                     ? StatusOnline.APPROVED
-                    : StatusOnline.INDETERMINATE;
+                    : publicacaoExplicitamenteAutorizada ? StatusOnline.APPROVED : StatusOnline.INDETERMINATE;
         String motivoStatus = ncmRestrito ? "NCM_RESTRITO"
                 : classificacaoRestrita ? "RESTRICAO_HISTORICA"
-                : status == StatusOnline.APPROVED ? "PERMITIDO_EXPLICITO"
-                : "CONFIRMACAO_NECESSARIA";
+                : produto.getClassificacaoOnline() == ClassificacaoOnline.PERMITIDO ? "PERMITIDO_EXPLICITO"
+                : publicacaoExplicitamenteAutorizada ? "PUBLICACAO_EXPLICITA"
+                : "AUTORIZACAO_AINDA_NAO_SELECIONADA";
         if (!Boolean.TRUE.equals(produto.getAtivo())) {
             motivo = adicionarBloqueio(pendencias, Motivo.PRODUTO_INATIVO, PendenciaPublicacaoLojaDTO.Categoria.CADASTRO,
                     "Produto inativo", "A situação atual do cadastro está inativa.",
@@ -101,15 +110,7 @@ public class ElegibilidadePublicacaoService {
                     PendenciaPublicacaoLojaDTO.Acao.NENHUMA, motivo);
         }
 
-        if (status == StatusOnline.INDETERMINATE) {
-            motivo = adicionarBloqueio(pendencias, Motivo.ELEGIBILIDADE_INDETERMINADA,
-                    PendenciaPublicacaoLojaDTO.Categoria.RESTRICAO,
-                    "Elegibilidade online não confirmada",
-                    "O ERP ainda não tem uma decisão estruturada para expor este produto no catálogo público.",
-                    List.of("elegibilidade online"),
-                    "Confirme que este produto pode ser ofertado online. Isso não publica o produto.",
-                    PendenciaPublicacaoLojaDTO.Acao.CONFIRMAR_ELEGIBILIDADE, motivo);
-        }
+        if (status == StatusOnline.INDETERMINATE && motivo == null) motivo = Motivo.ELEGIBILIDADE_INDETERMINADA;
 
         if (semImagem(produto)) {
             pendencias.add(avisar("IMAGEM_AUSENTE", PendenciaPublicacaoLojaDTO.Categoria.CADASTRO,

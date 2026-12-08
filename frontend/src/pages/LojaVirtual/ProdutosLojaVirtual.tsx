@@ -11,7 +11,7 @@ import AppTable, { type Coluna } from "../../components/ui/AppTable";
 import CampoTexto from "../../components/ui/CampoTexto";
 import LoadingState from "../../components/ui/LoadingState";
 import EmptyState from "../../components/ui/EmptyState";
-import { alterarPublicacaoLojaVirtual, alterarPublicacoesLojaVirtual, confirmarElegibilidadeOnline, consultarResumoProdutosLojaVirtual, listarProdutosLojaVirtual, mensagemLojaVirtual } from "../../services/lojaVirtualService";
+import { alterarPublicacaoLojaVirtual, alterarPublicacoesLojaVirtual, consultarResumoProdutosLojaVirtual, listarProdutosLojaVirtual, mensagemLojaVirtual } from "../../services/lojaVirtualService";
 import type { LojaVirtual, PendenciaPublicacaoLoja, ProdutoLojaVirtual, ResultadoPublicacaoLoja, ResumoProdutosLojaVirtual, SituacaoProdutosLoja } from "../../types/lojaVirtual";
 import type { PaginaResponse } from "../../types/paginacao";
 
@@ -37,7 +37,7 @@ function pendenciasDoProduto(produto: ProdutoLojaVirtual): PendenciaPublicacaoLo
     const pendenciasElegibilidade = produto.disponibilidade?.elegibilidade?.pendencias;
     if (pendenciasElegibilidade?.length) return pendenciasElegibilidade;
     const codigo = produto.motivo ?? produto.disponibilidade?.elegibilidade?.motivo ?? null;
-    if (!codigo) return [];
+    if (!codigo || codigo === "ELEGIBILIDADE_INDETERMINADA") return [];
     const lojaInativa = codigo === "LOJA_INATIVA";
     const produtoRestrito = codigo === "PRODUTO_RESTRITO";
     const ncmRestrito = codigo === "PRODUTO_RESTRITO_NCM";
@@ -60,12 +60,10 @@ function ehInformativo(pendencia: PendenciaPublicacaoLoja): boolean {
     return pendencia.informativo ?? pendencia.confirmavel ?? false;
 }
 
-function PendenciasProduto({ produto, pendencias, onAtivarLoja, onConfirmarElegibilidade, disabled }: {
+function PendenciasProduto({ produto, pendencias, onAtivarLoja }: {
     produto: ProdutoLojaVirtual;
     pendencias: PendenciaPublicacaoLoja[];
     onAtivarLoja: () => void;
-    onConfirmarElegibilidade: (produtoId: number) => void;
-    disabled: boolean;
 }) {
     const id = useId();
     const [ancora, setAncora] = useState<HTMLButtonElement | null>(null);
@@ -111,11 +109,6 @@ function PendenciasProduto({ produto, pendencias, onAtivarLoja, onConfirmarElegi
             </Stack>
             {pendencias.some(item => item.acao === "ATIVAR_LOJA") &&
                 <Button size="small" sx={{ mt: 1 }} onClick={onAtivarLoja}>Voltar para ativar loja</Button>}
-            {pendencias.some(item => item.acao === "CONFIRMAR_ELEGIBILIDADE") &&
-                <Button size="small" variant="contained" sx={{ mt: 1 }} disabled={disabled}
-                    onClick={() => { setAncora(null); onConfirmarElegibilidade(produto.produtoId); }}>
-                    Confirmar elegibilidade online
-                </Button>}
         </Popover>
     </>;
 }
@@ -234,28 +227,6 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
         void operar(produtosParaPublicar.map(item => item.produtoId), true, produtosParaPublicar.length > 1);
     }
 
-    async function confirmarElegibilidade(produtoId: number) {
-        if (emOperacao.current || bloqueado) return;
-        emOperacao.current = true;
-        setExecutando(true);
-        setErroOperacao("");
-        setMensagemOperacao("");
-        setRetorno(null);
-        try {
-            const resultado = await confirmarElegibilidadeOnline(loja.id, produtoId);
-            if (!resultado.sucesso || resultado.elegibilidadeOnline !== "APPROVED") {
-                throw new Error("Não foi possível confirmar a elegibilidade online deste produto.");
-            }
-            setMensagemOperacao("Elegibilidade confirmada. A situação da publicação não foi alterada.");
-            setTentativa(anterior => anterior + 1);
-        } catch (erro) {
-            setErroOperacao(mensagemLojaVirtual(erro, "Não foi possível confirmar a elegibilidade. Atualize a lista antes de tentar novamente."));
-        } finally {
-            emOperacao.current = false;
-            setExecutando(false);
-        }
-    }
-
     function editarCadastro(produtoId: number) {
         navigate("/produtos", { state: { abrirProdutoId: produtoId, retornarParaLojaId: loja.id } });
     }
@@ -285,8 +256,7 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
                     : { bgcolor: "action.hover", color: "text.secondary" }} />
             {publicacaoAtiva && !publicadoNoCatalogo && <Typography variant="caption" color="warning.main">Vínculo ativo, fora do catálogo</Typography>}
             {pendencias.length > 0
-                ? <PendenciasProduto produto={produto} pendencias={pendencias} onAtivarLoja={onVoltar}
-                    onConfirmarElegibilidade={confirmarElegibilidade} disabled={bloqueado} />
+                ? <PendenciasProduto produto={produto} pendencias={pendencias} onAtivarLoja={onVoltar} />
                 : null}
         </Stack>;
     }

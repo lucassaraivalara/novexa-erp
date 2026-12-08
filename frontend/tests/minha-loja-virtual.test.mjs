@@ -343,20 +343,11 @@ async function gestaoProdutos(t, { itens = [produtoLoja(10, "Produto inteiro", n
             params: Object.fromEntries(url.searchParams), body: request.method() === "PUT" ? request.postDataJSON() : null };
         chamadas.push(chamada);
         if (interceptar && await interceptar(route, chamada)) return;
-        if (request.method() === "POST" && url.pathname.endsWith("/elegibilidade-online/confirmacao")) {
-            const produtoId = Number(url.pathname.match(/\/produtos\/(\d+)\/elegibilidade-online\/confirmacao$/)?.[1]);
-            const produto = produtos.find(item => item.produtoId === produtoId);
-            if (!produto) return route.fulfill({ status: 404, json: { detail: "Produto not found." } });
-            produto.motivo = null;
-            produto.pendencias = produto.pendencias.filter(item => item.codigo !== "ELEGIBILIDADE_INDETERMINADA");
-            produto.disponibilidade.elegibilidade = { motivo: null, elegibilidadeOnline: "APPROVED", motivoElegibilidade: "PERMITIDO_EXPLICITO", pendencias: produto.pendencias };
-            return route.fulfill({ json: { produtoId, sucesso: true, alterado: true, elegibilidadeOnline: "APPROVED", motivoElegibilidade: "PERMITIDO_EXPLICITO" } });
-        }
         if (request.method() === "GET") {
             const busca = url.searchParams.get("busca") ?? "", pagina = Number(url.searchParams.get("page")), size = Number(url.searchParams.get("size"));
             const situacao = url.searchParams.get("situacao") ?? "TODOS";
             const filtrados = produtos.filter(item => [item.nome, item.codigoInterno ?? "", item.codigoBarras ?? ""].some(valor => valor.toLowerCase().includes(busca.toLowerCase())) &&
-                (situacao === "TODOS" || situacao === "PUBLICADOS" && item.publicado || situacao === "NAO_PUBLICADOS" && !item.publicado || situacao === "SEM_IMAGEM" && !item.imagemUrl || situacao === "DISPONIVEIS" && !item.publicado && !item.disponibilidade.elegibilidade.motivo || situacao === "PENDENTES" && Boolean(item.disponibilidade.elegibilidade.motivo || item.pendencias?.length)));
+                (situacao === "TODOS" || situacao === "PUBLICADOS" && item.publicado || situacao === "NAO_PUBLICADOS" && !item.publicado || situacao === "SEM_IMAGEM" && !item.imagemUrl || situacao === "DISPONIVEIS" && !item.publicado && !item.motivo || situacao === "PENDENTES" && Boolean(item.motivo || item.pendencias?.length)));
             return route.fulfill({ json: { items: filtrados.slice(pagina * size, (pagina + 1) * size), page: pagina, size,
                 totalItems: filtrados.length, totalPages: Math.ceil(filtrados.length / size) } });
         }
@@ -364,7 +355,16 @@ async function gestaoProdutos(t, { itens = [produtoLoja(10, "Produto inteiro", n
         const resultados = ids.map(id => {
             const produto = produtos.find(item => item.produtoId === id);
             const sucesso = !body.publicado || !produto.motivo, alterado = sucesso && produto.publicado !== body.publicado;
-            if (sucesso) { produto.publicado = body.publicado; produto.exposicaoPermitida = body.publicado && !produto.motivo; }
+            if (sucesso) {
+                produto.publicado = body.publicado; produto.publicacaoAtiva = body.publicado;
+                produto.exposicaoPermitida = body.publicado && !produto.motivo;
+                if (produto.disponibilidade?.elegibilidade?.elegibilidadeOnline === "INDETERMINATE") {
+                    produto.disponibilidade.elegibilidade = { ...produto.disponibilidade.elegibilidade,
+                        motivo: body.publicado ? null : "ELEGIBILIDADE_INDETERMINADA",
+                        elegibilidadeOnline: body.publicado ? "APPROVED" : "INDETERMINATE",
+                        motivoElegibilidade: body.publicado ? "PUBLICACAO_EXPLICITA" : "AUTORIZACAO_AINDA_NAO_SELECIONADA" };
+                }
+            }
             return { produtoId: id, sucesso, publicado: produto.publicado, alterado, motivo: sucesso ? null : produto.motivo };
         });
         return route.fulfill({ json: body.produtoIds ? resultados : resultados[0] });
@@ -604,23 +604,18 @@ test("editar cadastro e salvar retorna à loja com os avisos atualizados", async
     assert.ok(chamadas.filter(item => item.method === "GET" && item.path === "/lojas-virtuais/1/produtos").length >= 2);
 });
 
-test("confirma elegibilidade indeterminada sem publicar o produto", async t => {
-    const item = produtoLoja(17, "Produto pendente", "ELEGIBILIDADE_INDETERMINADA");
-    item.pendencias = [{ codigo: "ELEGIBILIDADE_INDETERMINADA", titulo: "Elegibilidade online não confirmada",
-        descricao: "O ERP ainda não tem uma decisão estruturada para expor este produto.",
-        orientacao: "Confirme que este produto pode ser ofertado online. Isso não publica o produto.",
-        acao: "CONFIRMAR_ELEGIBILIDADE", informativo: false }];
+test("publica produto automatico com a acao normal sem etapa de classificacao", async t => {
+    const item = produtoLoja(17, "Produto automático");
     item.disponibilidade.elegibilidade = { motivo: "ELEGIBILIDADE_INDETERMINADA", elegibilidadeOnline: "INDETERMINATE",
-        motivoElegibilidade: "CONFIRMACAO_NECESSARIA", pendencias: item.pendencias };
+        motivoElegibilidade: "AUTORIZACAO_AINDA_NAO_SELECIONADA", pendencias: [] };
     const { page, chamadas } = await gestaoProdutos(t, { itens: [item] });
 
-    await page.getByRole("button", { name: "Ver 1 bloqueio de Produto pendente", exact: true }).click();
-    await page.getByRole("button", { name: "Confirmar elegibilidade online", exact: true }).click();
-
-    await expect(page.getByRole("alert").filter({ hasText: "Elegibilidade confirmada" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Publicar Produto pendente", exact: true })).toBeEnabled();
-    assert.equal(chamadas.filter(item => item.method === "POST" && item.path.endsWith("/elegibilidade-online/confirmacao")).length, 1);
-    assert.equal(chamadas.filter(item => item.method === "PUT").length, 0);
+    await expect(page.getByRole("button", { name: "Publicar Produto automático", exact: true })).toBeEnabled();
+    await expect(page.getByRole("button", { name: /Confirmar elegibilidade online/ })).toHaveCount(0);
+    await page.getByRole("button", { name: "Publicar Produto automático", exact: true }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "1 publicado; 0 rejeitados." })).toBeVisible();
+    assert.equal(chamadas.filter(item => item.method === "POST").length, 0);
+    assert.ok(chamadas.some(item => item.method === "PUT" && item.body?.publicado === true));
 });
 
 test("publicacao independe da antiga classificacao e preserva bloqueios comerciais", async t => {

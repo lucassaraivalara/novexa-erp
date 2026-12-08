@@ -117,7 +117,7 @@ public class CatalogoPublicoLojaService {
         if (produto.getEmpresa() == null || vinculo.getEmpresa() == null
                 || !Objects.equals(produto.getEmpresa().getId(), empresaId)
                 || !Objects.equals(vinculo.getEmpresa().getId(), empresaId)) return null;
-        var estado = disponibilidade.avaliar(produto);
+        var estado = disponibilidade.avaliar(produto, vinculo.isPublicado());
         if (!estado.elegibilidade().elegivel()) return null;
         return new CatalogoPublicoLojaDTO.Produto(
                 vinculo.getProductRef(), produto.getNome(), produto.getUnidadeMedida(),

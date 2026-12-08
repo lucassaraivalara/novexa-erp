@@ -119,21 +119,23 @@ class ValidacaoSacolaLojaHttpTest {
     }
 
     @Test
-    void recusaSacolaDeProdutoIndeterminadoSemAlterarVinculoOuEstoque() throws Exception {
+    void vinculoLegadoAtivoAutorizaValidacaoSemReclassificarProdutoAutomatico() throws Exception {
         produto.setClassificacaoOnline(ClassificacaoOnline.AUTOMATICA);
         produtos.saveAndFlush(produto);
 
         mvc.perform(post(caminho(loja)).contentType(MediaType.APPLICATION_JSON)
                         .content(pedido(publicacao.getProductRef(), 1, "10.00")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.podeProsseguir").value(false))
-                .andExpect(jsonPath("$.itens[0].elegibilidadeOnline").value("INDETERMINATE"))
-                .andExpect(jsonPath("$.itens[0].motivoElegibilidade").value("CONFIRMACAO_NECESSARIA"))
-                .andExpect(jsonPath("$.itens[0].divergencias[0]").value("ELEGIBILIDADE_INDETERMINADA"));
+                .andExpect(jsonPath("$.podeProsseguir").value(true))
+                .andExpect(jsonPath("$.itens[0].elegibilidadeOnline").value("APPROVED"))
+                .andExpect(jsonPath("$.itens[0].motivoElegibilidade").value("PUBLICACAO_EXPLICITA"))
+                .andExpect(jsonPath("$.itens[0].divergencias").isEmpty());
 
         assertThat(publicacoes.findById(publicacao.getId()).orElseThrow().isPublicado()).isTrue();
         assertThat(produtos.findById(produto.getId()).orElseThrow().getEstoqueAtual())
                 .isEqualByComparingTo("2.500");
+        assertThat(produtos.findById(produto.getId()).orElseThrow().getClassificacaoOnline())
+                .isEqualTo(ClassificacaoOnline.AUTOMATICA);
     }
 
     @Test

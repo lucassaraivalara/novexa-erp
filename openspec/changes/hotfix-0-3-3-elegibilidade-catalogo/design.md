@@ -1,90 +1,59 @@
-# Design
+# Design revisado
 
-## Context
+## Contexto
 
-See `proposal.md` and `specs/publicacao-loja-virtual/spec.md`. The current decision service covers operational blockers, restricted NCMs and historical `RESTRITO`, but treats `AUTOMATICA` as publishable. The product already persists `AUTOMATICA`, `PERMITIDO` and `RESTRITO`, reviewer/date fields and product audit rows; the public DTOs do not yet expose eligibility.
+O ERP já centraliza as restrições estruturadas de publicação, mas a primeira versão desta change tratava toda classificação `AUTOMATICA` como indeterminada e acrescentava uma confirmação independente antes da ação normal de publicar. Isso exigiria revisar em massa o catálogo legado e poderia ocultar produtos já publicados por decisão do lojista.
 
-## Goals / Non-Goals
+## Decisão
 
-**Goals:**
-- Make the existing eligibility service the single source for online status and operational blockers.
-- Let the existing publishing user explicitly resolve an indeterminate product through the persisted `PERMITIDO` state, without adding a required reason or ADMIN-only workflow.
-- Keep publication a separate explicit action; confirming eligibility never changes a store link.
-- Keep the catalog and cart contract authoritative and compatible with the Site-Loja candidate.
+`elegibilidadeOnline` descreve a autorização atual de exposição no ERP, não uma certificação jurídica.
 
-**Non-Goals:**
-- Infer legal status from text, category, brand, stock, or missing NCM.
-- Rewrite historical classifications or links in bulk.
-- Change the Site-Loja repository, its fallback, database schema, or production data.
+1. `RESTRICTED` prevalece quando há classificação histórica `RESTRITO` ou NCM coberto pelas restrições já implementadas.
+2. `PERMITIDO` histórico continua sendo decisão positiva explícita, salvo se uma restrição estruturada prevalecer.
+3. Para `AUTOMATICA`, nome, descrição, categoria, marca, CEST ausente e NCM ausente não provam permissão ou proibição. Sem vínculo ativo, o estado informativo é `INDETERMINATE`.
+4. A ação normal e explícita **Publicar** é a decisão operacional do lojista. Se os bloqueios estruturados e operacionais existentes não se aplicarem, o ERP ativa e audita o vínculo da loja sem alterar `classificacaoOnline`; enquanto esse vínculo estiver ativo, o estado efetivo é `APPROVED` com razão `PUBLICACAO_EXPLICITA`.
+5. Vínculos legados já ativos representam a publicação explicitamente escolhida anteriormente e continuam elegíveis sob a mesma regra, sem atualização em massa. Uma restrição estruturada sempre os sobrepõe; produtos restritos são retirados do catálogo e sacola.
+6. Despublicar não exige elegibilidade e continua disponível para permitir retirada imediata. Com o vínculo inativo, um produto `AUTOMATICA` volta a `INDETERMINATE`; a republicação é uma nova ação explícita.
 
-## Decisions
+## Decisão compartilhada
 
-1. **Derive status from existing facts.** `RESTRITO` or a currently covered restricted NCM yields `RESTRICTED`; `PERMITIDO` yields `APPROVED`; `AUTOMATICA` without sufficient explicit evidence yields `INDETERMINATE`. Known restrictions override a positive record. Existing operational blockers remain a separate part of the same result and still prevent publishing/exposure.
-2. **Resolve indeterminate status only by explicit user action.** Add a narrow operation to set `PERMITIDO` for an `AUTOMATICA` product after a deliberate user action on the Loja Virtual screen. Reuse the same authentication and permission scope as publication, product row lock, existing reviewer/date fields and product audit table. Do not require a justification, create a new status/model, or permit overriding `RESTRITO` or a covered NCM.
-3. **Keep confirmation separate from publication.** The action only records the eligibility declaration. It does not create, activate, or alter the product-store link. Existing published links are not bulk changed; non-approved items are omitted from the public catalog and rejected by cart validation until their status is resolved.
-4. **Expose one contract field.** Add `elegibilidadeOnline` with the three agreed uppercase values. Catalog items are emitted only after the shared decision returns `APPROVED`; the field is consequently explicit on every returned product. Cart validation returns the same field plus a stable reason and the existing-compatible divergence codes. Do not send non-approved product details to the catalog consumer.
-5. **Reuse the shared result.** Administrative list/detail, single and batch publication, summary filters, public catalog and cart validation read the same `Resultado`; stock availability remains a separate value. Keep the existing 0.3.2 filters and compact warnings.
-6. **Preserve old clients and coordinate both applications.** Added JSON properties do not remove or rename existing fields. The Site-Loja candidate already accepts `elegibilidadeOnline`; its fallback remains usable before the ERP upgrade. Deploy Site-Loja first and the ERP contract second in one coordinated release; roll back ERP first, then Site-Loja if required.
+O serviço central recebe o contexto de autorização de exposição (`vínculo ativo` ou `ação de publicação solicitada`). Lista administrativa, filtros, publicação individual/lote, catálogo público e sacola usam a mesma decisão contextual. A consulta administrativa mantém `INDETERMINATE` para o item não publicado, mas oferece a ação normal de publicar quando não há bloqueio conhecido. O filtro Publicáveis estima o resultado da mesma avaliação com a ação explícita solicitada.
 
-## Risks / Trade-offs
+Avisos de imagem/categoria e disponibilidade permanecem distintos da elegibilidade. A publicação segue auditada pelo vínculo produto-loja existente. Nenhum produto recebe publicação automaticamente e nenhuma classificação persistida é reescrita.
 
-- **Existing automatic records become indeterminate at runtime.** Do not rewrite or unpublish them automatically. The public catalog will omit them until the user resolves eligibility explicitly; the administrative response must distinguish an active store link from actual exposure so it cannot report false exposure success.
-- **User declaration is not legal advice.** Keep known NCM restrictions and historical `RESTRITO` authoritative; do not label `APPROVED` as a legal certification.
-- **Cache could retain an old catalog snapshot.** Invalidate the company catalog cache after the eligibility transaction commits; preserve TTL/ETag behavior.
-- **Database qualification runtime is environment-dependent.** Tests must use an isolated PostgreSQL 17.6 database with V83; no production connection or schema change is allowed.
+## Transição e dados legados
 
-## Migration Plan
+Não há backfill nem migration. Os vínculos ativos mantêm a escolha histórica do lojista; vínculos inativos não recebem aprovação inferida. `RESTRITO` e NCM coberto continuam bloqueando inclusive vínculos ativos. No conjunto produtivo investigado, os 28 publicados estavam `AUTOMATICA`, sem NCM, e nenhum dos 625 registros estava `RESTRITO`; conforme esses fatos e a ausência de uma regra estruturada adicional, a transição mantém os 28 vínculos ativos sem alterar produto ou publicação. A conferência de IDs em produção permanece somente leitura e não é parte dos testes sintéticos desta change.
 
-No migration. Use the existing persisted enum and audit columns. Publish the Site-Loja candidate that understands the contract, then the ERP backend/frontend as a coordinated 0.3.3 release. If rollback is required, return ERP to 0.3.2 first (the Site-Loja fallback handles the absent field), then revert the Site-Loja candidate. Keep Flyway at V83 throughout.
+`APPROVED` significa que o ERP permite exposição segundo as regras estruturadas que possui e a decisão explícita de publicação do lojista; não declara conformidade legal geral. Se o negócio futuramente exigir validação legal além dos controles existentes, será necessária uma fonte cadastral estruturada e uma decisão própria, fora desta change.
 
-## Definitive API contract
+## Contrato e compatibilidade
 
-`elegibilidadeOnline` is the sole authoritative eligibility field. It is a JSON string enum with the exact uppercase values `APPROVED`, `RESTRICTED`, and `INDETERMINATE`. The ERP does not emit the redundant `elegivelOnline` boolean. `motivoElegibilidade` is an optional stable reason code for technical handling; it is not a legal opinion or customer-facing product description.
+- Campo autoritativo: `elegibilidadeOnline`, enum JSON `APPROVED | RESTRICTED | INDETERMINATE`.
+- Campo complementar `motivoElegibilidade` usa razões estáveis (`PERMITIDO_EXPLICITO`, `PUBLICACAO_EXPLICITA`, `NCM_RESTRITO`, `RESTRICAO_HISTORICA`, `AUTORIZACAO_AINDA_NAO_SELECIONADA`). Consumidores decidem pelo enum, não pela razão.
+- O catálogo inclui somente vínculos ativos cuja decisão compartilhada seja `APPROVED` e cujos requisitos operacionais estejam atendidos. Não envia dados de produtos restritos/indeterminados.
+- A validação da sacola usa a mesma decisão para o vínculo atual e continua validando publicação, preço e disponibilidade.
+- Respostas são aditivas. Site-Loja 0.3.2 continua compatível quando o campo estiver ausente; quando presente, `ERP_AUTHORITATIVE` utiliza somente a decisão do ERP.
 
-### `GET /v1/public/lojas/{publicId}/catalogo`
+## Verificação de integração externa
 
-The endpoint returns only products whose store link is active and whose shared ERP decision is `APPROVED` with operational requirements met. Every returned item carries `elegibilidadeOnline: "APPROVED"`. Products that are `RESTRICTED` or `INDETERMINATE` are omitted entirely, so the Site-Loja does not receive their commercial data to make its own filtering decision.
+Executar os testes oficiais do provider do checkout Gemini numa cópia temporária do app, com dependências somente leitura referenciadas e cache Vite gravável fora do repositório Site-Loja. Não alterar arquivos, lockfile, node_modules, cache ou Git desse checkout.
 
-Synthetic response:
+### Evidências da retomada (08/12/2026)
 
-```json
-{
-  "produtos": [{
-    "productRef": "ref-sintetica-001",
-    "nome": "Produto de demonstração",
-    "preco": 10.0,
-    "unidadeMedida": "UN",
-    "disponibilidade": "AVAILABLE",
-    "quantidadeMaxima": 2,
-    "elegibilidadeOnline": "APPROVED",
-    "motivoElegibilidade": "PERMITIDO_EXPLICITO"
-  }]
-}
-```
+- Backend: 52/52 testes direcionados passaram em H2 sintético (`PublicacaoProdutoLojaHttpTest`, `ValidacaoSacolaLojaHttpTest`, `CatalogoPublicoLojaServiceTest` e `ElegibilidadePublicacaoServiceTest`). A cobertura inclui publicação individual/lote, preservação de vínculo legado ativo, restrição `RESTRITO`/NCM, catálogo, sacola, despublicação e isolamento.
+- Frontend ERP: `npm run build` (inclui TypeScript) aprovado; `npm run lint` sem erros, com dois avisos preexistentes em formulários financeiros; `node --test tests/minha-loja-virtual.test.mjs` aprovado, 29/29.
+- Site-Loja: suíte oficial de provider/publicação/sacola/checkout executada em cópia temporária gravável, 38/38 aprovada. Os casos com estado explícito do ERP verificaram `ERP_AUTHORITATIVE` sem avaliar o fallback. O repositório original permaneceu intacto.
+- OpenSpec strict: válido após a revisão.
+- A validação integrada do contrato está comprovada por testes de API backend e pela suíte de contrato do Site-Loja, mas não foi executado um par de servidores backend/frontend conectado por HTTP nesta retomada.
+- PostgreSQL 17.6: pendente. O daemon Docker local não está disponível (pipe `dockerDesktopLinuxEngine` ausente), WSL retorna `E_ACCESSDENIED`, e a instalação local encontrada é PostgreSQL 18. Os 52 testes H2 não substituem esse gate. Nenhuma migration foi criada ou alterada; V83 permanece intacta.
 
-### `POST /v1/public/lojas/{publicId}/validacao-sacola`
+### Transição legada esperada
 
-When a `productRef` resolves to a store link, the response carries the same eligibility status and reason. `APPROVED` can still have other divergences such as price or quantity; eligibility does not replace those checks. A resolved `RESTRICTED` item returns `PRODUTO_RESTRITO`; an `INDETERMINATE` item returns `ELEGIBILIDADE_INDETERMINADA`. An unknown `productRef` is reported with the existing `PRODUTO_NAO_ENCONTRADO` divergence; no status is inferred for a missing product.
+O snapshot produtivo previamente consultado registrou 28 vínculos publicados, todos com produto `AUTOMATICA` e sem NCM; nenhum dos 625 produtos estava `RESTRITO`. Esses 28 vínculos ativos são tratados como decisões explícitas anteriores do lojista e seguem `APPROVED` sem escrita em produto/vínculo, desde que as restrições estruturadas e os bloqueios operacionais atuais não tenham mudado. Os outros produtos não são publicados automaticamente: cada novo vínculo exige ação normal explícita. A elegibilidade não é certificação jurídica; na ausência de NCM não há inferência textual ou declaração legal.
 
-Synthetic responses:
+## Riscos e rollback
 
-```json
-{
-  "podeProsseguir": false,
-  "itens": [{
-    "productRef": "ref-sintetica-002",
-    "quantidadeSolicitada": 1,
-    "valido": false,
-    "elegibilidadeOnline": "INDETERMINATE",
-    "motivoElegibilidade": "CONFIRMACAO_NECESSARIA",
-    "divergencias": ["ELEGIBILIDADE_INDETERMINADA"]
-  }]
-}
-```
-
-### Absence and compatibility
-
-- In the 0.3.3 contract, catalog items always carry the enum. A cart item carries it whenever its product resolves; an unknown reference has no product decision and uses the existing not-found divergence.
-- A 0.3.2 ERP response does not have this field. The Site-Loja candidate retains its legacy defensive fallback only for that older response shape; when this field is present, its decision is authoritative and keyword fallback is not used.
-- The new response fields are additive, so older clients that ignore unknown JSON fields keep their existing contract. The ERP does not remove or rename existing response fields.
-- `motivoElegibilidade` is a stable machine reason, such as `PERMITIDO_EXPLICITO`, `NCM_RESTRITO`, `RESTRICAO_HISTORICA`, or `CONFIRMACAO_NECESSARIA`. Clients must branch on `elegibilidadeOnline`, not the reason code.
+- Produtos sem autorização ativa e sem decisão explícita permanecem fora do catálogo até a ação normal de publicação.
+- RESTRITO e NCM coberto sempre prevalecem e podem remover um vínculo do catálogo.
+- Rollback de aplicação não requer downgrade de banco; Flyway permanece em V83.

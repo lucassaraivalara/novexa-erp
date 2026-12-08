@@ -172,7 +172,7 @@ class ElegibilidadePublicacaoServiceTest {
     }
 
     @Test
-    void automaticoSemDecisaoEstruturadaPermaneceIndeterminadoSemInferirPeloTextoOuNcmAusente() {
+    void automaticoSemVinculoPermaneceIndeterminadoMasPublicacaoExplicitaAutorizaSemReclassificar() {
         var produto = produto("UN");
         produto.setClassificacaoOnline(ClassificacaoOnline.AUTOMATICA);
         produto.setNome("Piteira de metal");
@@ -183,11 +183,14 @@ class ElegibilidadePublicacaoServiceTest {
         assertThat(resultado.elegibilidadeOnline())
                 .isEqualTo(ElegibilidadePublicacaoService.StatusOnline.INDETERMINATE);
         assertThat(resultado.motivo()).isEqualTo(ElegibilidadePublicacaoService.Motivo.ELEGIBILIDADE_INDETERMINADA);
-        assertThat(resultado.pendencias()).anySatisfy(p -> {
-            assertThat(p.codigo()).isEqualTo("ELEGIBILIDADE_INDETERMINADA");
-            assertThat(p.acao()).isEqualTo(PendenciaPublicacaoLojaDTO.Acao.CONFIRMAR_ELEGIBILIDADE);
-            assertThat(p.descricao()).doesNotContain("NCM");
-        });
+        assertThat(resultado.pendencias()).noneMatch(p -> p.codigo().equals("ELEGIBILIDADE_INDETERMINADA"));
+
+        var publicadoExplicitamente = elegibilidade.avaliar(produto, true);
+        assertThat(publicadoExplicitamente.elegivel()).isTrue();
+        assertThat(publicadoExplicitamente.elegibilidadeOnline())
+                .isEqualTo(ElegibilidadePublicacaoService.StatusOnline.APPROVED);
+        assertThat(publicadoExplicitamente.motivoElegibilidade()).isEqualTo("PUBLICACAO_EXPLICITA");
+        assertThat(produto.getClassificacaoOnline()).isEqualTo(ClassificacaoOnline.AUTOMATICA);
     }
 
     @Test

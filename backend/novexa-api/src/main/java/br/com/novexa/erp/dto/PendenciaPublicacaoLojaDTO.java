@@ -14,7 +14,7 @@ public record PendenciaPublicacaoLojaDTO(
         boolean informativo) {
 
     public enum Categoria { CADASTRO, COMERCIAL, RESTRICAO, LOJA }
-    public enum Acao { EDITAR_PRODUTO, ATIVAR_LOJA, CONFIRMAR_ELEGIBILIDADE, NENHUMA }
+    public enum Acao { EDITAR_PRODUTO, ATIVAR_LOJA, NENHUMA }
 
     /** Compatibilidade de leitura com o frontend 0.3.1 durante a troca coordenada dos artefatos. */
     @JsonProperty("confirmavel")

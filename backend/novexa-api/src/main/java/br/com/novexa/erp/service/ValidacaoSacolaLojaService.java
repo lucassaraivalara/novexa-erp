@@ -64,13 +64,9 @@ public class ValidacaoSacolaLojaService {
             return resposta(pedido, null, false, null, null, null, null, null, motivos);
         }
 
-        var estado = disponibilidade.avaliar(vinculo.getProduto());
-        if (!estado.elegibilidade().elegivel()) {
-            motivos.add(switch (estado.elegibilidade().elegibilidadeOnline()) {
-                case RESTRICTED -> Motivo.PRODUTO_RESTRITO;
-                case INDETERMINATE -> Motivo.ELEGIBILIDADE_INDETERMINADA;
-                case APPROVED -> Motivo.valueOf(estado.elegibilidade().motivo().name());
-            });
+        var estado = disponibilidade.avaliar(vinculo.getProduto(), vinculo.isPublicado());
+        if (estado.elegibilidade().elegibilidadeOnline() == ElegibilidadePublicacaoService.StatusOnline.RESTRICTED) {
+            motivos.add(Motivo.PRODUTO_RESTRITO);
             return resposta(pedido, null, false, null, null, null,
                     estado.elegibilidade().elegibilidadeOnline(),
                     estado.elegibilidade().motivoElegibilidade(), motivos);
@@ -81,7 +77,16 @@ public class ValidacaoSacolaLojaService {
                     estado.elegibilidade().elegibilidadeOnline(),
                     estado.elegibilidade().motivoElegibilidade(), motivos);
         }
-
+        if (!estado.elegibilidade().elegivel()) {
+            motivos.add(switch (estado.elegibilidade().elegibilidadeOnline()) {
+                case RESTRICTED -> Motivo.PRODUTO_RESTRITO;
+                case INDETERMINATE -> Motivo.ELEGIBILIDADE_INDETERMINADA;
+                case APPROVED -> Motivo.valueOf(estado.elegibilidade().motivo().name());
+            });
+            return resposta(pedido, null, false, null, null, null,
+                    estado.elegibilidade().elegibilidadeOnline(),
+                    estado.elegibilidade().motivoElegibilidade(), motivos);
+        }
         var precoAtual = vinculo.getProduto().getPrecoVenda();
         boolean precoAlterado = pedido.precoCatalogo().compareTo(precoAtual) != 0;
         if (precoAlterado) motivos.add(Motivo.PRECO_ALTERADO);

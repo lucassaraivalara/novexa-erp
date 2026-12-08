@@ -15,7 +15,7 @@ export type PendenciaPublicacao = {
     descricao: string;
     camposResponsaveis: string[];
     orientacao: string;
-    acao: "EDITAR_PRODUTO" | "ATIVAR_LOJA" | "CONFIRMAR_ELEGIBILIDADE" | "NENHUMA";
+    acao: "EDITAR_PRODUTO" | "ATIVAR_LOJA" | "NENHUMA";
     informativo?: boolean;
     /** Alias de compatibilidade durante a transição do backend 0.3.1. */
     confirmavel?: boolean;
@@ -52,14 +52,6 @@ export type ProdutoLojaVirtual = {
         quantidadeMaxima?: number;
         estoqueBaixo?: boolean;
     } | null;
-};
-
-export type ResultadoConfirmacaoElegibilidade = {
-    produtoId: number;
-    sucesso: boolean;
-    alterado: boolean;
-    elegibilidadeOnline: ElegibilidadeOnline;
-    motivoElegibilidade: string;
 };
 
 export type ResultadoPublicacaoLoja = {

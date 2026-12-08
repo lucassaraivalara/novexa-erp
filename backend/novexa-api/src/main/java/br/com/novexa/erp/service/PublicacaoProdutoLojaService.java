@@ -78,13 +78,14 @@ public class PublicacaoProdutoLojaService {
                 .map(vinculo -> vinculo.getProduto().getId()).collect(Collectors.toSet());
         List<ProdutoEntity> filtrados = todos.stream().filter(produto -> {
             if (filtro.equals("SEM_IMAGEM")) return ElegibilidadePublicacaoService.semImagem(produto);
-            var elegibilidadeAtual = disponibilidade.avaliar(produto).elegibilidade();
             boolean publicacaoAtiva = publicados.contains(produto.getId());
+            var elegibilidadeAtual = disponibilidade.avaliar(produto, publicacaoAtiva).elegibilidade();
             boolean publicadoNoCatalogo = publicacaoAtiva && loja.isAtivo() && elegibilidadeAtual.elegivel();
             if (filtro.equals("PUBLICADOS")) return publicadoNoCatalogo;
             if (filtro.equals("NAO_PUBLICADOS")) return !publicadoNoCatalogo;
             if (filtro.equals("DISPONIVEIS")) {
-                return !publicacaoAtiva && loja.isAtivo() && elegibilidadeAtual.elegivel();
+                return !publicacaoAtiva && loja.isAtivo()
+                        && disponibilidade.avaliar(produto, true).elegibilidade().elegivel();
             }
             return possuiPendencias(loja, elegibilidadeAtual);
         }).toList();
@@ -94,7 +95,7 @@ public class PublicacaoProdutoLojaService {
     }
 
     private boolean possuiPendencias(LojaVirtualEntity loja, ElegibilidadePublicacaoService.Resultado estado) {
-        return !loja.isAtivo() || !estado.elegivel() || !estado.pendencias().isEmpty();
+        return !loja.isAtivo() || !estado.pendencias().isEmpty();
     }
 
     public PublicacaoProdutoLojaResponseDTO consultar(Long lojaId, Long produtoId, Long empresaId) {
@@ -119,8 +120,9 @@ public class PublicacaoProdutoLojaService {
                     PageRequest.of(pageNumber++, 400, Sort.by(Sort.Direction.ASC, "id")));
             for (ProdutoEntity produto : page.getContent()) {
                 total++;
-                var estado = disponibilidade.avaliar(produto);
-                if (loja.isAtivo() && vinculadosComoPublicados.contains(produto.getId())
+                boolean publicado = vinculadosComoPublicados.contains(produto.getId());
+                var estado = disponibilidade.avaliar(produto, publicado);
+                if (loja.isAtivo() && publicado
                         && estado.elegibilidade().elegivel()) publicadosNoCatalogo++;
                 if (possuiPendencias(loja, estado.elegibilidade())) comAvisos++;
                 if (ElegibilidadePublicacaoService.semImagem(produto)) semImagem++;
@@ -128,43 +130,6 @@ public class PublicacaoProdutoLojaService {
         } while (page.hasNext());
         return new PublicacaoProdutoLojaResumoDTO(publicadosNoCatalogo,
                 Math.max(0, total - publicadosNoCatalogo), comAvisos, semImagem);
-    }
-
-    @Transactional
-    public ConfirmacaoElegibilidadeOnlineDTO confirmarElegibilidadeOnline(Long lojaId, Long produtoId,
-            UsuarioAutenticado usuario) {
-        var loja = loja(lojaId, usuario.empresaId(), true);
-        var produto = bloquear(produtoId, usuario.empresaId())
-                .orElseThrow(() -> naoEncontrado("Produto"));
-        var atual = elegibilidade.avaliar(produto);
-        if (atual.elegibilidadeOnline() == ElegibilidadePublicacaoService.StatusOnline.RESTRICTED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "O produto possui uma restrição conhecida e não pode ser autorizado para exposição online.");
-        }
-        if (produto.getClassificacaoOnline() == ClassificacaoOnline.PERMITIDO) {
-            return new ConfirmacaoElegibilidadeOnlineDTO(produtoId, true, false,
-                    atual.elegibilidadeOnline(), atual.motivoElegibilidade());
-        }
-
-        var usuarioAuditoria = usuario(usuario.usuarioId(), loja.getEmpresa().getId());
-        produto.setClassificacaoOnline(ClassificacaoOnline.PERMITIDO);
-        produto.setClassificacaoOnlineRevisorId(usuarioAuditoria.getId());
-        produto.setClassificacaoOnlineRevisadoEm(TempoNovexa.agora());
-        produtos.saveAndFlush(produto);
-
-        var registro = new ProdutoAuditoriaEntity();
-        registro.empresa = loja.getEmpresa();
-        registro.produto = produto;
-        registro.usuario = usuarioAuditoria;
-        registro.campo = "classificacao_online";
-        registro.valorAnterior = String.valueOf(ClassificacaoOnline.AUTOMATICA);
-        registro.valorNovo = String.valueOf(ClassificacaoOnline.PERMITIDO);
-        registro.dataHora = TempoNovexa.agora();
-        auditoria.save(registro);
-        catalogoPublico.invalidarEmpresaAposCommit(loja.getEmpresa().getId());
-
-        return new ConfirmacaoElegibilidadeOnlineDTO(produtoId, true, true,
-                ElegibilidadePublicacaoService.StatusOnline.APPROVED, "PERMITIDO_EXPLICITO");
     }
 
     @Transactional
@@ -197,10 +162,11 @@ public class PublicacaoProdutoLojaService {
             Long usuarioId) {
         invalidarSeInelegivel(produto, usuarioId);
         var existente = publicacoes.findByEmpresa_IdAndLoja_IdAndProduto_Id(loja.getEmpresa().getId(), loja.getId(), produto.getId()).orElse(null);
-        var regra = elegibilidade.avaliar(produto);
+        var regra = publicar ? elegibilidade.avaliar(produto, true) : elegibilidade.avaliar(produto);
         List<PendenciaPublicacaoLojaDTO> pendencias = new ArrayList<>(regra.pendencias());
         if (publicar && !loja.isAtivo()) pendencias.add(pendenciaLojaInativa());
-        String motivo = publicar && !loja.isAtivo() ? "LOJA_INATIVA" : publicar && !regra.elegivel() ? regra.motivo().name() : null;
+        String motivo = publicar && !loja.isAtivo() ? "LOJA_INATIVA"
+                : publicar && !regra.elegivel() ? regra.motivo().name() : null;
         if (motivo != null) return new PublicacaoProdutoLojaResultadoDTO(produto.getId(), false,
                 existente != null && existente.isPublicado() && loja.isAtivo() && regra.elegivel(), false, motivo, pendencias);
         var vinculo = existente;
@@ -260,13 +226,15 @@ public class PublicacaoProdutoLojaService {
     }
 
     private PublicacaoProdutoLojaResponseDTO resposta(LojaVirtualEntity loja, ProdutoEntity produto, PublicacaoProdutoLojaEntity vinculo) {
-        var estado=disponibilidade.avaliar(produto);
         boolean publicacaoAtiva=vinculo!=null && vinculo.isPublicado();
-        String motivo=!loja.isAtivo() ? "LOJA_INATIVA" : estado.elegibilidade().elegivel() ? null : estado.elegibilidade().motivo().name();
+        var estado=disponibilidade.avaliar(produto, publicacaoAtiva);
+        var avaliacaoPublicar=disponibilidade.avaliar(produto, true);
+        boolean exposicaoPermitida=loja.isAtivo() && avaliacaoPublicar.elegibilidade().elegivel();
+        String motivo=!loja.isAtivo() ? "LOJA_INATIVA" : exposicaoPermitida ? null
+                : avaliacaoPublicar.elegibilidade().motivo().name();
         List<PendenciaPublicacaoLojaDTO> pendencias = new ArrayList<>(estado.elegibilidade().pendencias());
         if (!loja.isAtivo()) pendencias.add(pendenciaLojaInativa());
-        boolean exposicaoPermitida = loja.isAtivo() && estado.elegibilidade().elegivel();
-        boolean publicado = publicacaoAtiva && exposicaoPermitida;
+        boolean publicado = publicacaoAtiva && loja.isAtivo() && estado.elegibilidade().elegivel();
         return new PublicacaoProdutoLojaResponseDTO(produto.getId(), produto.getNome(),
                 arquivoStorage.obterUrlPublica(produto.getImagemPath(), loja.getEmpresa().getId(), produto.getId()),
                 produto.getCodigoInterno(), produto.getCodigoBarras(), produto.getUnidadeMedida(),
