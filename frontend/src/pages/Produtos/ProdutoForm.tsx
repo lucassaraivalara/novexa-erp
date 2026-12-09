@@ -230,7 +230,7 @@ function ProdutoForm({
     const editando = produto !== null && !duplicando;
     const editandoKit = editando && Boolean(produto?.composto);
     const convertendoParaKit = editando && !produto?.composto && composto;
-    const unidadeAlterada = Boolean(produto && formulario.unidadeMedida.trim().toUpperCase() !== produto.unidadeMedida.trim().toUpperCase());
+    const unidadeAlterada = Boolean(produto && !carregandoProduto && formulario.unidadeMedida.trim().toUpperCase() !== produto.unidadeMedida.trim().toUpperCase());
     const configuracaoEstoqueAlterada = Boolean(produto && (formulario.ativo !== produto.ativo || formulario.controlaEstoque !== produto.controlaEstoque || composto !== Boolean(produto.composto) || unidadeAlterada));
     const impedimentoAjuste = produto
         ? configuracaoEstoqueAlterada
