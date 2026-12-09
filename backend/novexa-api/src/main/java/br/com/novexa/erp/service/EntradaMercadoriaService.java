@@ -92,6 +92,7 @@ public class EntradaMercadoriaService {
     }
 
     public EntradaMercadoriaResponseDTO confirmar(Long id, UsuarioAutenticado usuario) {
+        produtoService.bloquearAlteracoesPreco(usuario.empresaId());
         var entrada = bloquear(id, usuario.empresaId());
         if (entrada.getStatus() == StatusEntradaMercadoria.CONFIRMADA) return detalhe(entrada);
         if (entrada.getStatus() != StatusEntradaMercadoria.RASCUNHO) throw conflito("Entrada cancelada nao pode ser confirmada.");
@@ -99,7 +100,9 @@ public class EntradaMercadoriaService {
         em.refresh(fornecedor, LockModeType.PESSIMISTIC_READ);
         if (!Boolean.TRUE.equals(fornecedor.getAtivo())) throw conflito("Fornecedor inativo.");
         var bloqueados = bloquearProdutos(entrada, usuario.empresaId());
+        var kitsAntes = produtoService.capturarCustosKitsAfetados(usuario.empresaId(), bloqueados.keySet());
         var custosAntes = new LinkedHashMap<Long, BigDecimal>();
+        var custosDepois = new LinkedHashMap<Long, BigDecimal>();
         for (var item : entrada.getItens()) {
             var produto = bloqueados.get(item.getProduto().getId());
             validarProduto(produto);
@@ -112,8 +115,10 @@ public class EntradaMercadoriaService {
             // Custo unitario vem por embalagem comprada; o custo do produto e por unidade de estoque.
             custosAntes.putIfAbsent(produto.getId(), produto.getPrecoCusto());
             produto.setPrecoCusto(item.getValorUnitario().divide(item.getFatorConversao(), 2, RoundingMode.HALF_UP));
+            custosDepois.put(produto.getId(), produto.getPrecoCusto());
             memorizarCodigoFornecedor(entrada, item, usuario.empresaId());
         }
+        em.flush();
         var origemPreco = entrada.getOrigem() == OrigemEntradaMercadoria.XML
                 ? OrigemHistoricoPrecoProduto.ENTRADA_MERCADORIA_XML
                 : OrigemHistoricoPrecoProduto.ENTRADA_MERCADORIA_MANUAL;
@@ -123,6 +128,9 @@ public class EntradaMercadoriaService {
                     produto.getPrecoCusto(), usuario.usuarioId(), origemPreco,
                     "Entrada de mercadoria #" + entrada.getId());
         });
+        produtoService.registrarCustosKitsAfetados(kitsAntes, custosAntes, custosDepois,
+                usuario.empresaId(), usuario.usuarioId(), origemPreco,
+                "Entrada de mercadoria #" + entrada.getId());
         entrada.confirmar(usuario.usuarioId());
         return detalhe(entradas.saveAndFlush(entrada));
     }

@@ -37,6 +37,9 @@ public class ProdutoAuditoriaEntity {
     @Column(length = 255)
     public String motivo;
 
+    @Column(name = "componentes_responsaveis", columnDefinition = "TEXT")
+    public String componentesResponsaveis;
+
     @ManyToOne(optional = false)
     @JoinColumn(name = "usuario_id")
     public UsuarioEntity usuario;

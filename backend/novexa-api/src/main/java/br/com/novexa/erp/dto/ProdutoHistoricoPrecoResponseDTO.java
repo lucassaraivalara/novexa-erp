@@ -2,6 +2,7 @@ package br.com.novexa.erp.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 public record ProdutoHistoricoPrecoResponseDTO(
         Long produtoId,
@@ -21,6 +22,9 @@ public record ProdutoHistoricoPrecoResponseDTO(
             LocalDateTime dataHora,
             String usuario,
             String origem,
-            String motivo
+            String motivo,
+            List<ComponenteResponsavel> componentesResponsaveis
     ) { }
+
+    public record ComponenteResponsavel(Long id, String nome) { }
 }

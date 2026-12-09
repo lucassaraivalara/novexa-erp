@@ -178,8 +178,9 @@ export default function HistoricoPrecoProdutoDrawer({ produtoId, aberto, onFecha
                                 {index > 0 && <Divider />}
                                 <Box sx={{ py: 1.5 }}>
                                     <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "center" }}>
-                                        <Chip size="small" label={item.tipo === "CUSTO" ? "Custo" : "Venda"}
-                                            color={item.tipo === "CUSTO" ? "default" : "primary"} />
+                                        <Chip size="small" label={item.tipo === "CUSTO_CALCULADO" ? "Custo calculado" :
+                                            item.tipo === "CUSTO" ? "Custo" : "Venda"}
+                                            color={item.tipo === "VENDA" ? "primary" : "default"} />
                                         <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
                                             {formatarDataHora(item.dataHora)}
                                         </Typography>
@@ -201,6 +202,10 @@ export default function HistoricoPrecoProdutoDrawer({ produtoId, aberto, onFecha
                                     </Typography>
                                     {item.motivo && <Typography variant="caption" color="text.secondary" component="p">
                                         Motivo: {item.motivo}
+                                    </Typography>}
+                                    {(item.componentesResponsaveis ?? []).length > 0 && <Typography variant="caption" color="text.secondary" component="p">
+                                        Componentes: {(item.componentesResponsaveis ?? []).map(componente =>
+                                            `#${componente.id} ${componente.nome}`).join(", ")}
                                     </Typography>}
                                 </Box>
                             </Box>)}

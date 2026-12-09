@@ -61,7 +61,7 @@ class EntradaMercadoriaHttpTest {
     @AfterEach void limpar() {
         reset(estoque);
         for (String tabela : List.of("produto_fornecedor", "itens_entrada_mercadoria", "entradas_mercadoria", "contas_pagar", "movimentacoes_caixa", "movimentacoes_financeiras", "contas_financeiras",
-                "recebiveis", "pagamentos", "itens_venda", "vendas", "movimentacoes_estoque", "produtos", "fornecedores",
+                "recebiveis", "pagamentos", "itens_venda", "vendas", "movimentacoes_estoque", "componentes_produto", "produtos", "fornecedores",
                 "sessoes_caixa", "caixas", "usuario", "empresas")) jdbc.update("delete from " + tabela);
     }
     EmpresaEntity empresa(String nome) {
@@ -154,6 +154,44 @@ class EntradaMercadoriaHttpTest {
         assertThat(movimentos.count()).isEqualTo(quantidadeMovimentos);
         assertThat(saldo(produto)).isEqualByComparingTo("11");
         assertThat(produtos.findById(produto.getId()).orElseThrow().getPrecoCusto()).isEqualByComparingTo(custo);
+    }
+
+    @Test void entradaManualConsolidaCustosDosComponentesEmTodosOsKitsAfetados() throws Exception {
+        produto.setPrecoCusto(new BigDecimal("2.00")); produtos.saveAndFlush(produto);
+        produto2.setPrecoCusto(new BigDecimal("2.00")); produtos.saveAndFlush(produto2);
+        long kitA = criarKit("Kit manual A", "KIT-MANUAL-A", List.of(
+                componente(produto, "2", "1"), componente(produto2, "0.5", "1")));
+        long kitB = criarKit("Kit manual B", "KIT-MANUAL-B", List.of(componente(produto, "3", "1")));
+        var pedido = pedido();
+        pedido.put("itens", List.of(item(produto, "1", "3.50"), item(produto2, "1", "8.00")));
+
+        long entradaId = id(criar(pedido).andExpect(status().isCreated()));
+        operacao(entradaId, "confirmar").andExpect(status().isOk());
+
+        mvc.perform(get("/produtos/" + kitA + "/historico-precos").header("Authorization", authorization).param("tipo", "CUSTO"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.historico.totalItems").value(1))
+                .andExpect(jsonPath("$.historico.items[0].tipo").value("CUSTO_CALCULADO"))
+                .andExpect(jsonPath("$.historico.items[0].valorAnterior").value(5.0))
+                .andExpect(jsonPath("$.historico.items[0].valorNovo").value(11.0))
+                .andExpect(jsonPath("$.historico.items[0].origem").value("ENTRADA_MERCADORIA_MANUAL"))
+                .andExpect(jsonPath("$.historico.items[0].componentesResponsaveis.length()").value(2));
+        mvc.perform(get("/produtos/" + kitB + "/historico-precos").header("Authorization", authorization).param("tipo", "CUSTO"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.historico.totalItems").value(1))
+                .andExpect(jsonPath("$.historico.items[0].valorAnterior").value(6.0))
+                .andExpect(jsonPath("$.historico.items[0].valorNovo").value(10.5))
+                .andExpect(jsonPath("$.historico.items[0].componentesResponsaveis.length()").value(1));
+    }
+
+    long criarKit(String nome, String codigo, List<Map<String, Object>> componentes) throws Exception {
+        var dados = Map.of("nome", nome, "codigoInterno", codigo, "precoVenda", 10,
+                "unidadeMedida", "UN", "composto", true, "componentes", componentes);
+        var resposta = mvc.perform(post("/produtos").header("Authorization", authorization)
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(dados)))
+                .andExpect(status().isCreated()).andReturn();
+        return json.readTree(resposta.getResponse().getContentAsString()).get("id").asLong();
+    }
+    Map<String, Object> componente(ProdutoEntity p, String quantidade, String fator) {
+        return Map.of("produtoId", p.getId(), "quantidade", quantidade, "fator", fator, "unidade", "UN");
     }
 
     @Test void obrigacaoExplicitaTemValorSeparadoERepeticaoNaoDuplicaNemMovimentaSaldo() throws Exception {

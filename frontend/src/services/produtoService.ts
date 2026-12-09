@@ -21,7 +21,7 @@ export type HistoricoPrecoProduto = {
     historico: {
         items: Array<{
             id: number;
-            tipo: "CUSTO" | "VENDA";
+            tipo: "CUSTO" | "CUSTO_CALCULADO" | "VENDA";
             valorAnterior: number;
             valorNovo: number;
             variacaoPercentual: number | null;
@@ -29,6 +29,7 @@ export type HistoricoPrecoProduto = {
             usuario: string;
             origem: string;
             motivo: string | null;
+            componentesResponsaveis?: Array<{ id: number; nome: string }>;
         }>;
         page: number;
         size: number;

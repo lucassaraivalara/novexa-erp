@@ -10,6 +10,174 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class KitProdutoHttpTest extends VendaHttpTest {
+    @org.springframework.beans.factory.annotation.Autowired br.com.novexa.erp.service.ProdutoService produtoService;
+    @Test void alteracaoDoCustoDoComponenteAuditaTodosOsKitsEmUmaOperacao() throws Exception {
+        produto.setPrecoCusto(new java.math.BigDecimal("2.50")); produtos.saveAndFlush(produto);
+        long kitA = kit(2, 1, "UN");
+        long kitB = kitComCodigo(3, 1, "UN", "KIT-TESTE-2");
+        var atualizacao = Map.of("nome", produto.getNome(), "unidadeMedida", "UN", "precoCusto", "4.25",
+                "precoVenda", "10.00", "estoqueMinimo", "0", "controlaEstoque", true, "ativo", true);
+
+        mvc.perform(put("/produtos/" + produto.getId()).header(HttpHeaders.AUTHORIZATION, authorization)
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(atualizacao)))
+                .andExpect(status().isOk());
+
+        for (var esperado : List.of(Map.entry(kitA, List.of("5.00", "8.50")), Map.entry(kitB, List.of("7.50", "12.75")))) {
+            mvc.perform(get("/produtos/" + esperado.getKey() + "/historico-precos")
+                            .header(HttpHeaders.AUTHORIZATION, authorization).param("tipo", "CUSTO"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.historico.totalItems").value(1))
+                    .andExpect(jsonPath("$.historico.items[0].tipo").value("CUSTO_CALCULADO"))
+                    .andExpect(jsonPath("$.historico.items[0].valorAnterior").value(Double.parseDouble(esperado.getValue().get(0))))
+                    .andExpect(jsonPath("$.historico.items[0].valorNovo").value(Double.parseDouble(esperado.getValue().get(1))))
+                    .andExpect(jsonPath("$.historico.items[0].componentesResponsaveis[0].id").value(produto.getId()))
+                    .andExpect(jsonPath("$.historico.items[0].componentesResponsaveis[0].nome").value(produto.getNome()));
+        }
+        mvc.perform(get("/produtos/" + produto.getId() + "/historico-precos")
+                        .header(HttpHeaders.AUTHORIZATION, authorization).param("tipo", "CUSTO"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.historico.totalItems").value(1))
+                .andExpect(jsonPath("$.historico.items[0].tipo").value("CUSTO"));
+    }
+
+    @Test void composicaoFracionadaEPrecoDeVendaDoKitGeramEventosIndependentes() throws Exception {
+        produto.setPrecoCusto(new java.math.BigDecimal("2.50")); produtos.saveAndFlush(produto);
+        var segundo = new br.com.novexa.erp.entity.ProdutoEntity();
+        segundo.setEmpresa(empresa); segundo.setNome("Componente convertido"); segundo.setUnidadeMedida("UN");
+        segundo.setPrecoCusto(new java.math.BigDecimal("4.20")); segundo.setPrecoVenda(new java.math.BigDecimal("8.00"));
+        segundo.setEstoqueAtual(java.math.BigDecimal.TEN); produtos.saveAndFlush(segundo);
+        long id = kit(2, 1, "UN");
+        var composicao = dados(List.of(linha(produto.getId(), "0.25", 2, "CX"),
+                linha(segundo.getId(), "0.10", 1, "UN")));
+        composicao.put("precoVenda", "12.00");
+
+        mvc.perform(put("/produtos/" + id).header(HttpHeaders.AUTHORIZATION, authorization)
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(composicao)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.precoCusto").value(1.67));
+
+        mvc.perform(get("/produtos/" + id + "/historico-precos")
+                        .header(HttpHeaders.AUTHORIZATION, authorization).param("tipo", "CUSTO"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.historico.totalItems").value(1))
+                .andExpect(jsonPath("$.historico.items[0].tipo").value("CUSTO_CALCULADO"))
+                .andExpect(jsonPath("$.historico.items[0].valorAnterior").value(5.0))
+                .andExpect(jsonPath("$.historico.items[0].valorNovo").value(1.67))
+                .andExpect(jsonPath("$.historico.items[0].componentesResponsaveis.length()").value(2));
+        mvc.perform(get("/produtos/" + id + "/historico-precos")
+                        .header(HttpHeaders.AUTHORIZATION, authorization).param("tipo", "VENDA"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.historico.totalItems").value(1))
+                .andExpect(jsonPath("$.historico.items[0].tipo").value("VENDA"))
+                .andExpect(jsonPath("$.historico.items[0].valorAnterior").value(10.0))
+                .andExpect(jsonPath("$.historico.items[0].valorNovo").value(12.0));
+
+        var semSegundoComponente = dados(List.of(linha(produto.getId(), "0.25", 2, "CX")));
+        semSegundoComponente.put("precoVenda", "12.00");
+        mvc.perform(put("/produtos/" + id).header(HttpHeaders.AUTHORIZATION, authorization)
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(semSegundoComponente)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.precoCusto").value(1.25));
+        mvc.perform(get("/produtos/" + id + "/historico-precos")
+                        .header(HttpHeaders.AUTHORIZATION, authorization).param("tipo", "CUSTO"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.historico.totalItems").value(2))
+                .andExpect(jsonPath("$.historico.items[0].valorAnterior").value(1.67))
+                .andExpect(jsonPath("$.historico.items[0].valorNovo").value(1.25))
+                .andExpect(jsonPath("$.historico.items[0].componentesResponsaveis[0].id").value(segundo.getId()));
+    }
+
+    @Test void mudancaDeComposicaoSemVariacaoCalculadaNaoGeraEvento() throws Exception {
+        produto.setPrecoCusto(java.math.BigDecimal.ZERO); produtos.saveAndFlush(produto);
+        long id = kit(2, 1, "UN");
+        mvc.perform(put("/produtos/" + id).header(HttpHeaders.AUTHORIZATION, authorization)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(dados(List.of(linha(produto.getId(), 3, 1, "UN"))))))
+                .andExpect(status().isOk());
+        mvc.perform(get("/produtos/" + id + "/historico-precos")
+                        .header(HttpHeaders.AUTHORIZATION, authorization).param("tipo", "CUSTO"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.historico.totalItems").value(0));
+    }
+
+    @Test void rollbackDaAlteracaoDoComponenteDesfazHistoricoCalculado() {
+        produto.setPrecoCusto(new java.math.BigDecimal("2.00")); produtos.saveAndFlush(produto);
+        long kitId;
+        try { kitId = kit(2, 1, "UN"); } catch (Exception erro) { throw new AssertionError(erro); }
+        var tx = new org.springframework.transaction.support.TransactionTemplate(transactions);
+        tx.executeWithoutResult(status -> {
+            produtoService.atualizar(produto.getId(), dadosProduto(produto, "4.00"), empresa.getId(),
+                    null, false, null, operador.getId());
+            status.setRollbackOnly();
+        });
+
+        assertThat(produtos.findById(produto.getId()).orElseThrow().getPrecoCusto()).isEqualByComparingTo("2.00");
+        assertThat(auditoriaKit(kitId)).isEmpty();
+    }
+
+    @Test void atualizacoesConcorrentesDeComponentesGeramCustosCalculadosSequenciais() throws Exception {
+        produto.setPrecoCusto(new java.math.BigDecimal("2.00")); produtos.saveAndFlush(produto);
+        var segundo = new br.com.novexa.erp.entity.ProdutoEntity();
+        segundo.setEmpresa(empresa); segundo.setNome("Componente concorrente"); segundo.setUnidadeMedida("UN");
+        segundo.setPrecoCusto(new java.math.BigDecimal("2.00")); segundo.setPrecoVenda(new java.math.BigDecimal("10.00"));
+        segundo.setEstoqueAtual(java.math.BigDecimal.TEN);
+        long segundoId = produtos.saveAndFlush(segundo).getId();
+        long kitId;
+        try {
+            var request = dados(List.of(linha(produto.getId(), 1, 1, "UN"), linha(segundoId, 1, 1, "UN")));
+            var resposta = mvc.perform(post("/produtos").header(HttpHeaders.AUTHORIZATION, authorization)
+                    .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(request)))
+                    .andExpect(status().isCreated()).andReturn();
+            kitId = json.readTree(resposta.getResponse().getContentAsString()).get("id").asLong();
+        } catch (Exception erro) { throw new AssertionError(erro); }
+
+        var primeiroConcluido = new java.util.concurrent.CountDownLatch(1);
+        var liberarPrimeiro = new java.util.concurrent.CountDownLatch(1);
+        var segundoIniciado = new java.util.concurrent.CountDownLatch(1);
+        var executor = java.util.concurrent.Executors.newFixedThreadPool(2);
+        var tx = new org.springframework.transaction.support.TransactionTemplate(transactions);
+        try {
+            var primeiro = executor.submit(() -> tx.executeWithoutResult(status -> {
+                produtoService.atualizar(produto.getId(), dadosProduto(produto, "3.00"), empresa.getId(),
+                        null, false, null, operador.getId());
+                primeiroConcluido.countDown(); aguardar(liberarPrimeiro);
+            }));
+            assertThat(primeiroConcluido.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            var segundoFuture = executor.submit(() -> tx.executeWithoutResult(status -> {
+                segundoIniciado.countDown();
+                var atual = produtos.findById(segundoId).orElseThrow();
+                produtoService.atualizar(atual.getId(), dadosProduto(atual, "4.00"), empresa.getId(),
+                        null, false, null, operador.getId());
+            }));
+            assertThat(segundoIniciado.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            Thread.sleep(100);
+            assertThat(segundoFuture).isNotDone();
+            liberarPrimeiro.countDown();
+            primeiro.get(10, java.util.concurrent.TimeUnit.SECONDS);
+            segundoFuture.get(10, java.util.concurrent.TimeUnit.SECONDS);
+        } finally {
+            liberarPrimeiro.countDown(); executor.shutdownNow();
+        }
+
+        assertThat(auditoriaKit(kitId)).extracting(a -> a.valorAnterior + "->" + a.valorNovo)
+                .containsExactly("5.00->7.00", "4.00->5.00");
+    }
+
+    private java.util.List<br.com.novexa.erp.entity.ProdutoAuditoriaEntity> auditoriaKit(long kitId) {
+        return produtoService.consultarHistoricoPrecos(kitId, empresa.getId(), "CUSTO", 0, 10)
+                .historico().items().stream().map(item -> auditorias.findById(item.id()).orElseThrow()).toList();
+    }
+
+    private br.com.novexa.erp.entity.ProdutoEntity dadosProduto(br.com.novexa.erp.entity.ProdutoEntity atual, String custo) {
+        var dados = new br.com.novexa.erp.entity.ProdutoEntity();
+        dados.setNome(atual.getNome()); dados.setCodigoInterno(atual.getCodigoInterno());
+        dados.setCodigoBarras(atual.getCodigoBarras()); dados.setUnidadeMedida(atual.getUnidadeMedida());
+        dados.setPrecoCusto(new java.math.BigDecimal(custo)); dados.setPrecoVenda(atual.getPrecoVenda());
+        dados.setEstoqueMinimo(atual.getEstoqueMinimo()); dados.setControlaEstoque(atual.getControlaEstoque());
+        dados.setAtivo(atual.getAtivo());
+        return dados;
+    }
+
+    private static void aguardar(java.util.concurrent.CountDownLatch latch) {
+        try {
+            if (!latch.await(5, java.util.concurrent.TimeUnit.SECONDS)) throw new IllegalStateException("Timeout aguardando liberação.");
+        } catch (InterruptedException erro) {
+            Thread.currentThread().interrupt(); throw new IllegalStateException(erro);
+        }
+    }
+
     @Test void capacidadeComposicaoExigeAutenticacaoEConfirmaContrato() throws Exception {
         mvc.perform(get("/produtos/composicao/capacidade")).andExpect(status().isUnauthorized());
         mvc.perform(get("/produtos/composicao/capacidade").header(HttpHeaders.AUTHORIZATION,authorization))
@@ -36,6 +204,7 @@ class KitProdutoHttpTest extends VendaHttpTest {
         assertThat(vendas.findById(venda).orElseThrow().getStatus()).isEqualTo(br.com.novexa.erp.entity.StatusVenda.FATURADA);
     }
     @org.springframework.beans.factory.annotation.Autowired br.com.novexa.erp.repository.FornecedorRepository fornecedores;
+    @org.springframework.beans.factory.annotation.Autowired br.com.novexa.erp.repository.ProdutoAuditoriaRepository auditorias;
     @Test void entradaEAjusteDevemUsarComponentesFisicos() throws Exception {
         long id=kit(1,1,"UN");
         mvc.perform(post("/estoque/movimentacoes/entrada").header(HttpHeaders.AUTHORIZATION,authorization).contentType(MediaType.APPLICATION_JSON)
@@ -139,8 +308,14 @@ class KitProdutoHttpTest extends VendaHttpTest {
         return Map.of("produtoId",id,"quantidade",quantidade,"fator",fator,"unidade",unidade);
     }
     long kit(Object quantidade,Object fator,String unidade) throws Exception {
+        return kitComCodigo(quantidade, fator, unidade, "KIT-TESTE");
+    }
+    long kitComCodigo(Object quantidade,Object fator,String unidade,String codigo) throws Exception {
+        var pedido = dados(List.of(linha(produto.getId(),quantidade,fator,unidade)));
+        pedido.put("codigoInterno", codigo);
+        if (!"KIT-TESTE".equals(codigo)) pedido.put("codigoBarras", "7890000000029");
         var r=mvc.perform(post("/produtos").header(HttpHeaders.AUTHORIZATION,authorization).contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsBytes(dados(List.of(linha(produto.getId(),quantidade,fator,unidade))))))
+                .content(json.writeValueAsBytes(pedido)))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.composto").value(true)).andReturn();
         return json.readTree(r.getResponse().getContentAsString()).get("id").asLong();
     }
