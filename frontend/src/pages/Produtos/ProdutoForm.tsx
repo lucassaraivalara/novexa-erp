@@ -982,8 +982,6 @@ function ProdutoForm({
                                     },
                                 }}
                             />
-                            <Stack spacing={0.5} sx={{ minWidth: 0, ...(rapido ? {} : { px: 1.25, py: 1, border: 1, borderColor: "divider", borderRadius: 2 }) }}>
-                            {!rapido && <Typography variant="overline" color="text.secondary">Custo e aquisição</Typography>}
                             <CampoMonetario
                                 required={!composto}
                                 label="Preço de custo"
@@ -998,10 +996,7 @@ function ProdutoForm({
                                 placeholder="0,00"
                                 helperText={erros.precoCusto || (composto ? "Calculado pelos componentes; o preço de venda não altera este custo." : "Custo cadastrado. Até 2 casas decimais.")}
                             />
-                            </Stack>
 
-                            <Stack spacing={0.5} sx={{ minWidth: 0, ...(rapido ? {} : { px: 1.25, py: 1, border: 1, borderColor: "divider", borderRadius: 2 }) }}>
-                            {!rapido && <Typography variant="overline" color="text.secondary">Comercialização</Typography>}
                             <CampoMonetario
                                 required
                                 label="Preço de venda"
@@ -1015,7 +1010,6 @@ function ProdutoForm({
                                 helperText={erros.precoVenda || (composto ? "Definido por você, independente do custo e do preço da origem." : "Definido por você, independente do custo.")}
                                 placeholder="Ex.: 1.250,90…"
                             />
-                            </Stack>
                         </Box>
                     </Stack>
 
@@ -1145,7 +1139,7 @@ function ProdutoForm({
                             {composto && produto && !duplicando && Boolean(produto.saldoFisico) && <Typography variant="body2">
                                 <strong>Saldo fÃ­sico residual:</strong> {numeroParaCampo(produto.saldoFisico ?? 0, 3)} {formulario.unidadeMedida}
                             </Typography>}
-                            <Typography variant="caption" color="text.secondary" sx={{ maxWidth: 46 }}>
+                            <Typography variant="caption" color="text.secondary" sx={{ maxWidth: { xs: "100%", sm: "46ch" } }}>
                                 {composto
                                     ? "Disponibilidade calculada a partir dos componentes."
                                     : "Consulta apenas. Movimentos e ajustes continuam na tela de Estoque."}
