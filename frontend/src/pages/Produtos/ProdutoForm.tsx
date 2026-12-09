@@ -28,14 +28,18 @@ import {
 } from "@mui/material";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
+import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
 import CadastroDialog from "../../components/ui/CadastroDialog";
 import { CampoMonetario, CampoQuantidade } from "../../components/ui/CampoDecimal";
 import { numeroDecimal } from "../../utils/numeroFormulario";
 import type {ContextoConversaoKit, Produto, ProdutoFornecedorVinculoInput, ProdutoInput} from "../../types/produto";
 import {
-    cadastrarProduto, consultarContextoConversaoKit, lerImagemParaPreview, listarKitsDependentes, obterMensagemDaApi,
+    buscarProdutoPorId, cadastrarProduto, consultarContextoConversaoKit, lerImagemParaPreview, listarKitsDependentes, obterMensagemDaApi,
     validarArquivoImagem, type KitDependente
 } from "../../services/produtoService";
+import { obterMensagemEstoque, type MovimentacaoEstoque } from "../../services/estoqueService";
+import { impedimentoMovimentacao, saldoFisicoOperacional } from "../Estoque/estoqueRegras";
+import AjusteSaldoProdutoDialog from "./AjusteSaldoProdutoDialog";
 import FornecedorAutocomplete, { type FornecedorOpcao } from "../../components/fornecedores/FornecedorAutocomplete";
 import FornecedorForm from "../../components/fornecedores/FornecedorForm";
 
@@ -200,6 +204,11 @@ function ProdutoForm({
             : []
     );
     const [erroVinculos, setErroVinculos] = useState("");
+    const [produtoParaAjuste, setProdutoParaAjuste] = useState<Produto | null>(null);
+    const [preparandoAjuste, setPreparandoAjuste] = useState(false);
+    const [erroPrepararAjuste, setErroPrepararAjuste] = useState("");
+    const [saldoAjustado, setSaldoAjustado] = useState<{ produtoId: number; saldo: number } | null>(null);
+    const [sucessoAjuste, setSucessoAjuste] = useState("");
     const ocupado = useRef(false);
 
     useEffect(() => {
@@ -220,6 +229,63 @@ function ProdutoForm({
     const editando = produto !== null && !duplicando;
     const editandoKit = editando && Boolean(produto?.composto);
     const convertendoParaKit = editando && !produto?.composto && composto;
+    const unidadeAlterada = Boolean(produto && formulario.unidadeMedida.trim().toUpperCase() !== produto.unidadeMedida.trim().toUpperCase());
+    const configuracaoEstoqueAlterada = Boolean(produto && (formulario.ativo !== produto.ativo || formulario.controlaEstoque !== produto.controlaEstoque || composto !== Boolean(produto.composto) || unidadeAlterada));
+    const impedimentoAjuste = produto
+        ? configuracaoEstoqueAlterada
+            ? "Salve as alterações de situação, controle, tipo ou unidade antes de ajustar o saldo."
+            : produto.composto && !produto.controlaEstoque
+                ? "Kit/Combo sem controle de estoque. Reative o controle antes de regularizar o saldo residual."
+                : impedimentoMovimentacao(produto, "AJUSTE")
+        : "Salve o produto antes de ajustar o saldo.";
+    const saldoFisicoExibido = produto && saldoAjustado?.produtoId === produto.id
+        ? saldoAjustado.saldo
+        : produto ? saldoFisicoOperacional(produto) : 0;
+
+    useEffect(() => {
+        setSaldoAjustado(null);
+        setSucessoAjuste("");
+    }, [produto?.id, produto?.estoqueAtual, produto?.saldoFisico]);
+
+    async function abrirAjusteSaldo() {
+        if (!produto || !editando || carregandoProduto || salvando || preparandoAjuste) return;
+        setErroPrepararAjuste("");
+        if (configuracaoEstoqueAlterada) {
+            setErroPrepararAjuste("Salve primeiro as alterações de situação, controle, tipo ou unidade do produto. Os demais dados não serão perdidos.");
+            return;
+        }
+        setPreparandoAjuste(true);
+        try {
+            const atualizado = await buscarProdutoPorId(produto.id);
+            const contextoDivergente = atualizado.empresaId !== produto.empresaId
+                || Boolean(atualizado.composto) !== Boolean(produto.composto)
+                || atualizado.ativo !== produto.ativo
+                || atualizado.controlaEstoque !== produto.controlaEstoque
+                || atualizado.unidadeMedida.trim().toUpperCase() !== produto.unidadeMedida.trim().toUpperCase();
+            if (contextoDivergente) {
+                setErroPrepararAjuste("A situação, o controle, o tipo ou a unidade deste produto mudou desde a abertura. Recarregue o cadastro antes de ajustar; suas alterações atuais foram preservadas.");
+                return;
+            }
+            const impedimento = atualizado.composto && !atualizado.controlaEstoque
+                ? "Kit/Combo sem controle de estoque. Reative o controle antes de regularizar o saldo residual."
+                : impedimentoMovimentacao(atualizado, "AJUSTE");
+            if (impedimento) {
+                setErroPrepararAjuste(impedimento);
+                return;
+            }
+            setProdutoParaAjuste(atualizado);
+        } catch (e) {
+            setErroPrepararAjuste(obterMensagemEstoque(e, "Não foi possível atualizar o saldo. Tente novamente."));
+        } finally {
+            setPreparandoAjuste(false);
+        }
+    }
+
+    function registrarSaldoAjustado(movimentacao: MovimentacaoEstoque) {
+        setSaldoAjustado({ produtoId: movimentacao.produtoId, saldo: movimentacao.saldoPosterior });
+        setSucessoAjuste("Ajuste registrado. As demais alterações do cadastro continuam pendentes.");
+        setProdutoParaAjuste(null);
+    }
 
     // Kits/Combos cuja composição vigente usa este produto como componente.
     const [kitsDependentes, setKitsDependentes] = useState<KitDependente[] | null>(null);
@@ -1132,19 +1198,26 @@ function ProdutoForm({
                                     {composto ? "Disponibilidade calculada" : "Saldo atual:"}
                                 </Typography>
                                 <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.25, fontVariantNumeric: "tabular-nums" }}>
-                                    {produto && !duplicando ? numeroParaCampo(produto.estoqueAtual, 3) : composto ? "Calculada apÃ³s salvar a composiÃ§Ã£o" : "0,000"}
+                                    {produto && !duplicando ? numeroParaCampo(produto.composto ? produto.estoqueAtual : saldoFisicoExibido, 3) : composto ? "Calculada apÃ³s salvar a composiÃ§Ã£o" : "0,000"}
                                     {produto && !duplicando && !composto && <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 0.75, fontWeight: 500 }}>{formulario.unidadeMedida}</Typography>}
                                 </Typography>
                             </Box>
-                            {composto && produto && !duplicando && Boolean(produto.saldoFisico) && <Typography variant="body2">
-                                <strong>Saldo fÃ­sico residual:</strong> {numeroParaCampo(produto.saldoFisico ?? 0, 3)} {formulario.unidadeMedida}
+                            {composto && produto && !duplicando && <Typography variant="body2">
+                                <strong>Saldo fÃ­sico residual:</strong> {numeroParaCampo(saldoFisicoExibido, 3)} {formulario.unidadeMedida}
                             </Typography>}
                             <Typography variant="caption" color="text.secondary" sx={{ maxWidth: { xs: "100%", sm: "46ch" } }}>
                                 {composto
                                     ? "Disponibilidade calculada a partir dos componentes."
-                                    : "Consulta apenas. Movimentos e ajustes continuam na tela de Estoque."}
+                                    : "O ajuste registra uma movimentação sem salvar os demais dados do cadastro."}
                             </Typography>
+                            {editando && produto && !duplicando && <Button type="button" size="small" variant="outlined" startIcon={preparandoAjuste ? <CircularProgress size={16} /> : <TuneRoundedIcon fontSize="small" />}
+                                onClick={() => void abrirAjusteSaldo()} disabled={salvando || carregandoProduto || preparandoAjuste || Boolean(impedimentoAjuste)}>
+                                {preparandoAjuste ? "Consultando saldo…" : composto ? "Ajustar residual" : "Ajustar saldo"}
+                            </Button>}
                         </Box>
+                        {editando && produto && !duplicando && Boolean(impedimentoAjuste) && <Typography variant="caption" color="text.secondary">{impedimentoAjuste}</Typography>}
+                        {erroPrepararAjuste && <Alert severity="warning" role="alert">{erroPrepararAjuste}</Alert>}
+                        {sucessoAjuste && <Alert severity="success" role="status" onClose={() => setSucessoAjuste("")}>{sucessoAjuste}</Alert>}
                     </Stack>}
 
                     {!rapido && <Stack spacing={1.5}>
@@ -1419,6 +1492,7 @@ function ProdutoForm({
                 </Stack>
             )}
         </CadastroDialog>
+        {produtoParaAjuste && <AjusteSaldoProdutoDialog produto={produtoParaAjuste} onClose={() => setProdutoParaAjuste(null)} onAtualizado={registrarSaldoAjustado} />}
         {cadastroFornecedorContextual && <FornecedorForm modo="rapido" onFechar={() => setCadastroFornecedorContextual(null)}
             onSalvo={novo => {
                 const alvo = cadastroFornecedorContextual;

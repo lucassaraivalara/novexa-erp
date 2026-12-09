@@ -1,7 +1,7 @@
 # EVO-002: Ajuste de saldo no cadastro de Produto
 
-**Estado:** diagnóstico técnico e planejamento preparados; nenhuma implementação.
-**Objetivo:** avaliar uma ação contextual no cadastro que reutilize a rotina de ajuste existente.
+**Estado:** implementado localmente; revisão do comportamento de concorrência aguarda decisão do Product Owner.
+**Objetivo:** permitir ajuste contextual do saldo no cadastro, reutilizando a rotina existente.
 
 ## Implementação atual relevante
 
@@ -95,3 +95,21 @@ Nenhum teste foi executado nesta etapa de diagnóstico.
 - Testes: não executados; diagnóstico/plano apenas.
 - Estado: planejamento concluído, decisões de produto pendentes.
 - Parecer técnico: endpoint e serviço existentes viabilizam o caminho contextual para produtos simples persistidos. O ponto crítico é distinguir a proteção de concorrência do lock transacional e tratar o retry não idempotente sem prometer proteção inexistente.
+
+## Implementação EVO-002 (2026-12-09)
+
+- Base publicada: `ab6107d421890fa10ccabb330de75c1174bea61`; branch `feat/evolucao-operacional`, alinhada pelo merge `8d7997afd35ef5c15040fe5ca608d481a5770327`.
+- O cadastro de produto existente agora oferece **Ajustar saldo** junto ao saldo atual. O diálogo relê o produto antes de abrir, apresenta saldo atual, saldo final pretendido e saldo resultante previsto, aceita motivo opcional e informa que o ajuste não salva os demais campos cadastrais.
+- O formulário não envia saldo. A confirmação reutiliza `estoqueService.registrarAjuste` e `POST /estoque/movimentacoes/ajuste`; o backend existente deriva empresa/usuário da autenticação e registra saldo anterior/posterior e histórico na transação com lock por produto. O resumo só muda após resposta confirmada. Não há retry automático.
+- Alterações pendentes em ativo, controle de estoque, tipo composto ou unidade bloqueiam o ajuste sem descartar os demais campos. Produto novo não oferece ajuste antes de ser salvo. Kit/Combo mantém disponibilidade calculada; somente se oferece zerar saldo físico residual existente e com controle habilitado.
+- Nenhuma alteração de backend, permissão, contrato, regra operacional ou migration. Os testes backend existentes cobrem 59 casos de serviço, HTTP/tenant e concorrência; 59/59 aprovados em H2. Frontend: build aprovado; 28 testes aprovados e 1 integração HTTP real ignorada por não haver configuração de ambiente de teste (`FORM_REAL_API`). Incluem fluxo de ajuste, preservação de campos pendentes, Kit/Combo, temas e tamanhos.
+- Capturas Playwright: desktop claro e mobile escuro, armazenadas em `C:\Users\lucas\AppData\Local\Temp\novexa-evo002-captures`.
+
+### Decisão de concorrência pendente
+
+O lock existente serializa as escritas e mantém saldo e movimento na mesma transação, mas o endpoint recebe apenas o saldo final. Se outra movimentação ocorrer depois da leitura do diálogo e antes da confirmação, o ajuste pode registrar o saldo pretendido sobre a movimentação recém-concluída. Não houve mudança de contrato para rejeitar saldo desatualizado. O Product Owner precisa decidir se mantém essa semântica atual ou se autoriza enviar o saldo observado e exigir reabertura/reconfirmação quando houver conflito.
+
+### Homologação local
+
+- Frontend Vite: `http://127.0.0.1:5178/produtos`.
+- Backend local: `http://127.0.0.1:18082`; login sintético e consulta dos três produtos sintéticos existentes foram confirmados. Nenhuma movimentação foi executada contra esse banco durante a preparação.

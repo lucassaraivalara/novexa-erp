@@ -76,9 +76,9 @@ async function loginReal(cpf = "12345678909") {
     const r = await fetch(`${process.env.FORM_REAL_API}/auth/login`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({cpf, senha: "formTeste123"})});
     assert.equal(r.status, 200); return r.json();
 }
-async function withForm(run, {query = "", viewport = {width: 1440, height: 960}, failSave = false, real = false} = {}) {
+async function withForm(run, {query = "", viewport = {width: 1440, height: 960}, failSave = false, real = false, productOverrides = {}} = {}) {
     const page = await browser.newPage({viewport}); page.setDefaultTimeout(6000);
-    const writes = [], errors = []; let stored = {...original};
+    const writes = [], errors = []; let stored = {...original, ...productOverrides};
     page.on("pageerror", e => errors.push(e.message));
     const auth = real ? await loginReal() : {token: "teste-isolado", perfil: "ADMIN", empresa: {id: 7}};
     await page.addInitScript(s => localStorage.setItem("novexa-auth", JSON.stringify(s)), auth);
@@ -92,6 +92,14 @@ async function withForm(run, {query = "", viewport = {width: 1440, height: 960},
         if (path === "/produtos/composicao/capacidade") return route.fulfill({json: {habilitado: true}});
         if (/kits-dependentes|composicoes/.test(path)) return route.fulfill({json: []});
         if (path === "/produtos/42" && request.method() === "GET") return route.fulfill({json: stored});
+        if (path === "/estoque/movimentacoes/ajuste" && request.method() === "POST") {
+            const payload = request.postDataJSON(); writes.push({method: request.method(), path, payload});
+            const saldoAnterior = stored.composto ? stored.saldoFisico ?? 0 : stored.estoqueAtual;
+            stored = stored.composto ? {...stored, saldoFisico: payload.quantidade} : {...stored, estoqueAtual: payload.quantidade};
+            return route.fulfill({json: {id: 90, produtoId: 42, produtoNome: stored.nome, tipo: "AJUSTE", origem: "AJUSTE",
+                quantidade: payload.quantidade, saldoAnterior, saldoPosterior: payload.quantidade, motivo: payload.motivo ?? null,
+                dataHora: "2026-12-09T12:00:00", usuarioId: 5, nomeUsuario: "Operador"}});
+        }
         if (/^\/produtos(?:\/42)?$/.test(path) && ["POST", "PUT"].includes(request.method())) {
             const payload = request.postDataJSON(); writes.push({method: request.method(), payload});
             if (failSave) return route.fulfill({status: 409, json: "Código já utilizado nesta empresa."});
@@ -315,3 +323,68 @@ test("evidência visual e layout: desktop/mobile, claro/escuro, abas e foco", {s
     }
     await writeFile(resolve(evidence, "medidas.json"), JSON.stringify(medidas, null, 2));
 });
+
+
+test("ajuste no cadastro usa movimento existente e preserva os campos ainda não salvos", () => withForm(async (page, writes, stored) => {
+    await precos(page);
+    await campo(page, "Preço de venda").fill("99,90");
+    await page.getByRole("button", {name: "Ajustar saldo", exact: true}).click();
+    const dialog = page.getByRole("dialog", {name: "Ajustar saldo", exact: true});
+    await dialog.waitFor();
+    assert.equal(await dialog.getByText("8 KG", {exact: true}).count(), 3);
+    const quantidade = dialog.getByRole("textbox", {name: /Novo saldo físico/});
+    await quantidade.fill("5,250");
+    await dialog.getByRole("textbox", {name: "Motivo", exact: true}).fill("Contagem no cadastro");
+    assert.equal(await dialog.getByText("5,25 KG", {exact: true}).count(), 2);
+    await dialog.getByRole("button", {name: "Confirmar ajuste", exact: true}).click();
+    await dialog.waitFor({state: "detached"});
+    await page.getByRole("status").filter({hasText: "As demais alterações do cadastro continuam pendentes"}).waitFor();
+    assert.equal(await campo(page, "Preço de venda").inputValue(), "99,90");
+    assert.equal(writes.length, 1);
+    assert.equal(writes[0].path, "/estoque/movimentacoes/ajuste");
+    assert.deepEqual(writes[0].payload, {produtoId: 42, quantidade: 5.25, motivo: "Contagem no cadastro"});
+    assert.equal(stored().estoqueAtual, 5.25);
+    await page.getByText(/5,250\s*KG/).waitFor();
+}, {query: "?editar=1"}));
+
+test("kit permite apenas zerar o residual e mantém a disponibilidade calculada", () => withForm(async (page, writes, stored) => {
+    await precos(page);
+    await page.getByRole("button", {name: "Ajustar residual", exact: true}).click();
+    const dialog = page.getByRole("dialog", {name: "Regularizar saldo residual", exact: true});
+    await dialog.waitFor();
+    const resumo = await dialog.innerText();
+    assert.match(resumo, /2\s*UN/, resumo);
+    assert.equal(await dialog.getByRole("textbox", {name: /Novo saldo físico/}).count(), 0);
+    await dialog.getByRole("button", {name: "Zerar saldo residual", exact: true}).click();
+    await dialog.waitFor({state: "detached"});
+    assert.equal(writes.length, 1); assert.equal(writes[0].payload.quantidade, 0);
+    assert.equal(stored().estoqueAtual, 0); assert.equal(stored().saldoFisico, 0);
+    assert(await page.getByText(/0,000\s*UN/).count() > 0);
+    await page.getByText("Disponibilidade calculada a partir dos componentes.", {exact: true}).waitFor();
+}, {query: "?editar=1", productOverrides: {composto: true, estoqueAtual: 0, saldoFisico: 2, controlaEstoque: true, unidadeMedida: "UN"}}));
+
+test("diálogo de ajuste cabe em desktop claro e mobile escuro", {skip: !evidence}, async () => {
+    await mkdir(evidence, {recursive: true});
+    for (const cenario of [
+        {nome: "desktop-claro", viewport: {width: 1440, height: 960}, query: "?editar=1"},
+        {nome: "mobile-escuro", viewport: {width: 390, height: 844}, query: "?editar=1&escuro=1"},
+    ]) {
+        await withForm(async page => {
+            await precos(page);
+            await page.getByRole("button", {name: "Ajustar saldo", exact: true}).click();
+            const dialog = page.getByRole("dialog", {name: "Ajustar saldo", exact: true});
+            await dialog.waitFor();
+            assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+            await page.screenshot({animations: "disabled", path: resolve(evidence, `evo002-ajuste-${cenario.nome}.png`)});
+        }, {query: cenario.query, viewport: cenario.viewport});
+    }
+});
+
+
+test("kit sem controle nao oferece regularizacao de saldo fisico", () => withForm(async (page, writes) => {
+    await precos(page);
+    const acao = page.getByRole("button", {name: "Ajustar residual", exact: true});
+    assert.equal(await acao.isDisabled(), true);
+    await page.getByText(/Kit\/Combo sem controle de estoque/).waitFor();
+    assert.equal(writes.length, 0);
+}, {query: "?editar=1", productOverrides: {composto: true, estoqueAtual: 0, saldoFisico: 2, controlaEstoque: false, unidadeMedida: "UN"}}));
