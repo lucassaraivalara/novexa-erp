@@ -1,0 +1,542 @@
+{
+  "postgres": "PostgreSQL 17.6 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 15.2.0, 64-bit",
+  "flyway": [
+    {
+      "installed_rank": 1,
+      "version": "1",
+      "description": "baseline novexa",
+      "checksum": -628352566,
+      "success": true
+    },
+    {
+      "installed_rank": 2,
+      "version": "2",
+      "description": "cria movimentacoes estoque",
+      "checksum": 1415333123,
+      "success": true
+    },
+    {
+      "installed_rank": 3,
+      "version": "3",
+      "description": "cria vendas e lancamentos",
+      "checksum": 677370587,
+      "success": true
+    },
+    {
+      "installed_rank": 4,
+      "version": "4",
+      "description": "cria caixas",
+      "checksum": -1487254361,
+      "success": true
+    },
+    {
+      "installed_rank": 5,
+      "version": "5",
+      "description": "ajusta vendas abertas",
+      "checksum": -1548754185,
+      "success": true
+    },
+    {
+      "installed_rank": 6,
+      "version": "6",
+      "description": "consolida itens e faturamento",
+      "checksum": -1115501315,
+      "success": true
+    },
+    {
+      "installed_rank": 7,
+      "version": "7",
+      "description": "cria pagamentos",
+      "checksum": -1150714979,
+      "success": true
+    },
+    {
+      "installed_rank": 8,
+      "version": "8",
+      "description": "cria formas pagamento",
+      "checksum": -1345151534,
+      "success": true
+    },
+    {
+      "installed_rank": 9,
+      "version": "9",
+      "description": "cria sessoes caixa",
+      "checksum": -1540504319,
+      "success": true
+    },
+    {
+      "installed_rank": 10,
+      "version": "10",
+      "description": "integra caixa operacional",
+      "checksum": -395803909,
+      "success": true
+    },
+    {
+      "installed_rank": 11,
+      "version": "11",
+      "description": "cria bancos",
+      "checksum": 1514507245,
+      "success": true
+    },
+    {
+      "installed_rank": 12,
+      "version": "12",
+      "description": "cria agencias",
+      "checksum": -87944720,
+      "success": true
+    },
+    {
+      "installed_rank": 13,
+      "version": "13",
+      "description": "cria contas bancarias",
+      "checksum": -388133025,
+      "success": true
+    },
+    {
+      "installed_rank": 14,
+      "version": "14",
+      "description": "adiciona imagem produto",
+      "checksum": -1080171130,
+      "success": true
+    },
+    {
+      "installed_rank": 15,
+      "version": "15",
+      "description": "habilita estorno cancelamento venda",
+      "checksum": -1187381620,
+      "success": true
+    },
+    {
+      "installed_rank": 16,
+      "version": "16",
+      "description": "confere fechamento caixa por forma",
+      "checksum": -1045211825,
+      "success": true
+    },
+    {
+      "installed_rank": 17,
+      "version": "17",
+      "description": "cria contas pagar",
+      "checksum": 1319857069,
+      "success": true
+    },
+    {
+      "installed_rank": 18,
+      "version": "18",
+      "description": "adiciona documento contas pagar",
+      "checksum": 320887544,
+      "success": true
+    },
+    {
+      "installed_rank": 19,
+      "version": "19",
+      "description": "cria contas e movimentacoes financeiras",
+      "checksum": -1493844314,
+      "success": true
+    },
+    {
+      "installed_rank": 20,
+      "version": "20",
+      "description": "integra baixa conta pagar movimentacao financeira",
+      "checksum": 1572557741,
+      "success": true
+    },
+    {
+      "installed_rank": 21,
+      "version": "21",
+      "description": "vincula conta financeira conta bancaria",
+      "checksum": -2110836642,
+      "success": true
+    },
+    {
+      "installed_rank": 22,
+      "version": "22",
+      "description": "torna saldo inicial auditavel",
+      "checksum": -1705148611,
+      "success": true
+    },
+    {
+      "installed_rank": 23,
+      "version": "23",
+      "description": "cria transferencias financeiras",
+      "checksum": 107123459,
+      "success": true
+    },
+    {
+      "installed_rank": 24,
+      "version": "24",
+      "description": "cria configuracoes formas pagamento empresa",
+      "checksum": -991399298,
+      "success": true
+    },
+    {
+      "installed_rank": 25,
+      "version": "25",
+      "description": "normaliza nome configuracao forma pagamento",
+      "checksum": -1409577371,
+      "success": true
+    },
+    {
+      "installed_rank": 26,
+      "version": "26",
+      "description": "vincula venda pagamento configuracao empresarial",
+      "checksum": -838651790,
+      "success": true
+    },
+    {
+      "installed_rank": 27,
+      "version": "27",
+      "description": "snapshot configuracao pagamento",
+      "checksum": -252054516,
+      "success": true
+    },
+    {
+      "installed_rank": 28,
+      "version": "28",
+      "description": "confirma recebimento pix",
+      "checksum": 293242978,
+      "success": true
+    },
+    {
+      "installed_rank": 29,
+      "version": "29",
+      "description": "cria recebiveis",
+      "checksum": -2072647672,
+      "success": true
+    },
+    {
+      "installed_rank": 30,
+      "version": "30",
+      "description": "liquida recebiveis cartao",
+      "checksum": -1699009622,
+      "success": true
+    },
+    {
+      "installed_rank": 31,
+      "version": "31",
+      "description": "adiciona taxas prazo cartao",
+      "checksum": 220454576,
+      "success": true
+    },
+    {
+      "installed_rank": 32,
+      "version": "32",
+      "description": "completa cadastro usuario",
+      "checksum": 1811352046,
+      "success": true
+    },
+    {
+      "installed_rank": 33,
+      "version": "33",
+      "description": "completa dominio fornecedor",
+      "checksum": 721996064,
+      "success": true
+    },
+    {
+      "installed_rank": 34,
+      "version": "34",
+      "description": "cria entradas mercadoria",
+      "checksum": -829071147,
+      "success": true
+    },
+    {
+      "installed_rank": 35,
+      "version": "35",
+      "description": "cria contas receber",
+      "checksum": 200978902,
+      "success": true
+    },
+    {
+      "installed_rank": 36,
+      "version": "36",
+      "description": "permite vendas a prazo",
+      "checksum": 934079252,
+      "success": true
+    },
+    {
+      "installed_rank": 37,
+      "version": "37",
+      "description": "vincula entrada conta pagar",
+      "checksum": 1146338641,
+      "success": true
+    },
+    {
+      "installed_rank": 38,
+      "version": "38",
+      "description": "cria categorias produtos",
+      "checksum": -800855281,
+      "success": true
+    },
+    {
+      "installed_rank": 39,
+      "version": "39",
+      "description": "cria marcas produtos",
+      "checksum": 10221374,
+      "success": true
+    },
+    {
+      "installed_rank": 40,
+      "version": "40",
+      "description": "vincula produto fornecedor principal",
+      "checksum": -697582739,
+      "success": true
+    },
+    {
+      "installed_rank": 41,
+      "version": "41",
+      "description": "vincula produto classificacao",
+      "checksum": 1201864651,
+      "success": true
+    },
+    {
+      "installed_rank": 42,
+      "version": "42",
+      "description": "importacao produtos",
+      "checksum": 1056581915,
+      "success": true
+    },
+    {
+      "installed_rank": 43,
+      "version": "43",
+      "description": "gestao usuarios mvp",
+      "checksum": 1997463512,
+      "success": true
+    },
+    {
+      "installed_rank": 44,
+      "version": "44",
+      "description": "confirma venda estoque insuficiente",
+      "checksum": 1999423878,
+      "success": true
+    },
+    {
+      "installed_rank": 45,
+      "version": "45",
+      "description": "vincula sessao cofre",
+      "checksum": -1791016363,
+      "success": true
+    },
+    {
+      "installed_rank": 46,
+      "version": "46",
+      "description": "composicao produtos",
+      "checksum": -1899521976,
+      "success": true
+    },
+    {
+      "installed_rank": 47,
+      "version": "47",
+      "description": "gera codigo interno produto",
+      "checksum": -801516731,
+      "success": true
+    },
+    {
+      "installed_rank": 48,
+      "version": "48",
+      "description": "integra origem abertura caixa",
+      "checksum": 881535134,
+      "success": true
+    },
+    {
+      "installed_rank": 49,
+      "version": "49",
+      "description": "politicas recebimento conferencia caixa",
+      "checksum": -1100695774,
+      "success": true
+    },
+    {
+      "installed_rank": 50,
+      "version": "50",
+      "description": "codigo manual nao avanca numerador produto",
+      "checksum": -198847047,
+      "success": true
+    },
+    {
+      "installed_rank": 51,
+      "version": "51",
+      "description": "produto fornecedor",
+      "checksum": -768894183,
+      "success": true
+    },
+    {
+      "installed_rank": 52,
+      "version": "52",
+      "description": "fator conversao fornecedor",
+      "checksum": -692396627,
+      "success": true
+    },
+    {
+      "installed_rank": 53,
+      "version": "53",
+      "description": "auditoria alteracoes criticas produto",
+      "checksum": 1235927120,
+      "success": true
+    },
+    {
+      "installed_rank": 54,
+      "version": "55",
+      "description": "cliente documento unico",
+      "checksum": -1228313414,
+      "success": true
+    },
+    {
+      "installed_rank": 55,
+      "version": "56",
+      "description": "venda data faturamento",
+      "checksum": 1554881507,
+      "success": true
+    },
+    {
+      "installed_rank": 56,
+      "version": "57",
+      "description": "historico unidade venda",
+      "checksum": 1717515340,
+      "success": true
+    },
+    {
+      "installed_rank": 57,
+      "version": "58",
+      "description": "parcelamento consumidor",
+      "checksum": -2121122710,
+      "success": true
+    },
+    {
+      "installed_rank": 58,
+      "version": "59",
+      "description": "controle estoque empresa",
+      "checksum": -1568909564,
+      "success": true
+    },
+    {
+      "installed_rank": 59,
+      "version": "60",
+      "description": "ajustes estoque lote",
+      "checksum": -1588552761,
+      "success": true
+    },
+    {
+      "installed_rank": 60,
+      "version": "61",
+      "description": "encargos pagamento conta pagar",
+      "checksum": 1337766711,
+      "success": true
+    },
+    {
+      "installed_rank": 61,
+      "version": "62",
+      "description": "pagamentos conta pagar multiorigem",
+      "checksum": -583159523,
+      "success": true
+    },
+    {
+      "installed_rank": 62,
+      "version": "63",
+      "description": "contas pagar baixas parciais",
+      "checksum": -1070743001,
+      "success": true
+    },
+    {
+      "installed_rank": 63,
+      "version": "71",
+      "description": "taxa entrega venda",
+      "checksum": -1147503807,
+      "success": true
+    },
+    {
+      "installed_rank": 64,
+      "version": "72",
+      "description": "recuperacao senha",
+      "checksum": 1470611982,
+      "success": true
+    },
+    {
+      "installed_rank": 65,
+      "version": "73",
+      "description": "cria devolucoes venda",
+      "checksum": -2127213748,
+      "success": true
+    },
+    {
+      "installed_rank": 66,
+      "version": "74",
+      "description": "devolucao compensacoes credito",
+      "checksum": -1798695410,
+      "success": true
+    },
+    {
+      "installed_rank": 67,
+      "version": "75",
+      "description": "devolucao restauracao credito",
+      "checksum": 1112371541,
+      "success": true
+    },
+    {
+      "installed_rank": 68,
+      "version": "76",
+      "description": "lojas virtuais e publicacoes",
+      "checksum": -117781601,
+      "success": true
+    },
+    {
+      "installed_rank": 69,
+      "version": "77",
+      "description": "modalidade venda produto",
+      "checksum": 210615075,
+      "success": true
+    },
+    {
+      "installed_rank": 70,
+      "version": "78",
+      "description": "product ref publicacao loja",
+      "checksum": -674273358,
+      "success": true
+    },
+    {
+      "installed_rank": 71,
+      "version": "79",
+      "description": "remove modalidade venda produto",
+      "checksum": -1568962951,
+      "success": true
+    },
+    {
+      "installed_rank": 72,
+      "version": "80",
+      "description": "cria fila limpeza imagens produto",
+      "checksum": -74675221,
+      "success": true
+    },
+    {
+      "installed_rank": 73,
+      "version": "81",
+      "description": "classificacao regulatoria loja virtual",
+      "checksum": 339491416,
+      "success": true
+    },
+    {
+      "installed_rank": 74,
+      "version": "82",
+      "description": "integridade tenant e historico estoque",
+      "checksum": 663722805,
+      "success": true
+    },
+    {
+      "installed_rank": 75,
+      "version": "83",
+      "description": "flexibilizacao conversao kit combo",
+      "checksum": 1768329388,
+      "success": true
+    }
+  ],
+  "backend": {
+    "image": "novexa-api:hotfix-0.3.3-33d7a91",
+    "imageId": "sha256:3ce8f9588ce0bf2dce8c0565cd3445228ce57f5d5f50f88bfb1cdd214ebbb830",
+    "health": "healthy",
+    "startedAt": "2026-12-09T01:52:56.20132849Z",
+    "labels": {
+      "org.opencontainers.image.revision": "33d7a91fd4daabec916eab88e3add90cf32a2bcb",
+      "org.opencontainers.image.title": "Novexa ERP API",
+      "org.opencontainers.image.version": "0.1.0-rc.1"
+    }
+  },
+  "artifactAndReadiness": "5a5dd47a8f3752543deb4166766e88cee66da18f45f1da09a68cd8e3db72d3a2  /app/app.jar\nHTTP_READINESS=200"
+}

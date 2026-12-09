@@ -1,0 +1,60 @@
+{
+  "api": "http://127.0.0.1:8087",
+  "kitCreateStatus": 201,
+  "componentId": 5,
+  "kitId": 6,
+  "initialStock": 10,
+  "initialKitCost": 6,
+  "afterComponentCost": 8,
+  "afterCompositionCost": 12,
+  "history": {
+    "produtoId": 6,
+    "produtoNome": "Consolidacao Kit persistido 88178c",
+    "codigoInterno": "CONSOL-KIT-001-88178C",
+    "precoCustoAtual": 12.0,
+    "precoVendaAtual": 25.0,
+    "ultimaAlteracaoEm": "2026-12-09T18:56:04.504192",
+    "historico": {
+      "items": [
+        {
+          "id": 14,
+          "tipo": "CUSTO_CALCULADO",
+          "valorAnterior": 8.0,
+          "valorNovo": 12.0,
+          "variacaoPercentual": 50.0,
+          "dataHora": "2026-12-09T18:56:04.504192",
+          "usuario": "Lucas Saraiva",
+          "origem": "CADASTRO_PRODUTO",
+          "motivo": null,
+          "componentesResponsaveis": [
+            {
+              "id": 5,
+              "nome": "Consolidacao componente real"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "tipo": "CUSTO_CALCULADO",
+          "valorAnterior": 6.0,
+          "valorNovo": 8.0,
+          "variacaoPercentual": 33.3333,
+          "dataHora": "2026-12-09T18:56:04.386464",
+          "usuario": "Lucas Saraiva",
+          "origem": "CADASTRO_PRODUTO",
+          "motivo": null,
+          "componentesResponsaveis": [
+            {
+              "id": 5,
+              "nome": "Consolidacao componente real"
+            }
+          ]
+        }
+      ],
+      "page": 0,
+      "size": 10,
+      "totalItems": 2,
+      "totalPages": 1
+    }
+  }
+}

@@ -19,3 +19,7 @@
 
 - [x] 4.1 Atualizar a tarefa EVO-005/OpenSpec com V85 e os fluxos cobertos; executar testes direcionados, diff-check e fluxo local com tenant/permissões.
 - [x] 4.2 Atualizar o ambiente sintético local e validar consulta, filtros, paginação, persistência e rollback em PostgreSQL; registrar evidências e commit candidato sem push/deploy.
+
+## Qualificação integrada RELEASE-CONSOLIDATION-001
+
+As tarefas de implementação acima permanecem concluídas. A candidata consolidada com EVO-002/003/SEC-001 foi qualificada em PostgreSQL 17.6, incluindo atualização V83→V85 e criação de Kit com HTTP 201. Alteração de componente pelo frontend gerou evento persistido R$12→R$15 confirmado pela API; as novas evidências substituem a fixture como comprovação desse fluxo. Homologação final do PO e publicação ainda pendentes. Manifesto e continuidade: `docs/deploy/RELEASE_CONSOLIDATION_001.md`.

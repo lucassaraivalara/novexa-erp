@@ -1,0 +1,153 @@
+{
+  "summary": {
+    "tests": 692,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 4
+  },
+  "suites": [
+    {
+      "name": "br.com.novexa.erp.config.ProductionPostgresTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skips": []
+    },
+    {
+      "name": "br.com.novexa.erp.config.ReleaseConsolidationMigrationPostgresTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skips": []
+    },
+    {
+      "name": "br.com.novexa.erp.controller.EmpresaAlteracaoIsolamentoTest",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skips": []
+    },
+    {
+      "name": "br.com.novexa.erp.controller.EntradaMercadoriaHttpTest",
+      "tests": 50,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skips": []
+    },
+    {
+      "name": "br.com.novexa.erp.controller.EntradaMercadoriaPostgresTest",
+      "tests": 68,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skips": []
+    },
+    {
+      "name": "br.com.novexa.erp.controller.EntradaXmlHttpTest",
+      "tests": 65,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skips": []
+    },
+    {
+      "name": "br.com.novexa.erp.controller.KitProdutoHttpTest",
+      "tests": 179,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 2,
+      "skips": [
+        {
+          "test": "vendaConfirmaEntradaAntesDeFechamentoConcorrente",
+          "reason": "Requer PostgreSQL para validar comportamento de lock concorrente; H2 n\u00e3o garante ordena\u00e7\u00e3o determin\u00edstica"
+        },
+        {
+          "test": "fechamentoConcorrentePrimeiroImpedeEntradaNaSessaoFechada",
+          "reason": "Requer PostgreSQL para validar comportamento de lock concorrente; H2 n\u00e3o garante ordena\u00e7\u00e3o determin\u00edstica"
+        }
+      ]
+    },
+    {
+      "name": "br.com.novexa.erp.controller.KitProdutoPostgresTest",
+      "tests": 189,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 2,
+      "skips": [
+        {
+          "test": "vendaConfirmaEntradaAntesDeFechamentoConcorrente",
+          "reason": "Requer PostgreSQL para validar comportamento de lock concorrente; H2 n\u00e3o garante ordena\u00e7\u00e3o determin\u00edstica"
+        },
+        {
+          "test": "fechamentoConcorrentePrimeiroImpedeEntradaNaSessaoFechada",
+          "reason": "Requer PostgreSQL para validar comportamento de lock concorrente; H2 n\u00e3o garante ordena\u00e7\u00e3o determin\u00edstica"
+        }
+      ]
+    },
+    {
+      "name": "br.com.novexa.erp.controller.MovimentacaoEstoqueHttpTest",
+      "tests": 27,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skips": []
+    },
+    {
+      "name": "br.com.novexa.erp.controller.ProdutoFornecedorHttpTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skips": []
+    },
+    {
+      "name": "br.com.novexa.erp.security.JwtAuthenticationTest",
+      "tests": 53,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skips": []
+    },
+    {
+      "name": "br.com.novexa.erp.service.CatalogoPublicacaoManualTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skips": []
+    },
+    {
+      "name": "br.com.novexa.erp.service.ProdutoAuditoriaServiceTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skips": []
+    },
+    {
+      "name": "br.com.novexa.erp.service.ProdutoCadastroEstoqueInicialTransacaoTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skips": []
+    },
+    {
+      "name": "br.com.novexa.erp.service.ProdutoServiceTest",
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "skips": []
+    }
+  ],
+  "jar": {
+    "path": "backend\\novexa-api\\target\\novexa-api-0.4.0-rc.1.jar",
+    "sha256": "90e4973fd7790919c240ebf8d15b58d0104e28c2bcd1c08bc35afbeff7b8545f",
+    "bytes": 76848065
+  }
+}

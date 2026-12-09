@@ -1,4 +1,10 @@
-## Produção vigente — Novexa ERP 0.3.2 (07/12/2026)
+## Estado live e candidata consolidada (09/12/2026)
+
+Consulta live RELEASE-CONSOLIDATION-001: frontend ERP 0.3.4 em `ab6107d`, deployment `dpl_6VXap3UCX9nTarn1nrNp34BPXkWH`; backend Oracle 0.3.3 em `33d7a91`, healthy/readiness 200; PostgreSQL 17.6, 75 migrations válidas até V83. Os registros 0.3.2 abaixo são históricos. Tags 0.3.5/0.3.6 ausentes na consulta remota.
+
+Candidata `release/consolidation-001`, proposta 0.4.0-rc.1: EVO-002, EVO-003, SEC-001 e EVO-005 integradas e qualificadas localmente, com V84/V85 ainda não produtivas. Homologação final do PO e gates de publicação pendentes. [Composição, evidências, ambiente e continuidade](../deploy/RELEASE_CONSOLIDATION_001.md).
+
+## Registro histórico: Novexa ERP 0.3.2 (07/12/2026)
 
 - Código publicado: commit `98784e1192f59d111b9669d4cb9eb5ffbeff45d9`, tag anotada `0.3.2`; `main` recebeu fast-forward.
 - Backend Oracle: `novexa-api:hotfix-0.3.2-98784e1`, ARM64, config/Image ID `sha256:d5ed0a5296cde6e332bb5240d32d30d6865db7046a07dfe4702d147bd0b128e1`, JAR SHA-256 `7bcf4d605c954bf155d65236f57974a38a45a3dae4a3fcdc6138215da613a2a8`; readiness/liveness 200, Flyway V83 sem migrations.

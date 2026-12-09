@@ -10,7 +10,7 @@
     </parent>
     <groupId>br.com.novexa</groupId>
     <artifactId>novexa-api</artifactId>
-    <version>0.1.0-rc.1</version>
+    <version>0.4.0-rc.1</version>
     <name>novexa-api</name>
     <description>novexa-api</description>
     <url/>

@@ -1,0 +1,297 @@
+- generic
+
+  - dialog "Editar produto Revise os dados e salve as alterações. Fechar"
+
+    - form
+
+      - generic
+
+        - heading "Editar produto" [level=5, ref=e293]
+
+        - paragraph
+
+          - StaticText "Revise os dados e salve as alterações."
+
+        - button "Fechar" [ref=e294]
+
+      - generic
+
+        - tablist "Seções do cadastro de produto"
+
+          - tab "Dados gerais" [ref=e296]
+
+          - tab "Preços e estoque" [selected, ref=e297]
+
+            - StaticText "Preços e estoque"
+
+          - tab "Fornecedores" [ref=e298]
+
+          - tab "Composição" [ref=e299]
+
+          - tab "Fiscal" [ref=e300]
+
+      - tabpanel "Preços e estoque"
+
+        - heading "Preços" [level=6, ref=e330]
+
+        - generic
+
+          - LabelText
+
+            - StaticText "Unidade de medida"
+
+          - textbox "Unidade de medida" [required, ref=e344]: UN
+
+            - StaticText "UN"
+
+          - paragraph
+
+            - StaticText "Unidade usada na venda e no estoque. Conversão de compra fica em Fornecedores."
+
+        - generic
+
+          - LabelText
+
+            - StaticText "Preço de custo"
+
+          - generic
+
+            - paragraph
+
+              - StaticText "R$"
+
+            - textbox "Preço de custo" [disabled, ref=e345]: 15,00
+
+              - StaticText "15,00"
+
+          - paragraph
+
+            - StaticText "Calculado pelos componentes; o preço de venda não altera este custo."
+
+        - generic
+
+          - LabelText
+
+            - StaticText "Preço de venda"
+
+          - generic
+
+            - paragraph
+
+              - StaticText "R$"
+
+            - textbox "Preço de venda" [required, ref=e346]: 25,00
+
+              - StaticText "25,00"
+
+          - paragraph
+
+            - StaticText "Definido por você, independente do custo e do preço da origem."
+
+        - button " Histórico de preços" [ref=e331]
+
+          - StaticText "Histórico de preços"
+
+        - StaticText "Última alteração: "
+
+        - StaticText "09/12/2026, 19:07"
+
+        - heading "Estoque" [level=6, ref=e332]
+
+        - paragraph
+
+          - StaticText "Controla estoque"
+
+        - StaticText "A baixa só ocorre quando o estoque também está ativado para a empresa."
+
+        - generic
+
+          - switch "Controla estoque" [checked=true, disabled, ref=e341]
+
+        - generic
+
+          - LabelText
+
+            - StaticText "Estoque mínimo"
+
+          - generic
+
+            - spinbutton "Estoque mínimo" [required, ref=e347]: 0
+
+              - StaticText "0,000"
+
+            - StaticText "UN"
+
+            - button "Diminuir estoque mínimo" [disabled, ref=e348]
+
+            - button "Aumentar estoque mínimo" [ref=e349]
+
+          - paragraph
+
+            - StaticText "Nível de alerta. Até 3 casas decimais."
+
+        - StaticText "Disponibilidade calculada"
+
+        - heading "3,333" [level=6, ref=e334]
+
+        - paragraph
+
+          - strong
+
+            - StaticText "Saldo fÃ­sico residual:"
+
+          - StaticText " 0,000 UN"
+
+        - StaticText "Disponibilidade calculada a partir dos componentes."
+
+        - button " Ajustar residual" [disabled, ref=e335]
+
+          - StaticText "Ajustar residual"
+
+        - StaticText "Kit/Combo não recebe estoque físico. Movimente os componentes."
+
+        - heading "Status" [level=6, ref=e336]
+
+        - separator
+
+        - paragraph
+
+          - StaticText "Produto ativo"
+
+        - StaticText "Produtos inativos deixam de aparecer nas operações."
+
+        - generic
+
+          - switch "Produto ativo" [checked=true, ref=e343]
+
+      - button "Cancelar" [ref=e291]
+
+      - button "Salvar alterações" [ref=e292]
+
+  - dialog
+
+    - dialog "Histórico de preços"
+
+      - banner
+
+        - heading "Histórico de preços" [level=6, ref=e350]
+
+        - button "Fechar histórico de preços" [ref=e351]
+
+      - generic
+
+        - heading "Consolidacao Kit persistido ada0c9" [level=6, ref=e352]
+
+        - StaticText "Código CONSOL-KIT-001-ADA0C9"
+
+        - StaticText "Preços atuais salvos"
+
+        - StaticText "Custo"
+
+        - paragraph
+
+          - StaticText "R$ 15,00"
+
+        - StaticText "Venda"
+
+        - paragraph
+
+          - StaticText "R$ 25,00"
+
+        - heading "Alterações" [level=6, ref=e353]
+
+        - StaticText "Última: 09/12/2026, 19:07"
+
+        - generic
+
+          - tablist "Filtrar histórico de preços"
+
+            - tab "Todos" [selected, ref=e354]
+
+            - tab "Custo" [ref=e355]
+
+            - tab "Venda" [ref=e356]
+
+        - list
+
+          - listitem [level=1]
+
+            - generic [ref=e357] hint="in:09/12/2026, 19:07 R$ 12,00 R$ 15,00 +25,00% L" clickable [onclick]
+
+              - StaticText "Custo calculado"
+
+            - StaticText "09/12/2026, 19:07"
+
+            - paragraph
+
+              - StaticText "R$ 12,00"
+
+            - paragraph
+
+              - StaticText "R$ 15,00"
+
+            - StaticText "+25,00%"
+
+            - paragraph
+
+              - StaticText "Lucas Saraiva · Cadastro do produto"
+
+            - paragraph
+
+              - StaticText "Componentes: #3 Consolidacao componente real"
+
+          - listitem [level=1]
+
+            - separator
+
+            - generic [ref=e358] hint="in:09/12/2026, 18:55 R$ 8,00 R$ 12,00 +50,00% Lu" clickable [onclick]
+
+              - StaticText "Custo calculado"
+
+            - StaticText "09/12/2026, 18:55"
+
+            - paragraph
+
+              - StaticText "R$ 8,00"
+
+            - paragraph
+
+              - StaticText "R$ 12,00"
+
+            - StaticText "+50,00%"
+
+            - paragraph
+
+              - StaticText "Lucas Saraiva · Cadastro do produto"
+
+            - paragraph
+
+              - StaticText "Componentes: #3 Consolidacao componente real"
+
+          - listitem [level=1]
+
+            - separator
+
+            - generic [ref=e359] hint="in:09/12/2026, 18:55 R$ 6,00 R$ 8,00 +33,33% Luc" clickable [onclick]
+
+              - StaticText "Custo calculado"
+
+            - StaticText "09/12/2026, 18:55"
+
+            - paragraph
+
+              - StaticText "R$ 6,00"
+
+            - paragraph
+
+              - StaticText "R$ 8,00"
+
+            - StaticText "+33,33%"
+
+            - paragraph
+
+              - StaticText "Lucas Saraiva · Cadastro do produto"
+
+            - paragraph
+
+              - StaticText "Componentes: #3 Consolidacao componente real"

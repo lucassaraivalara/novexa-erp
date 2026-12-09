@@ -1,0 +1,72 @@
+{
+  "frontend": "http://127.0.0.1:5286",
+  "componentEditedInFrontend": 3,
+  "kitId": 4,
+  "history": {
+    "produtoId": 4,
+    "produtoNome": "Consolidacao Kit persistido ada0c9",
+    "codigoInterno": "CONSOL-KIT-001-ADA0C9",
+    "precoCustoAtual": 15.0,
+    "precoVendaAtual": 25.0,
+    "ultimaAlteracaoEm": "2026-12-09T19:07:20.526872",
+    "historico": {
+      "items": [
+        {
+          "id": 17,
+          "tipo": "CUSTO_CALCULADO",
+          "valorAnterior": 12.0,
+          "valorNovo": 15.0,
+          "variacaoPercentual": 25.0,
+          "dataHora": "2026-12-09T19:07:20.526872",
+          "usuario": "Lucas Saraiva",
+          "origem": "CADASTRO_PRODUTO",
+          "motivo": null,
+          "componentesResponsaveis": [
+            {
+              "id": 3,
+              "nome": "Consolidacao componente real"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "tipo": "CUSTO_CALCULADO",
+          "valorAnterior": 8.0,
+          "valorNovo": 12.0,
+          "variacaoPercentual": 50.0,
+          "dataHora": "2026-12-09T18:55:43.819216",
+          "usuario": "Lucas Saraiva",
+          "origem": "CADASTRO_PRODUTO",
+          "motivo": null,
+          "componentesResponsaveis": [
+            {
+              "id": 3,
+              "nome": "Consolidacao componente real"
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "tipo": "CUSTO_CALCULADO",
+          "valorAnterior": 6.0,
+          "valorNovo": 8.0,
+          "variacaoPercentual": 33.3333,
+          "dataHora": "2026-12-09T18:55:43.679268",
+          "usuario": "Lucas Saraiva",
+          "origem": "CADASTRO_PRODUTO",
+          "motivo": null,
+          "componentesResponsaveis": [
+            {
+              "id": 3,
+              "nome": "Consolidacao componente real"
+            }
+          ]
+        }
+      ],
+      "page": 0,
+      "size": 10,
+      "totalItems": 3,
+      "totalPages": 1
+    }
+  }
+}

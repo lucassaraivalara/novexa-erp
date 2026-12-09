@@ -1,6 +1,10 @@
 # Publicação do Novexa: Oracle Cloud VM / Docker
 
-## Produção atual — Hotfix 0.3.2 (07/12/2026)
+## Produção identificada em 09/12/2026
+
+Preflight live da RELEASE-CONSOLIDATION-001 confirmou backend `novexa-api:hotfix-0.3.3-33d7a91`, revisão OCI `33d7a91`, healthy/readiness 200, PostgreSQL 17.6 e 75 migrations até V83/checksum `1768329388`. Frontend Vercel 0.3.4, deployment `dpl_6VXap3UCX9nTarn1nrNp34BPXkWH`, SHA `ab6107d`. Nenhuma publicação 0.3.5/0.3.6 comprovada; tags remotas ausentes. A candidata consolidada 0.4.0-rc.1 ainda não foi publicada. [Manifesto e gates pendentes](RELEASE_CONSOLIDATION_001.md), [metadados sem credenciais](consolidation001-production-preflight.json).
+
+## Registro histórico — Hotfix 0.3.2 (07/12/2026)
 
 Publicado por fast-forward da `main` para o commit funcional `98784e1192f59d111b9669d4cb9eb5ffbeff45d9` e tag anotada `0.3.2`. Backend ARM64 `novexa-api:hotfix-0.3.2-98784e1`, config/Image ID `sha256:d5ed0a5296cde6e332bb5240d32d30d6865db7046a07dfe4702d147bd0b128e1`, JAR SHA-256 `7bcf4d605c954bf155d65236f57974a38a45a3dae4a3fcdc6138215da613a2a8`; readiness/liveness 200, Flyway V83 sem migration. Frontend Vercel `dpl_DyMY6af8KH6HHBwbwsd5pvTYXK5U` READY no domínio `https://novexa-erp.vercel.app`.
 
