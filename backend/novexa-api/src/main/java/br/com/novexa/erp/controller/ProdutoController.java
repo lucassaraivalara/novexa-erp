@@ -62,7 +62,7 @@ public class ProdutoController {
 
         request.setUsuarioComposicaoId(usuario.usuarioId());
         ProdutoEntity produto = produtoMapper.toEntity(request);
-        ProdutoEntity produtoSalvo = produtoService.salvar(produto, usuario.empresaId(), request.getFornecedorId(), request);
+        ProdutoEntity produtoSalvo = produtoService.salvar(produto, usuario.empresaId(), request.getFornecedorId(), request, usuario.usuarioId());
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)

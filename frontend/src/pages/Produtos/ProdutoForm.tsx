@@ -32,6 +32,7 @@ import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
 import CadastroDialog from "../../components/ui/CadastroDialog";
 import { CampoMonetario, CampoQuantidade } from "../../components/ui/CampoDecimal";
 import { numeroDecimal } from "../../utils/numeroFormulario";
+import { obterEmpresaAtiva } from "../../utils/auth/sessao";
 import type {ContextoConversaoKit, Produto, ProdutoFornecedorVinculoInput, ProdutoInput} from "../../types/produto";
 import {
     buscarProdutoPorId, cadastrarProduto, consultarContextoConversaoKit, lerImagemParaPreview, listarKitsDependentes, obterMensagemDaApi,
@@ -79,6 +80,7 @@ type EstadoFormulario = {
     precoCusto: string;
     precoVenda: string;
     estoqueMinimo: string;
+    estoqueInicial: string;
     controlaEstoque: boolean;
     ativo: boolean;
 };
@@ -114,6 +116,7 @@ const estadoInicial: EstadoFormulario = {
     precoCusto: "0,00",
     precoVenda: "",
     estoqueMinimo: "0,000",
+    estoqueInicial: "",
     controlaEstoque: true,
     ativo: true,
 };
@@ -132,6 +135,7 @@ function criarEstadoFormulario(produto: Produto | null, duplicando = false): Est
         precoCusto: numeroParaCampo(duplicando && produto.composto ? 0 : produto.precoCusto, 2),
         precoVenda: numeroParaCampo(produto.precoVenda, 2),
         estoqueMinimo: numeroParaCampo(produto.estoqueMinimo, 3),
+        estoqueInicial: "",
         controlaEstoque: produto.controlaEstoque,
         ativo: duplicando ? true : produto.ativo,
     };
@@ -228,6 +232,9 @@ function ProdutoForm({
     const salvando = salvandoExterno || salvandoRapido;
     const mensagemErro = erroExterno || erroRapido;
     const editando = produto !== null && !duplicando;
+    const empresaControlaEstoque = obterEmpresaAtiva()?.controlaEstoque !== false;
+    const mostrarEstoqueInicial = !rapido && !editando && empresaControlaEstoque
+        && formulario.controlaEstoque && !composto;
     const editandoKit = editando && Boolean(produto?.composto);
     const convertendoParaKit = editando && !produto?.composto && composto;
     const unidadeAlterada = Boolean(produto && !carregandoProduto && formulario.unidadeMedida.trim().toUpperCase() !== produto.unidadeMedida.trim().toUpperCase());
@@ -488,6 +495,10 @@ function ProdutoForm({
             formulario.estoqueMinimo,
             3
         );
+        const estoqueInicialInformado = formulario.estoqueInicial.trim() !== "";
+        const estoqueInicial = estoqueInicialInformado
+            ? campoParaNumero(formulario.estoqueInicial, 3)
+            : null;
 
         if (!formulario.nome.trim()) {
             novosErros.nome = "Informe o nome do produto.";
@@ -541,6 +552,10 @@ function ProdutoForm({
         ) {
             novosErros.estoqueMinimo =
                 "Use uma quantidade não negativa com até 3 casas decimais.";
+        }
+        if (mostrarEstoqueInicial && estoqueInicialInformado
+                && (estoqueInicial === null || estoqueInicial < 0)) {
+            novosErros.estoqueInicial = "Use uma quantidade não negativa com até 3 casas decimais.";
         }
 
         setErros(novosErros);
@@ -650,6 +665,7 @@ function ProdutoForm({
             unidadeMedida: formulario.unidadeMedida.trim(),
             precoCusto,
             precoVenda,
+            ...(mostrarEstoqueInicial && estoqueInicialInformado ? { estoqueInicial: estoqueInicial! } : {}),
             estoqueMinimo: formulario.controlaEstoque
                 ? estoqueMinimo!
                 : 0,
@@ -659,7 +675,13 @@ function ProdutoForm({
     }
 
     async function concluirEnvio(dados: ProdutoInput) {
-        if (!rapido) { await onSalvar?.(dados, arquivoImagem, imagemRemovida); return; }
+        if (!rapido) {
+            if (ocupado.current) return;
+            ocupado.current = true;
+            try { await onSalvar?.(dados, arquivoImagem, imagemRemovida); }
+            finally { ocupado.current = false; }
+            return;
+        }
         ocupado.current = true; setSalvandoRapido(true); setErroRapido("");
         try { onSalvo?.(await cadastrarProduto(dados)); }
         catch (e) { setErroRapido(obterMensagemDaApi(e, "Não foi possível cadastrar o produto.")); }
@@ -1095,6 +1117,9 @@ function ProdutoForm({
                                 gridTemplateColumns: {
                                     xs: "1fr",
                                     sm: "minmax(0, 1fr) minmax(220px, .75fr)",
+                                    md: mostrarEstoqueInicial
+                                        ? "minmax(0, 1fr) minmax(0, .75fr) minmax(0, .75fr)"
+                                        : "minmax(0, 1fr) minmax(220px, .75fr)",
                                 },
                                 gap: { xs: 1.5, md: 3 },
                                 alignItems: "center",
@@ -1172,6 +1197,18 @@ function ProdutoForm({
                                     !formulario.controlaEstoque
                                 }
                             />
+                            {mostrarEstoqueInicial && <CampoQuantidade
+                                label="Estoque inicial"
+                                name="estoqueInicial"
+                                autoComplete="off"
+                                value={formulario.estoqueInicial}
+                                onValueChange={valor => alterarCampo("estoqueInicial", valor)}
+                                passo="1"
+                                unidade={formulario.unidadeMedida}
+                                placeholder="Opcional"
+                                error={Boolean(erros.estoqueInicial)}
+                                helperText={erros.estoqueInicial ?? "Opcional; quantidade informada acima de zero gera uma entrada no histórico."}
+                            />}
                         </Box>
 
                         {(kitsDependentes?.length ?? 0) > 0 && formulario.controlaEstoque && (
@@ -1200,21 +1237,19 @@ function ProdutoForm({
                         >
                             <Box>
                                 <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                                    {composto ? "Disponibilidade calculada" : "Saldo atual:"}
+                                    {mostrarEstoqueInicial ? "Saldo após cadastro:" : composto ? "Disponibilidade calculada" : "Saldo atual:"}
                                 </Typography>
                                 <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.25, fontVariantNumeric: "tabular-nums" }}>
-                                    {produto && !duplicando ? numeroParaCampo(produto.composto ? produto.estoqueAtual : saldoFisicoExibido, 3) : composto ? "Calculada apÃ³s salvar a composiÃ§Ã£o" : "0,000"}
-                                    {produto && !duplicando && !composto && <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 0.75, fontWeight: 500 }}>{formulario.unidadeMedida}</Typography>}
+                                    {produto && !duplicando ? numeroParaCampo(produto.composto ? produto.estoqueAtual : saldoFisicoExibido, 3) : composto ? "Calculada apÃ³s salvar a composiÃ§Ã£o" : mostrarEstoqueInicial ? numeroParaCampo(campoParaNumero(formulario.estoqueInicial, 3) ?? 0, 3) : "0,000"}
+                                    {((produto && !duplicando && !composto) || mostrarEstoqueInicial) && <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 0.75, fontWeight: 500 }}>{formulario.unidadeMedida}</Typography>}
                                 </Typography>
                             </Box>
                             {composto && produto && !duplicando && <Typography variant="body2">
                                 <strong>Saldo fÃ­sico residual:</strong> {numeroParaCampo(saldoFisicoExibido, 3)} {formulario.unidadeMedida}
                             </Typography>}
-                            <Typography variant="caption" color="text.secondary" sx={{ maxWidth: { xs: "100%", sm: "46ch" } }}>
-                                {composto
-                                    ? "Disponibilidade calculada a partir dos componentes."
-                                    : "O ajuste registra uma movimentação sem salvar os demais dados do cadastro."}
-                            </Typography>
+                            {(editando || composto || mostrarEstoqueInicial) && <Typography variant="caption" color="text.secondary" sx={{ maxWidth: { xs: "100%", sm: "46ch" } }}>
+                                {composto ? "Disponibilidade calculada a partir dos componentes." : editando ? "O ajuste registra uma movimenta\u00e7\u00e3o sem salvar os demais dados do cadastro." : "O estoque inicial informado ser\u00e1 registrado no hist\u00f3rico ao cadastrar."}
+                            </Typography>}
                             {editando && produto && !duplicando && <Button type="button" size="small" variant="outlined" startIcon={preparandoAjuste ? <CircularProgress size={16} /> : <TuneRoundedIcon fontSize="small" />}
                                 onClick={() => void abrirAjusteSaldo()} disabled={salvando || carregandoProduto || preparandoAjuste || Boolean(impedimentoAjuste)}>
                                 {preparandoAjuste ? "Consultando saldo…" : composto ? "Ajustar residual" : "Ajustar saldo"}

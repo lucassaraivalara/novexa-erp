@@ -33,7 +33,7 @@ function App(){
    React.createElement('output',{'data-testid':'texto-decimal'},decimal)):
   React.createElement(ProdutoForm,{key:carregando?'carregando':'pronto',aberto:true,
    ...(rapido?{modo:'rapido',onSalvo:p=>setSalvo(String(p.id))}:{produto,carregandoProduto:carregando,salvando:false,erroExterno:'',
-   onSalvar:async dados=>{const r=await api[editar?'put':'post'](editar?'/produtos/'+produtoId:'/produtos',dados);setSalvo(String(r.data.id));}}),onFechar:()=>{}}),
+   onSalvar:async dados=>{if(q.has('delaySave'))await new Promise(r=>setTimeout(r,150));const r=await api[editar?'put':'post'](editar?'/produtos/'+produtoId:'/produtos',dados);setSalvo(String(r.data.id));}}),onFechar:()=>{}}),
   React.createElement('output',{'data-testid':'salvo'},salvo));
 }createRoot(document.getElementById('root')).render(React.createElement(App));`;
 
@@ -76,12 +76,12 @@ async function loginReal(cpf = "12345678909") {
     const r = await fetch(`${process.env.FORM_REAL_API}/auth/login`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({cpf, senha: "formTeste123"})});
     assert.equal(r.status, 200); return r.json();
 }
-async function withForm(run, {query = "", viewport = {width: 1440, height: 960}, failSave = false, real = false, productOverrides = {}, staleConflict = false} = {}) {
+async function withForm(run, {query = "", viewport = {width: 1440, height: 960}, failSave = false, real = false, productOverrides = {}, staleConflict = false, companyStockControl = true} = {}) {
     const page = await browser.newPage({viewport}); page.setDefaultTimeout(6000);
     const writes = [], errors = []; let stored = {...original, ...productOverrides};
     let ultimaMovimentacaoId = 2, conflitoPendente = staleConflict;
     page.on("pageerror", e => errors.push(e.message));
-    const auth = real ? await loginReal() : {token: "teste-isolado", perfil: "ADMIN", empresa: {id: 7}};
+    const auth = real ? await loginReal() : {token: "teste-isolado", perfil: "ADMIN", empresa: {id: 7, controlaEstoque: companyStockControl}};
     await page.addInitScript(s => localStorage.setItem("novexa-auth", JSON.stringify(s)), auth);
     await page.route("**/*", async route => {
         const request = route.request(), parsed = new URL(request.url()), path = parsed.pathname;
@@ -178,8 +178,38 @@ test("cadastro: moeda brasileira e quantidade chegam como números no contrato e
     assert.equal(writes.length, 1); assert.equal(writes[0].method, "POST");
     assert.equal(writes[0].payload.precoCusto, 10.5); assert.equal(writes[0].payload.precoVenda, 1234.56);
     assert.equal(writes[0].payload.estoqueMinimo, 1.25); assert.equal("empresaId" in writes[0].payload, false);
+    assert.equal("estoqueInicial" in writes[0].payload, false);
     assert.equal(stored().estoqueAtual, 8); // Nenhum saldo é enviado/editado.
 }));
+
+test("estoque inicial aceita quantidade fracionada e impede envio duplicado", () => withForm(async (page, writes) => {
+    await campo(page, "Nome").fill("Produto com saldo de abertura"); await precos(page);
+    const inicial = campo(page, "Estoque inicial");
+    assert.equal(await inicial.count(), 1);
+    await campo(page, "Unidade de medida").fill("KG");
+    await inicial.fill("2,375");
+    assert.equal(await page.getByText("Saldo após cadastro:", {exact: true}).count(), 1);
+    assert.match(await page.getByRole("dialog").innerText(), /2,375\s*KG/);
+    await campo(page, "Preço de venda").fill("10,00");
+    const botaoSalvar = page.getByRole("button", {name: "Cadastrar produto", exact: true});
+    await Promise.all([botaoSalvar.click(), botaoSalvar.click()]);
+    await page.getByTestId("salvo").filter({hasText: "42"}).waitFor();
+    assert.equal(writes.length, 1); assert.equal(writes[0].method, "POST");
+    assert.equal(writes[0].payload.estoqueInicial, 2.375);
+}, {viewport: {width: 390, height: 844}, query: "?delaySave=1"}));
+
+test("estoque inicial opcional respeita controle da empresa", () => withForm(async (page, writes) => {
+    await campo(page, "Nome").fill("Produto sem saldo inicial"); await precos(page);
+    assert.equal(await campo(page, "Estoque inicial").count(), 0);
+    await campo(page, "Preço de venda").fill("10,00"); await salvar(page);
+    await page.getByTestId("salvo").filter({hasText: "42"}).waitFor();
+    assert.equal("estoqueInicial" in writes[0].payload, false);
+}, {companyStockControl: false}));
+
+test("estoque inicial nao aparece na edicao de produto", () => withForm(async page => {
+    await precos(page);
+    assert.equal(await campo(page, "Estoque inicial").count(), 0);
+}, {query: "?editar=1"}));
 
 test("cadastro nao solicita nem envia modalidade adicional", () => withForm(async (page, writes) => {
     assert.equal(await page.getByLabel("Modalidade de venda").count(), 0);
@@ -247,6 +277,7 @@ test("sem controle de estoque, quantidade e botões ficam desabilitados e saldo 
     await campo(page, "Preço de venda").fill("10,50");
     await campo(page, "Estoque mínimo").fill("-1");
     await page.getByRole("switch", {name: "Controla estoque", exact: true}).uncheck();
+    assert.equal(await campo(page, "Estoque inicial").count(), 0);
     assert.equal(await campo(page, "Estoque mínimo").isDisabled(), true);
     assert.equal(await campo(page, "Estoque mínimo").getAttribute("aria-invalid"), "false");
     assert.equal(await page.getByRole("button", {name: "Aumentar estoque mínimo"}).isDisabled(), true);

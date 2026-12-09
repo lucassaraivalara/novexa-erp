@@ -82,6 +82,9 @@ public class ProdutoRequestDTO {
     @DecimalMin(value = "0.00", message = "O estoque mínimo não pode ser negativo.")
     @jakarta.validation.constraints.Digits(integer = 16, fraction = 3) private BigDecimal estoqueMinimo;
 
+    @DecimalMin(value = "0.00", message = "O estoque inicial não pode ser negativo.")
+    @jakarta.validation.constraints.Digits(integer = 16, fraction = 3) private BigDecimal estoqueInicial;
+
     private Boolean controlaEstoque;
     private Boolean ativo;
 
@@ -177,6 +180,14 @@ public class ProdutoRequestDTO {
 
     public void setEstoqueMinimo(BigDecimal estoqueMinimo) {
         this.estoqueMinimo = estoqueMinimo;
+    }
+
+    public BigDecimal getEstoqueInicial() {
+        return estoqueInicial;
+    }
+
+    public void setEstoqueInicial(BigDecimal estoqueInicial) {
+        this.estoqueInicial = estoqueInicial;
     }
 
     public Boolean getControlaEstoque() {

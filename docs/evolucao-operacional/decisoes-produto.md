@@ -22,9 +22,16 @@ O estado registrado descreve o produto nesta baseline e não autoriza alteraçã
 |---|---|---|---|
 | EVO-001 | Hierarquia da aba, distribuição das orientações, remoção dos controles +/- do Estoque mínimo e rótulo do saldo de Kit/Combo | Homologar a prévia e validar o fluxo real nos dois temas e larguras antes de alterar ProdutoForm | Aguardando Product Owner |
 | EVO-002 | Escopo para produto novo, Kit/Combo, ação com formulário não salvo e risco de saldo final desatualizado em concorrência | Começar por produto simples já persistido; preservar a rota e o serviço; decidir explicitamente o conflito antes de implementar | Aguardando Product Owner |
-| EVO-003 | Se haverá saldo inicial durante cadastro, momento, origem, motivo e comportamento de falha | Manter fora do cadastro atual até definição de regra | Proposta futura |
 | EVO-004 | Papéis e operações de permissões granulares de Produto | Não alterar autorização existente até definir matriz por papel e operação | Proposta futura |
 | EVO-005 | Campos, eventos, consulta e retenção de histórico de alterações de preço | Reutilizar trilha existente somente se cobrir o requisito; avaliar gap antes de desenhar | Proposta futura |
+
+## Decisão aprovada — EVO-003 (2026-12-09)
+
+- **Decisão do Product Owner:** oferecer estoque inicial opcional no cadastro completo de produto, na aba Preços e estoque.
+- Quantidade positiva é registrada após a criação do produto como uma única entrada `MANUAL` no histórico, dentro da mesma transação do cadastro, com usuário, empresa e motivo operacional; zero ou campo vazio não gera movimento.
+- O backend continua sendo a autoridade: requer controles de estoque empresarial e individual habilitados, produto simples ativo e usuário autenticado. Kits/Combos não recebem entrada física por esse fluxo.
+- Edição não envia nem altera estoque inicial histórico. Produtos existentes continuam usando Ajustar saldo. Nenhuma migration, regra de custo ou política de estoque negativo foi adicionada.
+- **Estado:** implementação local em `feat/evo-003-estoque-inicial`, aguardando homologação; sem push ou deploy.
 
 ## Registro de nova decisão
 

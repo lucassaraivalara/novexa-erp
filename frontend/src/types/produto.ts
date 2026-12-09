@@ -55,6 +55,7 @@ export type ProdutoInput = {
     unidadeMedida: string;
     precoCusto: number;
     precoVenda: number;
+    estoqueInicial?: number;
     estoqueMinimo: number;
     controlaEstoque: boolean;
     ativo: boolean;

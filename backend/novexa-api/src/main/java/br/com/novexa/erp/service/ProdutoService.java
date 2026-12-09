@@ -1,7 +1,9 @@
 package br.com.novexa.erp.service;
 
 import br.com.novexa.erp.entity.EmpresaEntity;
+import br.com.novexa.erp.entity.OrigemMovimentacaoEstoque;
 import br.com.novexa.erp.entity.ProdutoEntity;
+import br.com.novexa.erp.entity.TipoMovimentacaoEstoque;
 import br.com.novexa.erp.exception.ProdutoCodigoDuplicadoException;
 import br.com.novexa.erp.exception.ProdutoInvalidoException;
 import br.com.novexa.erp.exception.ProdutoNotFoundException;
@@ -55,6 +57,7 @@ public class ProdutoService {
     private final br.com.novexa.erp.repository.UsuarioRepository usuarios;
     private final br.com.novexa.erp.repository.ProdutoAuditoriaRepository auditoria;
     private final ProdutoImagemLimpezaService limpezaImagens;
+    private final MovimentacaoEstoqueService movimentacaoEstoque;
 
     public ProdutoService(
             ProdutoRepository produtoRepository,
@@ -67,7 +70,8 @@ public class ProdutoService {
             br.com.novexa.erp.repository.ProdutoFornecedorRepository vinculosFornecedores,
             br.com.novexa.erp.repository.UsuarioRepository usuarios,
             br.com.novexa.erp.repository.ProdutoAuditoriaRepository auditoria,
-            ProdutoImagemLimpezaService limpezaImagens
+            ProdutoImagemLimpezaService limpezaImagens,
+            MovimentacaoEstoqueService movimentacaoEstoque
     ) {
         this.produtoRepository = produtoRepository;
         this.empresaService = empresaService;
@@ -78,6 +82,7 @@ public class ProdutoService {
         this.usuarios = usuarios;
         this.auditoria = auditoria;
         this.limpezaImagens = limpezaImagens;
+        this.movimentacaoEstoque = movimentacaoEstoque;
     }
 
     @Transactional
@@ -92,10 +97,30 @@ public class ProdutoService {
 
     @Transactional
     public ProdutoEntity salvar(ProdutoEntity produto, Long empresaId, Long fornecedorId, br.com.novexa.erp.dto.ProdutoRequestDTO classificacao) {
-        produto.setEmpresa(buscarEmpresa(empresaId));
+        return salvar(produto, empresaId, fornecedorId, classificacao, null);
+    }
+
+    @Transactional
+    public ProdutoEntity salvar(ProdutoEntity produto, Long empresaId, Long fornecedorId,
+            br.com.novexa.erp.dto.ProdutoRequestDTO classificacao, Long usuarioId) {
+        EmpresaEntity empresa = buscarEmpresa(empresaId);
+        BigDecimal estoqueInicial = classificacao == null ? null : classificacao.getEstoqueInicial();
+        produto.setEmpresa(empresa);
         aplicarClassificacao(produto, empresaId, classificacao);
         produto.setFornecedorPrincipal(buscarFornecedor(fornecedorId, empresaId));
         prepararDados(produto, null);
+        if (estoqueInicial != null && estoqueInicial.signum() > 0) {
+            if (!Boolean.TRUE.equals(empresa.getControlaEstoque()))
+                throw new ProdutoInvalidoException("O controle de estoque está desativado para esta empresa.");
+            if (!Boolean.TRUE.equals(produto.getControlaEstoque()))
+                throw new ProdutoInvalidoException("Produto sem controle de estoque não recebe estoque inicial.");
+            if (produto.isComposto())
+                throw new ProdutoInvalidoException("Kit/Combo não recebe estoque físico. Movimente os componentes.");
+            if (!Boolean.TRUE.equals(produto.getAtivo()))
+                throw new ProdutoInvalidoException("Produto inativo não recebe estoque inicial.");
+            if (usuarioId == null)
+                throw new ProdutoInvalidoException("Informe o usuário responsável pelo estoque inicial.");
+        }
         validarCodigosDuplicados(produto, empresaId, null);
 
         // Mesma ordem da edição: componentes antes do numerador adquirido no INSERT.
@@ -106,6 +131,11 @@ public class ProdutoService {
         var salvo=produtoRepository.save(produto);
         if (classificacao != null) composicoes.gravar(salvo, classificacao);
         if (classificacao != null) gravarVinculos(salvo, empresaId, classificacao);
+        if (estoqueInicial != null && estoqueInicial.signum() > 0) {
+            movimentacaoEstoque.movimentar(empresaId, salvo.getId(), usuarioId,
+                    TipoMovimentacaoEstoque.ENTRADA, OrigemMovimentacaoEstoque.MANUAL,
+                    estoqueInicial, "Estoque inicial no cadastro do produto");
+        }
         return salvo;
     }
 

@@ -43,13 +43,16 @@ class ProdutoServiceTest {
     @Mock private br.com.novexa.erp.repository.UsuarioRepository usuarios;
     @Mock private ProdutoImagemLimpezaService limpezaImagens;
     @Mock private CatalogoPublicoLojaService catalogoPublicoLojaService;
+    @Mock private MovimentacaoEstoqueService movimentacaoEstoque;
+    @Mock private ComposicaoProdutoService composicoes;
     private ProdutoService produtoService;
 
     @BeforeEach
     void configurar() {
-                produtoService = new ProdutoService(produtoRepository, empresaService, arquivoStorageService, fornecedorRepository, org.mockito.Mockito.mock(br.com.novexa.erp.repository.CategoriaProdutoRepository.class), org.mockito.Mockito.mock(br.com.novexa.erp.repository.SubcategoriaProdutoRepository.class), org.mockito.Mockito.mock(br.com.novexa.erp.repository.MarcaRepository.class), org.mockito.Mockito.mock(br.com.novexa.erp.repository.ProdutoFornecedorRepository.class), usuarios, org.mockito.Mockito.mock(br.com.novexa.erp.repository.ProdutoAuditoriaRepository.class), limpezaImagens);
+                produtoService = new ProdutoService(produtoRepository, empresaService, arquivoStorageService, fornecedorRepository, org.mockito.Mockito.mock(br.com.novexa.erp.repository.CategoriaProdutoRepository.class), org.mockito.Mockito.mock(br.com.novexa.erp.repository.SubcategoriaProdutoRepository.class), org.mockito.Mockito.mock(br.com.novexa.erp.repository.MarcaRepository.class), org.mockito.Mockito.mock(br.com.novexa.erp.repository.ProdutoFornecedorRepository.class), usuarios, org.mockito.Mockito.mock(br.com.novexa.erp.repository.ProdutoAuditoriaRepository.class), limpezaImagens, movimentacaoEstoque);
         org.springframework.test.util.ReflectionTestUtils.setField(produtoService,
                 "catalogoPublicoLojaService", catalogoPublicoLojaService);
+        org.springframework.test.util.ReflectionTestUtils.setField(produtoService, "composicoes", composicoes);
     }
 
     @Test
@@ -72,6 +75,76 @@ class ProdutoServiceTest {
         assertThat(produtoSalvo.getUnidadeMedida()).isEqualTo("UN");
         assertThat(produtoSalvo.getPrecoVenda()).isEqualByComparingTo("19.90");
         assertThat(produtoSalvo.getEstoqueAtual()).isEqualByComparingTo("0.000");
+    }
+
+    @Test
+    void deveRegistrarUmaEntradaInicialComUsuarioEPrecisaoFracionada() {
+        EmpresaEntity empresa = criarEmpresa(2L);
+        ProdutoEntity produto = criarProduto();
+        var pedido = new br.com.novexa.erp.dto.ProdutoRequestDTO();
+        pedido.setEstoqueInicial(new BigDecimal("2.375"));
+        when(empresaService.buscarPorId(2L)).thenReturn(empresa);
+        when(produtoRepository.existsByEmpresaIdAndCodigoInterno(2L, "SKU-001")).thenReturn(false);
+        when(produtoRepository.existsByEmpresaIdAndCodigoBarras(2L, "7891234567890")).thenReturn(false);
+        when(produtoRepository.save(any(ProdutoEntity.class))).thenAnswer(invocacao -> {
+            ProdutoEntity salvo = invocacao.getArgument(0);
+            salvo.setId(42L);
+            return salvo;
+        });
+
+        produtoService.salvar(produto, 2L, null, pedido, 3L);
+
+        verify(movimentacaoEstoque, org.mockito.Mockito.times(1)).movimentar(
+                eq(2L), eq(42L), eq(3L), eq(br.com.novexa.erp.entity.TipoMovimentacaoEstoque.ENTRADA),
+                eq(br.com.novexa.erp.entity.OrigemMovimentacaoEstoque.MANUAL),
+                eq(new BigDecimal("2.375")), eq("Estoque inicial no cadastro do produto"));
+    }
+
+    @Test
+    void naoRegistraEstoqueInicialSeControleDaEmpresaEstiverDesativado() {
+        EmpresaEntity empresa = criarEmpresa(2L);
+        empresa.setControlaEstoque(false);
+        var pedido = new br.com.novexa.erp.dto.ProdutoRequestDTO();
+        pedido.setEstoqueInicial(BigDecimal.ONE);
+        when(empresaService.buscarPorId(2L)).thenReturn(empresa);
+
+        assertThatThrownBy(() -> produtoService.salvar(criarProduto(), 2L, null, pedido, 3L))
+                .isInstanceOf(ProdutoInvalidoException.class)
+                .hasMessage("O controle de estoque está desativado para esta empresa.");
+        verify(produtoRepository, never()).save(any(ProdutoEntity.class));
+        verify(movimentacaoEstoque, never()).movimentar(any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void naoRegistraEstoqueInicialParaProdutoSemControleDeEstoque() {
+        EmpresaEntity empresa = criarEmpresa(2L);
+        ProdutoEntity produto = criarProduto();
+        produto.setControlaEstoque(false);
+        var pedido = new br.com.novexa.erp.dto.ProdutoRequestDTO();
+        pedido.setEstoqueInicial(BigDecimal.ONE);
+        when(empresaService.buscarPorId(2L)).thenReturn(empresa);
+
+        assertThatThrownBy(() -> produtoService.salvar(produto, 2L, null, pedido, 3L))
+                .isInstanceOf(ProdutoInvalidoException.class)
+                .hasMessage("Produto sem controle de estoque não recebe estoque inicial.");
+        verify(produtoRepository, never()).save(any(ProdutoEntity.class));
+        verify(movimentacaoEstoque, never()).movimentar(any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void naoRegistraEstoqueInicialParaKitOuCombo() {
+        EmpresaEntity empresa = criarEmpresa(2L);
+        ProdutoEntity produto = criarProduto();
+        produto.setComposto(true);
+        var pedido = new br.com.novexa.erp.dto.ProdutoRequestDTO();
+        pedido.setEstoqueInicial(BigDecimal.ONE);
+        when(empresaService.buscarPorId(2L)).thenReturn(empresa);
+
+        assertThatThrownBy(() -> produtoService.salvar(produto, 2L, null, pedido, 3L))
+                .isInstanceOf(ProdutoInvalidoException.class)
+                .hasMessage("Kit/Combo não recebe estoque físico. Movimente os componentes.");
+        verify(produtoRepository, never()).save(any(ProdutoEntity.class));
+        verify(movimentacaoEstoque, never()).movimentar(any(), any(), any(), any(), any(), any(), any());
     }
 
     @ParameterizedTest
