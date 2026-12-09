@@ -55,7 +55,7 @@ class CatalogoPublicacaoManualTest {
         publicacao.setPublicado(true);
         publicacao.atribuirProductRefLegadoConfirmado("ref-piloto", true);
         publicados.add(publicacao);
-        when(disponibilidade.avaliar(produto)).thenReturn(new DisponibilidadeLojaVirtualService.Resultado(
+        when(disponibilidade.avaliar(produto, true)).thenReturn(new DisponibilidadeLojaVirtualService.Resultado(
                 new ElegibilidadePublicacaoService.Resultado(null), DisponibilidadeLojaVirtualService.Estado.UNCONTROLLED,
                 null, null));
         when(imagens.obterUrlPublica(null, empresa.getId(), produto.getId())).thenReturn(null);

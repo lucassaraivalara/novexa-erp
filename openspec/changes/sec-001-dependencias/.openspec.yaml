@@ -1,0 +1,5 @@
+schema: spec-driven
+skip_specs: true
+created: 2026-12-09
+goal: Qualificar a candidata SEC-001 para integração sem ampliar o escopo de
+  dependências.
