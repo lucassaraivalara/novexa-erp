@@ -1,0 +1,215 @@
+{
+  "release": "0.4.0",
+  "status": "published",
+  "approvedCandidate": "24fa6d0a04b959c1d853e0f37e0f04f0caa5504e",
+  "functionalCommit": "b6d046a23d2b977dc0d7dd81f0df187fd34ac046",
+  "tag": "0.4.0",
+  "scope": [
+    "EVO-002",
+    "EVO-003",
+    "SEC-001",
+    "EVO-005"
+  ],
+  "backend": {
+    "checkedUtc": "2026-12-09T22:39:13.278147+00:00",
+    "image": "novexa-api:0.4.0-b6d046a",
+    "imageId": "sha256:21dd29cca1592985a3e308fad2dfe3ad0560eee8e7b56974795696a7234a79b9",
+    "health": "healthy",
+    "restartCount": 0,
+    "oomKilled": false,
+    "errors": 0
+  },
+  "artifact": {
+    "manifestDigest": "sha256:7c5dfa8855c1499c49449e7c4796261f57d9ca314890db659613d2ba06fc1e5d",
+    "configDigest": "sha256:21dd29cca1592985a3e308fad2dfe3ad0560eee8e7b56974795696a7234a79b9",
+    "architecture": "arm64",
+    "os": "linux",
+    "labels": {
+      "com.novexa.flyway.migrations": "V1-V63-except-V54,V71-V85",
+      "org.opencontainers.image.revision": "b6d046a23d2b977dc0d7dd81f0df187fd34ac046",
+      "org.opencontainers.image.title": "Novexa ERP API",
+      "org.opencontainers.image.version": "0.4.0"
+    },
+    "archiveSha256": "5c4ad7156656b494c94ce2f66f56484f0224846495f2faac6ad9ad1df4f8ca9a"
+  },
+  "jarSha256": "259a6ae0bf39f8ecc943014b91bca315c9b655ce367041129fd64dfa82d81843",
+  "frontend": {
+    "routes": [
+      {
+        "path": "/",
+        "status": 200
+      },
+      {
+        "path": "/produtos",
+        "status": 200
+      },
+      {
+        "path": "/estoque",
+        "status": 200
+      },
+      {
+        "path": "/financeiro",
+        "status": 200
+      }
+    ],
+    "entryAsset": "/assets/index-DcPwMwrX.js",
+    "version": "0.4.0",
+    "productionApiConfirmed": true,
+    "deployment": "dpl_4eGbQ5YoX1HmkgjFhzK1yCsBj933",
+    "sourceCommit": "b6d046a23d2b977dc0d7dd81f0df187fd34ac046",
+    "note": "Deployment do pacote funcional. Commits documentais descendentes na main podem gerar novo deployment equivalente, sem alterar a tag ou o backend."
+  },
+  "productionSmoke": [
+    {
+      "path": "/actuator/health/readiness",
+      "method": "GET",
+      "status": 200,
+      "invalidToken": false
+    },
+    {
+      "path": "/actuator/health/liveness",
+      "method": "GET",
+      "status": 200,
+      "invalidToken": false
+    },
+    {
+      "path": "/produtos",
+      "method": "GET",
+      "status": 401,
+      "invalidToken": false
+    },
+    {
+      "path": "/produtos",
+      "method": "GET",
+      "status": 401,
+      "invalidToken": true
+    },
+    {
+      "path": "/actuator/env",
+      "method": "GET",
+      "status": 401,
+      "invalidToken": false
+    },
+    {
+      "path": "/auth/login",
+      "method": "OPTIONS",
+      "status": 200,
+      "invalidToken": false
+    }
+  ],
+  "backup": {
+    "manager": "novexa-postgres-backup-v1",
+    "created_utc": "2026-12-09T22:21:01+00:00",
+    "bytes": 1787713,
+    "sha256": "1a7e9f0bb3b408da992c30550473eeb76857c2b5659e78cd185b0b5b770a7f47",
+    "server_version": "17.6",
+    "client_major": 17,
+    "format": "custom",
+    "validation": "archive-read-ok",
+    "bootstrap_roles": [
+      "anon",
+      "authenticated",
+      "authenticator",
+      "dashboard_user",
+      "pgbouncer",
+      "service_role",
+      "supabase_admin",
+      "supabase_auth_admin",
+      "supabase_etl_admin",
+      "supabase_privileged_role",
+      "supabase_read_only_user",
+      "supabase_realtime_admin",
+      "supabase_replication_admin",
+      "supabase_storage_admin"
+    ],
+    "filename": "novexa-postgres-20261209T222059Z-7e18c95a.dump",
+    "removed": 0
+  },
+  "backupSidecarSha256": "94cf6bd18d6de1deb72818610d5d40bbcf072a0c049801274c54389849468614",
+  "restore": {
+    "version": "PostgreSQL 17.6 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 15.2.0, 64-bit",
+    "migrations": 75,
+    "latest": 83,
+    "invalidForeignKeys": 0,
+    "foreignKeys": 203,
+    "invalidIndexes": 0,
+    "extensions": [
+      {
+        "extname": "pg_stat_statements",
+        "extversion": "1.11"
+      },
+      {
+        "extname": "pgcrypto",
+        "extversion": "1.3"
+      },
+      {
+        "extname": "plpgsql",
+        "extversion": "1.0"
+      },
+      {
+        "extname": "supabase_vault",
+        "extversion": "0.3.1"
+      },
+      {
+        "extname": "uuid-ossp",
+        "extversion": "1.1"
+      }
+    ]
+  },
+  "rollback": {
+    "status": 200,
+    "healthUp": true,
+    "probe": "container loopback"
+  },
+  "flyway": {
+    "appliedCount": 77,
+    "latest": "85",
+    "appliedThisRelease": [
+      {
+        "version": "84",
+        "checksum": -2029102426,
+        "success": true
+      },
+      {
+        "version": "85",
+        "checksum": -516166096,
+        "success": true
+      }
+    ],
+    "invalidForeignKeys": 0,
+    "invalidIndexes": 0,
+    "baselineChecksumsPreserved": true
+  },
+  "preservation": {
+    "originalEntries": 470,
+    "statusSha256": "a2169dea18b6651cff67053211b8410685de9da378db67a32abf3a2189facb29",
+    "preserved": true,
+    "worktreeCount": 45,
+    "onlyAuthorizedWorktreesChanged": {
+      "C:/Users/lucas/IdeaProjects/novexa-erp/.worktrees/regularize-main-0.2.0-v81": {
+        "before": "ce74133dacef2cc3b2614a586c2dd82d0264d891",
+        "after": "b6d046a23d2b977dc0d7dd81f0df187fd34ac046"
+      },
+      "C:/Users/lucas/IdeaProjects/novexa-erp/.worktrees/release-consolidation-001": {
+        "before": "24fa6d0a04b959c1d853e0f37e0f04f0caa5504e",
+        "after": "b6d046a23d2b977dc0d7dd81f0df187fd34ac046"
+      }
+    }
+  },
+  "equivalence": {
+    "approvedCommit": "24fa6d0a04b959c1d853e0f37e0f04f0caa5504e",
+    "releaseCommit": "b6d046a23d2b977dc0d7dd81f0df187fd34ac046",
+    "runtimeEntries": 735,
+    "runtimeDifferences": []
+  },
+  "rollbackScript": "/home/ubuntu/novexa-publication-0.4.0-b6d046a/rollback.sh",
+  "githubRelease": {
+    "id": 475919338,
+    "html_url": "https://github.com/lucassaraivalara/novexa-erp/releases/tag/0.4.0",
+    "tag_name": "0.4.0",
+    "target_commitish": "b6d046a23d2b977dc0d7dd81f0df187fd34ac046",
+    "published_at": "2026-12-09T22:40:36Z",
+    "draft": false,
+    "prerelease": false
+  }
+}

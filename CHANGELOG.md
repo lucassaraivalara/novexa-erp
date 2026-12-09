@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 (09/12/2026)
+
+- EVO-002: ajuste contextual de estoque no cadastro de produto, com proteção contra saldo desatualizado.
+- EVO-003: estoque inicial opcional e movimentação transacional correspondente.
+- SEC-001: atualizações de segurança de dependências e correção da fixture de teste preexistente.
+- EVO-005: histórico de preços e custos calculados de Kit/Combo, incluindo componentes e alterações de composição; Flyway V84/V85.
+- Homologação aprovada pelo PO; imagem ARM64, backup/restore e rollback qualificados. Sem EVO-004, Spring Boot 4 ou alterações do Site-Loja. Evidências em `docs/deploy/RELEASE_CONSOLIDATION_001.md`.
+
 ## 0.1.0-rc.1 (16/11/2026, candidata local, não publicada)
 
 - Taxa de entrega opcional no PDV, preservada no rascunho, contratos e histórico.

@@ -1,8 +1,12 @@
-## Estado live e candidata consolidada (09/12/2026)
+## Produção 0.4.0 publicada (09/12/2026)
+
+EVO-002, EVO-003, SEC-001 e EVO-005 publicadas após homologação formal do PO e gates de imagem/backup/restore/rollback. Commit funcional e tag `0.4.0`: `b6d046a23d2b977dc0d7dd81f0df187fd34ac046`. Backend ARM64 healthy/readiness 200; frontend Vercel `dpl_4eGbQ5YoX1HmkgjFhzK1yCsBj933` READY; PostgreSQL 17.6 com 77 migrations até V85. Backup integral restaurado e backend anterior validado sobre V85; sem downgrade ou restore automático. [Manifesto, hashes, smoke e limites](../deploy/RELEASE_CONSOLIDATION_001.md).
+
+## Preflight anterior à publicação 0.4.0
 
 Consulta live RELEASE-CONSOLIDATION-001: frontend ERP 0.3.4 em `ab6107d`, deployment `dpl_6VXap3UCX9nTarn1nrNp34BPXkWH`; backend Oracle 0.3.3 em `33d7a91`, healthy/readiness 200; PostgreSQL 17.6, 75 migrations válidas até V83. Os registros 0.3.2 abaixo são históricos. Tags 0.3.5/0.3.6 ausentes na consulta remota.
 
-Candidata `release/consolidation-001`, proposta 0.4.0-rc.1: EVO-002, EVO-003, SEC-001 e EVO-005 integradas e qualificadas localmente, com V84/V85 ainda não produtivas. Homologação final do PO e gates de publicação pendentes. [Composição, evidências, ambiente e continuidade](../deploy/RELEASE_CONSOLIDATION_001.md).
+A candidata `release/consolidation-001`/`24fa6d0a` reuniu EVO-002/003, SEC-001 e EVO-005. Homologação do PO e gates foram concluídos; V84/V85 estão produtivas conforme registro acima. [Composição e evidências](../deploy/RELEASE_CONSOLIDATION_001.md).
 
 ## Registro histórico: Novexa ERP 0.3.2 (07/12/2026)
 

@@ -1,6 +1,10 @@
 # Publicação do Novexa: Oracle Cloud VM / Docker
 
-## Produção identificada em 09/12/2026
+## Produção 0.4.0 (09/12/2026)
+
+Publicação autorizada após homologação da candidata `24fa6d0a`, com EVO-002/003, SEC-001 e EVO-005. Commit/tag funcional `b6d046a`/`0.4.0`. Backend ARM64 `novexa-api:0.4.0-b6d046a`, manifesto OCI `sha256:7c5dfa8855c1499c49449e7c4796261f57d9ca314890db659613d2ba06fc1e5d`, healthy/readiness 200; frontend Vercel `dpl_4eGbQ5YoX1HmkgjFhzK1yCsBj933` READY. PostgreSQL 17.6 com V84/V85 aplicadas e 77 migrations válidas. Backup fresco integral restaurado; rollback 0.3.3 validado mantendo V85. Sem vendas ou movimentações reais para testes, sem alteração do Site-Loja. [Manifesto e procedimento](RELEASE_CONSOLIDATION_001.md), [evidência estruturada](RELEASE_MANIFEST_0.4.0.json).
+
+## Preflight anterior à publicação 0.4.0
 
 Preflight live da RELEASE-CONSOLIDATION-001 confirmou backend `novexa-api:hotfix-0.3.3-33d7a91`, revisão OCI `33d7a91`, healthy/readiness 200, PostgreSQL 17.6 e 75 migrations até V83/checksum `1768329388`. Frontend Vercel 0.3.4, deployment `dpl_6VXap3UCX9nTarn1nrNp34BPXkWH`, SHA `ab6107d`. Nenhuma publicação 0.3.5/0.3.6 comprovada; tags remotas ausentes. A candidata consolidada 0.4.0-rc.1 ainda não foi publicada. [Manifesto e gates pendentes](RELEASE_CONSOLIDATION_001.md), [metadados sem credenciais](consolidation001-production-preflight.json).
 

@@ -18,3 +18,7 @@
 
 - [x] 4.1 Recorded PostgreSQL and frontend results plus JJWT and Spring Boot 4 follow-up risks in this OpenSpec change; validated status and task tracking.
 - [x] 4.2 Committed the qualification on `fix/sec-001-dependencias`; verified the clean branch and parent `70be933`. No push or deployment was performed.
+
+## Consolidated publication
+
+Included in the PO-approved 0.4.0 release on 2026-12-09, functional commit/tag `b6d046a`/`0.4.0`. ARM64 image, full backup restore and previous-backend compatibility with V85 passed. The six version-pinned assertions and residual JJWT/Spring Boot risks remain documented and unchanged. Final evidence: `docs/deploy/RELEASE_MANIFEST_0.4.0.json`.
