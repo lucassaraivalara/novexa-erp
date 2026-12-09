@@ -709,6 +709,12 @@ export default function Sidebar({
                             />
                         </Stack>
                     )}
+                    <Typography
+                        component="p"
+                        sx={{ px: 2, py: 1, textAlign: "center", fontSize: "11px", color: tokens.sidebarText.secondary }}
+                    >
+                        NOVEXA ERP · v{import.meta.env.VITE_APP_VERSION}
+                    </Typography>
                 </Box>
             </Stack>
         );

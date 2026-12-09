@@ -938,21 +938,20 @@ function ProdutoForm({
                     </PainelAbaProduto>
 
                     <PainelAbaProduto indice={1} ativo={rapido || abaAtual === 1} semAbas={rapido}>
-                    <><Stack spacing={1.5}>
+                    <><Stack spacing={1}>
                         <Typography variant="subtitle2">
                             {rapido ? "Preços" : "Preços"}
                         </Typography>
-
-                        <Divider/>
 
                         <Box
                             sx={{
                                 display: "grid",
                                 gridTemplateColumns: {
                                     xs: "1fr",
-                                    sm: rapido ? "1fr 1fr" : "180px 1fr 1fr",
+                                    sm: rapido ? "1fr 1fr" : "minmax(140px, .7fr) minmax(0, 1fr) minmax(0, 1fr)",
                                 },
-                                gap: 1.5,
+                                gap: { xs: 1.5, md: 2 },
+                                alignItems: "start",
                             }}
                         >
                             <TextField
@@ -983,8 +982,6 @@ function ProdutoForm({
                                     },
                                 }}
                             />
-                            <Stack spacing={0.5} sx={{ minWidth: 0, ...(rapido ? {} : { px: 1.25, py: 1, border: 1, borderColor: "divider", borderRadius: 2 }) }}>
-                            {!rapido && <Typography variant="overline" color="text.secondary">Custo e aquisição</Typography>}
                             <CampoMonetario
                                 required={!composto}
                                 label="Preço de custo"
@@ -999,10 +996,7 @@ function ProdutoForm({
                                 placeholder="0,00"
                                 helperText={erros.precoCusto || (composto ? "Calculado pelos componentes; o preço de venda não altera este custo." : "Custo cadastrado. Até 2 casas decimais.")}
                             />
-                            </Stack>
 
-                            <Stack spacing={0.5} sx={{ minWidth: 0, ...(rapido ? {} : { px: 1.25, py: 1, border: 1, borderColor: "divider", borderRadius: 2 }) }}>
-                            {!rapido && <Typography variant="overline" color="text.secondary">Comercialização</Typography>}
                             <CampoMonetario
                                 required
                                 label="Preço de venda"
@@ -1016,26 +1010,23 @@ function ProdutoForm({
                                 helperText={erros.precoVenda || (composto ? "Definido por você, independente do custo e do preço da origem." : "Definido por você, independente do custo.")}
                                 placeholder="Ex.: 1.250,90…"
                             />
-                            </Stack>
                         </Box>
                     </Stack>
 
-                    {!rapido && <Stack spacing={1.5}>
+                    {!rapido && <Stack spacing={1}>
                         <Typography variant="subtitle2">
                             Estoque
                         </Typography>
-
-                        <Divider/>
 
                         <Box
                             sx={{
                                 display: "grid",
                                 gridTemplateColumns: {
                                     xs: "1fr",
-                                    sm: "minmax(240px, .85fr) 1fr",
+                                    sm: "minmax(0, 1fr) minmax(220px, .75fr)",
                                 },
-                                gap: 1.5,
-                                alignItems: "start",
+                                gap: { xs: 1.5, md: 3 },
+                                alignItems: "center",
                             }}
                         >
                             <Box
@@ -1046,10 +1037,7 @@ function ProdutoForm({
                                         "space-between",
                                     gap: 2,
                                     minHeight: 44,
-                                    px: 1.5,
-                                    border: 1,
-                                    borderColor: "divider",
-                                    borderRadius: 2,
+                                    py: 0.5,
                                 }}
                             >
                                 <Box>
@@ -1127,27 +1115,34 @@ function ProdutoForm({
 
                         <Box
                             sx={{
+                                display: "flex",
+                                alignItems: { xs: "flex-start", sm: "center" },
+                                justifyContent: "space-between",
+                                flexWrap: "wrap",
+                                columnGap: 3,
+                                rowGap: 0.5,
                                 px: 1.5,
                                 py: 1.25,
                                 bgcolor: "action.hover",
-                                borderRadius: 2,
+                                borderRadius: 1.5,
                             }}
                         >
-                            <Typography variant="body2">
-                                <strong>{composto ? "Disponibilidade virtual:" : "Saldo atual:"}</strong>{" "}
-                                {produto && !duplicando ? numeroParaCampo(produto.estoqueAtual, 3) : composto ? "Calculada após salvar a composição" : "0,000"}
-                                {produto && !duplicando && !composto ? ` ${formulario.unidadeMedida}` : ""}
-                            </Typography>
-
+                            <Box>
+                                <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                                    {composto ? "Disponibilidade calculada" : "Saldo atual:"}
+                                </Typography>
+                                <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.25, fontVariantNumeric: "tabular-nums" }}>
+                                    {produto && !duplicando ? numeroParaCampo(produto.estoqueAtual, 3) : composto ? "Calculada apÃ³s salvar a composiÃ§Ã£o" : "0,000"}
+                                    {produto && !duplicando && !composto && <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 0.75, fontWeight: 500 }}>{formulario.unidadeMedida}</Typography>}
+                                </Typography>
+                            </Box>
                             {composto && produto && !duplicando && Boolean(produto.saldoFisico) && <Typography variant="body2">
-                                <strong>Saldo físico residual do produto:</strong> {numeroParaCampo(produto.saldoFisico ?? 0, 3)} {formulario.unidadeMedida}
+                                <strong>Saldo fÃ­sico residual:</strong> {numeroParaCampo(produto.saldoFisico ?? 0, 3)} {formulario.unidadeMedida}
                             </Typography>}
-
-                            <Typography
-                                variant="caption"
-                                color="text.secondary"
-                            >
-                                A disponibilidade do composto vem dos componentes. Movimentos físicos e ajustes continuam na tela de Estoque.
+                            <Typography variant="caption" color="text.secondary" sx={{ maxWidth: { xs: "100%", sm: "46ch" } }}>
+                                {composto
+                                    ? "Disponibilidade calculada a partir dos componentes."
+                                    : "Consulta apenas. Movimentos e ajustes continuam na tela de Estoque."}
                             </Typography>
                         </Box>
                     </Stack>}
