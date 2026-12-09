@@ -1,6 +1,6 @@
 # EVO-001: Preços e estoque no cadastro de Produto
 
-**Estado:** implementação visual disponível para homologação local.
+**Estado:** implementação visual homologada pelo Product Owner; release 0.3.4 autorizada.
 **Origem:** observações do Product Owner durante implantação de cliente.
 **Área autorizada:** somente a aba Preços e estoque do cadastro completo de Produto.
 
@@ -95,5 +95,14 @@ Nenhum teste ou captura da aplicação real foi executado nesta etapa documental
 - Branch/worktree: feat/evolucao-operacional / .worktrees/evolucao-operacional.
 - Arquivos do produto alterados: nenhum.
 - Testes: não executados; entrega de diagnóstico e proposta apenas.
-- Estado: proposta pronta, pendente de homologação e autorização de implementação.
+- Estado: implementação concluída e homologada; publicação na release 0.3.4 autorizada.
 - Parecer técnico: condensar o agrupamento visual, destacar saldo com sua semântica e preservar as orientações acessíveis. Conferir discrepâncias visuais com o Product Owner antes de alterar o formulário.
+
+## Registro de homologação para a release 0.3.4
+
+- Aprovação visual do Product Owner: 2026-12-09.
+- Base produtiva: `33d7a91fd4daabec916eab88e3add90cf32a2bcb` (ERP 0.3.3; Flyway V83).
+- Commit EVO-001 homologado: `a7cdaf3c3215668abb5183847a40d8d67a3bd0c1`.
+- Escopo funcional: somente a apresentação da aba Preços e estoque. Backend, API, dados e schema permanecem inalterados.
+- Release 0.3.4: publicação do frontend Novexa ERP; backend 0.3.3 e Flyway V83 preservados.
+- EVO-002 permanece fora desta release.
