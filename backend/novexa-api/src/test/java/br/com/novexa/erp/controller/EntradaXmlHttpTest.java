@@ -109,6 +109,12 @@ class EntradaXmlHttpTest extends EntradaMercadoriaHttpTest {
         assertThat(produtos.findById(produto.getId()).orElseThrow().getPrecoCusto()).isEqualByComparingTo("2");
         operacao(id, "confirmar").andExpect(status().isOk()); operacao(id, "confirmar").andExpect(status().isOk());
         assertThat(saldo(produto)).isEqualByComparingTo("12.125"); assertThat(movimentos.count()).isEqualTo(1);
+        assertThat(auditorias.findByEmpresaIdAndProdutoIdOrderByDataHoraDescIdDesc(empresa.getId(), produto.getId()))
+                .filteredOn(a -> "preco_custo".equals(a.campo)).singleElement().satisfies(a -> {
+                    assertThat(a.valorAnterior).isEqualTo("2.00");
+                    assertThat(a.valorNovo).isEqualTo("3.50");
+                    assertThat(a.origem).isEqualTo(br.com.novexa.erp.entity.OrigemHistoricoPrecoProduto.ENTRADA_MERCADORIA_XML);
+                });
         operacao(id, "cancelar").andExpect(status().isOk()); assertThat(saldo(produto)).isEqualByComparingTo("10");
     }
     @Test void xmlChaveObrigatoriaEQuantidadesCustosValidados() throws Exception {

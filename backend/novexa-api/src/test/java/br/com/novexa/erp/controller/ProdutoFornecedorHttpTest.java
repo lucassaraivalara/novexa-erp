@@ -128,6 +128,31 @@ class ProdutoFornecedorHttpTest {
         assertThat(p.getPrecoVenda()).isEqualByComparingTo("10");
     }
 
+    @Test void historicoDePrecosExigeAutenticacaoIsolaTenantERetornaHistoricoPaginado() throws Exception {
+        long id = criar(tokenA, Map.of());
+        mvc.perform(get("/produtos/" + id + "/historico-precos"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/produtos/" + id + "/historico-precos").header("Authorization", tokenB))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/produtos/" + id + "/historico-precos").header("Authorization", tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.precoCustoAtual").value(3))
+                .andExpect(jsonPath("$.precoVendaAtual").value(10))
+                .andExpect(jsonPath("$.historico.totalItems").value(0));
+
+        mvc.perform(put("/produtos/" + id).header("Authorization", tokenA).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(dados(Map.of("precoCusto", "4.50", "precoVenda", "12.00")))))
+                .andExpect(status().isOk());
+        mvc.perform(get("/produtos/" + id + "/historico-precos").header("Authorization", tokenA)
+                        .param("tipo", "CUSTO").param("page", "0").param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.historico.totalItems").value(1))
+                .andExpect(jsonPath("$.historico.items[0].tipo").value("CUSTO"))
+                .andExpect(jsonPath("$.historico.items[0].valorAnterior").value(3))
+                .andExpect(jsonPath("$.historico.items[0].valorNovo").value(4.5))
+                .andExpect(jsonPath("$.historico.items[0].origem").value("CADASTRO_PRODUTO"));
+    }
+
     long criar(String token, Map<String, Object> extras) throws Exception {
         var r = mvc.perform(post("/produtos").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
             .content(json.writeValueAsBytes(dados(extras)))).andExpect(status().isCreated()).andReturn();

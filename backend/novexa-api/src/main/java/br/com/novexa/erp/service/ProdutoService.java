@@ -153,6 +153,78 @@ public class ProdutoService {
     }
 
     @Transactional(readOnly = true)
+    public br.com.novexa.erp.dto.ProdutoHistoricoPrecoResponseDTO consultarHistoricoPrecos(
+            Long produtoId, Long empresaId, String tipo, int page, int size) {
+        var produto = buscarPorId(produtoId, empresaId);
+        var campos = switch (tipo == null ? "TODOS" : tipo.trim().toUpperCase(Locale.ROOT)) {
+            case "TODOS" -> List.of("preco_custo", "preco_venda");
+            case "CUSTO" -> List.of("preco_custo");
+            case "VENDA" -> List.of("preco_venda");
+            default -> throw br.com.novexa.erp.util.Paginacao.invalida("tipo deve ser TODOS, CUSTO ou VENDA.");
+        };
+        var pageable = br.com.novexa.erp.util.Paginacao.criar(page, size, "dataHora,desc",
+                Set.of("dataHora"), org.springframework.data.domain.Sort.Direction.DESC);
+        var pagina = auditoria.listarHistoricoPrecos(empresaId, produtoId, campos, pageable);
+        var ultimaAlteracao = auditoria
+                .findFirstByEmpresaIdAndProdutoIdAndOrigemIsNotNullAndCampoInOrderByDataHoraDescIdDesc(
+                        empresaId, produtoId, List.of("preco_custo", "preco_venda"))
+                .map(a -> a.dataHora)
+                .orElse(null);
+        var historico = br.com.novexa.erp.dto.PaginaResponseDTO.de(pagina, a ->
+                new br.com.novexa.erp.dto.ProdutoHistoricoPrecoResponseDTO.Item(
+                        a.id,
+                        "preco_custo".equals(a.campo) ? "CUSTO" : "VENDA",
+                        new BigDecimal(a.valorAnterior),
+                        new BigDecimal(a.valorNovo),
+                        percentualVariacao(new BigDecimal(a.valorAnterior), new BigDecimal(a.valorNovo)),
+                        a.dataHora,
+                        a.usuario.getNomeUsuario(),
+                        a.origem.name(),
+                        a.motivo));
+        return new br.com.novexa.erp.dto.ProdutoHistoricoPrecoResponseDTO(
+                produto.getId(), produto.getNome(), produto.getCodigoInterno(),
+                produto.getCustoCalculado(), produto.getPrecoVenda(), ultimaAlteracao, historico);
+    }
+
+    private BigDecimal percentualVariacao(BigDecimal anterior, BigDecimal novo) {
+        if (anterior.signum() == 0) return null;
+        return novo.subtract(anterior).multiply(BigDecimal.valueOf(100))
+                .divide(anterior, 4, java.math.RoundingMode.HALF_UP);
+    }
+
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public void registrarHistoricoPreco(
+            ProdutoEntity produto,
+            String campo,
+            BigDecimal valorAnterior,
+            BigDecimal valorNovo,
+            Long usuarioId,
+            br.com.novexa.erp.entity.OrigemHistoricoPrecoProduto origem,
+            String motivo) {
+        if (valorAnterior == null || valorNovo == null || valorAnterior.compareTo(valorNovo) == 0) return;
+        if (!"preco_custo".equals(campo) && !"preco_venda".equals(campo))
+            throw new IllegalArgumentException("Campo de preço inválido para histórico.");
+        if (origem == null) throw new IllegalArgumentException("A origem da alteração de preço é obrigatória.");
+        if (usuarioId == null)
+            throw new ProdutoInvalidoException("Usuário autenticado obrigatório para registrar alteração de preço.");
+
+        var usuario = usuarios.findByIdAndEmpresaId(usuarioId, produto.getEmpresa().getId())
+                .orElseThrow(() -> new ProdutoInvalidoException(
+                        "Usuário responsável indisponível para registrar o histórico de preços."));
+        var registro = new br.com.novexa.erp.entity.ProdutoAuditoriaEntity();
+        registro.empresa = produto.getEmpresa();
+        registro.produto = produto;
+        registro.campo = campo;
+        registro.valorAnterior = valorAnterior.setScale(2).toPlainString();
+        registro.valorNovo = valorNovo.setScale(2).toPlainString();
+        registro.usuario = usuario;
+        registro.origem = origem;
+        registro.motivo = motivo;
+        registro.dataHora = br.com.novexa.erp.time.TempoNovexa.agora();
+        auditoria.save(registro);
+    }
+
+    @Transactional(readOnly = true)
     public List<ProdutoEntity> buscarPorTermo(Long empresaId, String termo) {
         buscarEmpresa(empresaId);
 
@@ -260,12 +332,15 @@ public class ProdutoService {
                                   Long fornecedorId, boolean fornecedorInformado, br.com.novexa.erp.dto.ProdutoRequestDTO classificacao,
                                   Long usuarioAuditoriaId) {
         // Ownership antes de qualquer validacao de composicao: produto de outra empresa deve 404.
-        ProdutoEntity produtoExistente = buscarPorId(id, empresaId);
+        buscarEmpresa(empresaId);
+        ProdutoEntity produtoExistente = produtoRepository.findByIdAndEmpresaIdWithLock(id, empresaId)
+                .orElseThrow(() -> new ProdutoNotFoundException("Produto não encontrado para a empresa informada."));
         if (classificacao != null && classificacao.getComponentes() != null) composicoes.bloquearEdicao(id, empresaId, classificacao.getComponentes());
         else if (composicoes != null) composicoes.bloquearEdicao(id,empresaId,java.util.List.of());
         var compostoAntes = produtoExistente.isComposto();
         var controlaEstoqueAntes = produtoExistente.getControlaEstoque();
         var precoCustoAntes = produtoExistente.getPrecoCusto();
+        var precoVendaAntes = produtoExistente.getPrecoVenda();
         var estoqueFisicoAntes = produtoExistente.getEstoqueAtual();
         var ativoAntes = produtoExistente.getAtivo();
         var composicaoVersaoAntes = produtoExistente.getComposicaoVersao();
@@ -308,12 +383,17 @@ public class ProdutoService {
         if (classificacao != null) composicoes.gravar(produtoExistente, classificacao);
         if (classificacao != null) validarVinculos(produtoExistente, empresaId, classificacao);
         var salvo = produtoRepository.save(produtoExistente);
+        if (!compostoAntes && !salvo.isComposto()) {
+            registrarHistoricoPreco(salvo, "preco_custo", precoCustoAntes, salvo.getPrecoCusto(),
+                    usuarioAuditoriaId, br.com.novexa.erp.entity.OrigemHistoricoPrecoProduto.CADASTRO_PRODUTO, null);
+        }
+        registrarHistoricoPreco(salvo, "preco_venda", precoVendaAntes, salvo.getPrecoVenda(),
+                usuarioAuditoriaId, br.com.novexa.erp.entity.OrigemHistoricoPrecoProduto.CADASTRO_PRODUTO, null);
         if (publicacoesLoja != null) publicacoesLoja.invalidarSeInelegivel(produtoExistente, usuarioAuditoriaId);
         if (classificacao != null) gravarVinculos(salvo, empresaId, classificacao);
         if (usuarioAuditoriaId != null) {
             registrarAuditoria(produtoExistente, "composto", compostoAntes, produtoExistente.isComposto(), usuarioAuditoriaId);
             if (!compostoAntes && produtoExistente.isComposto()) {
-                registrarAuditoria(produtoExistente, "preco_custo", precoCustoAntes, "0.00 (Kit/Combo)", usuarioAuditoriaId);
                 if (estoqueFisicoAntes != null && estoqueFisicoAntes.signum() != 0) {
                     registrarAuditoria(produtoExistente, "saldo_fisico_residual", estoqueFisicoAntes.toPlainString(), estoqueFisicoAntes.toPlainString() + " (preservado)", usuarioAuditoriaId);
                 }

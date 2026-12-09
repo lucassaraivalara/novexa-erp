@@ -42,6 +42,7 @@ class EntradaMercadoriaHttpTest {
     @Autowired ProdutoRepository produtos;
     @MockitoSpyBean EntradaMercadoriaRepository entradas;
     @Autowired MovimentacaoEstoqueRepository movimentos;
+    @Autowired ProdutoAuditoriaRepository auditorias;
     @Autowired ContaFinanceiraRepository contasFinanceirasTeste;
     @Autowired JwtService jwt;
     @MockitoSpyBean MovimentacaoEstoqueService estoque;
@@ -297,6 +298,14 @@ class EntradaMercadoriaHttpTest {
         var m = movimentos.findAll().getFirst(); assertThat(m.getTipo()).isEqualTo(TipoMovimentacaoEstoque.ENTRADA);
         assertThat(m.getOrigem()).isEqualTo(OrigemMovimentacaoEstoque.COMPRA); assertThat(m.getSaldoAnterior()).isEqualByComparingTo("10");
         assertThat(m.getSaldoPosterior()).isEqualByComparingTo("15"); assertThat(m.getEmpresa().getId()).isEqualTo(empresa.getId());
+        assertThat(auditorias.findByEmpresaIdAndProdutoIdOrderByDataHoraDescIdDesc(empresa.getId(), produto.getId()))
+                .filteredOn(a -> "preco_custo".equals(a.campo)).singleElement().satisfies(a -> {
+                    assertThat(a.valorAnterior).isEqualTo("2.00");
+                    assertThat(a.valorNovo).isEqualTo("3.50");
+                    assertThat(a.usuario.getEmpresa().getId()).isEqualTo(empresa.getId());
+                    assertThat(a.origem).isEqualTo(OrigemHistoricoPrecoProduto.ENTRADA_MERCADORIA_MANUAL);
+                    assertThat(a.motivo).isEqualTo("Entrada de mercadoria #" + id);
+                });
     }
     @Test void confirmaVariosItensEPermiteCustoZero() throws Exception {
         var p = pedido(); p.put("itens",List.of(item(produto,"2","0"),item(produto2,"3","4"))); long id = id(criar(p).andExpect(status().isCreated()));

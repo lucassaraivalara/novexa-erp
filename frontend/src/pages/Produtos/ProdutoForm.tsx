@@ -28,12 +28,15 @@ import {
 } from "@mui/material";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
+import HistoryRoundedIcon from "@mui/icons-material/HistoryRounded";
 import CadastroDialog from "../../components/ui/CadastroDialog";
 import { CampoMonetario, CampoQuantidade } from "../../components/ui/CampoDecimal";
 import { numeroDecimal } from "../../utils/numeroFormulario";
+import { formatarDataHora } from "../../utils/dataHora";
+import HistoricoPrecoProdutoDrawer from "./HistoricoPrecoProdutoDrawer";
 import type {ContextoConversaoKit, Produto, ProdutoFornecedorVinculoInput, ProdutoInput} from "../../types/produto";
 import {
-    cadastrarProduto, consultarContextoConversaoKit, lerImagemParaPreview, listarKitsDependentes, obterMensagemDaApi,
+    cadastrarProduto, consultarContextoConversaoKit, consultarHistoricoPrecos, lerImagemParaPreview, listarKitsDependentes, obterMensagemDaApi,
     validarArquivoImagem, type KitDependente
 } from "../../services/produtoService";
 import FornecedorAutocomplete, { type FornecedorOpcao } from "../../components/fornecedores/FornecedorAutocomplete";
@@ -220,6 +223,23 @@ function ProdutoForm({
     const editando = produto !== null && !duplicando;
     const editandoKit = editando && Boolean(produto?.composto);
     const convertendoParaKit = editando && !produto?.composto && composto;
+    const [historicoPrecoAberto, setHistoricoPrecoAberto] = useState(false);
+    const [ultimaAlteracaoPreco, setUltimaAlteracaoPreco] = useState<string | null>(null);
+
+    useEffect(() => {
+        setHistoricoPrecoAberto(false);
+        setUltimaAlteracaoPreco(null);
+        if (!aberto || rapido || !editando || !produto) return;
+        const controle = new AbortController();
+        consultarHistoricoPrecos(produto.id, "TODOS", 0, 1, controle.signal)
+            .then(resposta => {
+                if (!controle.signal.aborted) setUltimaAlteracaoPreco(resposta.ultimaAlteracaoEm);
+            })
+            .catch(() => {
+                if (!controle.signal.aborted) setUltimaAlteracaoPreco(null);
+            });
+        return () => controle.abort();
+    }, [aberto, rapido, editando, produto?.id]);
 
     // Kits/Combos cuja composição vigente usa este produto como componente.
     const [kitsDependentes, setKitsDependentes] = useState<KitDependente[] | null>(null);
@@ -1011,6 +1031,26 @@ function ProdutoForm({
                                 placeholder="Ex.: 1.250,90…"
                             />
                         </Box>
+                        {!rapido && editando && produto?.id != null && <Stack
+                            direction={{ xs: "column", sm: "row" }}
+                            spacing={0.5}
+                            sx={{ mt: 0.25, alignItems: { xs: "flex-start", sm: "center" }, justifyContent: "space-between" }}
+                        >
+                            <Button
+                                type="button"
+                                size="small"
+                                variant="text"
+                                startIcon={<HistoryRoundedIcon />}
+                                onClick={() => setHistoricoPrecoAberto(true)}
+                                disabled={salvando}
+                                sx={{ textTransform: "none", ml: -1 }}
+                            >
+                                Histórico de preços
+                            </Button>
+                            {ultimaAlteracaoPreco && <Typography variant="caption" color="text.secondary">
+                                Última alteração: {formatarDataHora(ultimaAlteracaoPreco)}
+                            </Typography>}
+                        </Stack>}
                     </Stack>
 
                     {!rapido && <Stack spacing={1}>
@@ -1419,6 +1459,11 @@ function ProdutoForm({
                 </Stack>
             )}
         </CadastroDialog>
+        <HistoricoPrecoProdutoDrawer
+            produtoId={editando ? produto?.id ?? null : null}
+            aberto={historicoPrecoAberto}
+            onFechar={() => setHistoricoPrecoAberto(false)}
+        />
         {cadastroFornecedorContextual && <FornecedorForm modo="rapido" onFechar={() => setCadastroFornecedorContextual(null)}
             onSalvo={novo => {
                 const alvo = cadastroFornecedorContextual;

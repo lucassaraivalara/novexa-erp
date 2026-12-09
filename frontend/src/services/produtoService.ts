@@ -9,6 +9,34 @@ export type FiltrosProduto = {
     page?: number; size?: number; sort?: string;
 };
 
+export type TipoFiltroHistoricoPreco = "TODOS" | "CUSTO" | "VENDA";
+
+export type HistoricoPrecoProduto = {
+    produtoId: number;
+    produtoNome: string;
+    codigoInterno: string | null;
+    precoCustoAtual: number;
+    precoVendaAtual: number;
+    ultimaAlteracaoEm: string | null;
+    historico: {
+        items: Array<{
+            id: number;
+            tipo: "CUSTO" | "VENDA";
+            valorAnterior: number;
+            valorNovo: number;
+            variacaoPercentual: number | null;
+            dataHora: string;
+            usuario: string;
+            origem: string;
+            motivo: string | null;
+        }>;
+        page: number;
+        size: number;
+        totalItems: number;
+        totalPages: number;
+    };
+};
+
 const LIMITE_IMAGEM_ENTRADA = 10 * 1024 * 1024;
 const LIMITE_IMAGEM_ARMAZENAMENTO = 2 * 1024 * 1024;
 const TIPOS_IMAGEM_SUPORTADOS = new Set(["image/jpeg", "image/jpg", "image/pjpeg", "image/png", "image/webp"]);
@@ -116,6 +144,20 @@ export async function buscarProdutoPorId(
 ): Promise<Produto> {
     const resposta = await api.get<Produto>(`/produtos/${id}`);
 
+    return resposta.data;
+}
+
+export async function consultarHistoricoPrecos(
+    id: number,
+    tipo: TipoFiltroHistoricoPreco = "TODOS",
+    page = 0,
+    size = 10,
+    signal?: AbortSignal,
+): Promise<HistoricoPrecoProduto> {
+    const resposta = await api.get<HistoricoPrecoProduto>(`/produtos/${id}/historico-precos`, {
+        params: { tipo, page, size },
+        signal,
+    });
     return resposta.data;
 }
 
