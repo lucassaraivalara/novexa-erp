@@ -950,7 +950,7 @@ function ProdutoForm({
                     </Stack>
 
                     {!rapido && <Stack spacing={1}>
-                        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                        <Typography variant="subtitle2">
                             Estoque
                         </Typography>
 
@@ -1062,7 +1062,7 @@ function ProdutoForm({
                         >
                             <Box>
                                 <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                                    {composto ? "Disponibilidade calculada" : "Saldo atual"}
+                                    {composto ? "Disponibilidade calculada" : "Saldo atual:"}
                                 </Typography>
                                 <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.25, fontVariantNumeric: "tabular-nums" }}>
                                     {produto && !duplicando ? numeroParaCampo(produto.estoqueAtual, 3) : "0,000"}
