@@ -1,10 +1,12 @@
 # EVO-001: Preços e estoque no cadastro de Produto
 
-**Estado:** proposta visual pronta para homologação; implementação não iniciada.
+**Estado:** implementação visual disponível para homologação local.
 **Origem:** observações do Product Owner durante implantação de cliente.
 **Área autorizada:** somente a aba Preços e estoque do cadastro completo de Produto.
 
 ## Problema observado
+
+Implementação EVO-001: a aba usa uma grade equilibrada para unidade, custo e venda; reduziu divisórias redundantes; deixou o controle de estoque sem contorno de cartão; e destacou saldo atual ou disponibilidade calculada com unidade. Ajuda operacional curta permanece visível e vinculada ao mesmo controle. Os campos e comportamentos funcionais foram preservados.
 
 O proprietário relata contêineres e bordas em excesso em Custo e aquisição e Comercialização, hierarquia baixa dos campos, ajuda extensa, alinhamento inconsistente, largura excessiva do Estoque mínimo, utilidade incerta dos controles +/- e saldo atual pouco destacado. Também pediu conferir o contexto em que aparece a orientação de estoque de Kit/Combo. A ajuda relevante deve permanecer acessível.
 

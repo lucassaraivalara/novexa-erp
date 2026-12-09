@@ -874,21 +874,20 @@ function ProdutoForm({
                         </Box>
                     </Stack>}
 
-                    {(rapido || abaAtual === 1) && <><Stack spacing={1.5}>
-                        <Typography variant="subtitle2">
+                    {(rapido || abaAtual === 1) && <><Stack spacing={1}>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                             {rapido ? "Preços" : "Preços"}
                         </Typography>
-
-                        <Divider/>
 
                         <Box
                             sx={{
                                 display: "grid",
                                 gridTemplateColumns: {
                                     xs: "1fr",
-                                    sm: rapido ? "1fr 1fr" : "180px 1fr 1fr",
+                                    sm: rapido ? "1fr 1fr" : "minmax(140px, .7fr) minmax(0, 1fr) minmax(0, 1fr)",
                                 },
-                                gap: 1.5,
+                                gap: { xs: 1.5, md: 2 },
+                                alignItems: "start",
                             }}
                         >
                             <TextField
@@ -950,22 +949,20 @@ function ProdutoForm({
                         </Box>
                     </Stack>
 
-                    {!rapido && <Stack spacing={1.5}>
-                        <Typography variant="subtitle2">
+                    {!rapido && <Stack spacing={1}>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                             Estoque
                         </Typography>
-
-                        <Divider/>
 
                         <Box
                             sx={{
                                 display: "grid",
                                 gridTemplateColumns: {
                                     xs: "1fr",
-                                    sm: "minmax(240px, .85fr) 1fr",
+                                    sm: "minmax(0, 1fr) minmax(220px, .75fr)",
                                 },
-                                gap: 1.5,
-                                alignItems: "start",
+                                gap: { xs: 1.5, md: 3 },
+                                alignItems: "center",
                             }}
                         >
                             <Box
@@ -976,10 +973,7 @@ function ProdutoForm({
                                         "space-between",
                                     gap: 2,
                                     minHeight: 44,
-                                    px: 1.5,
-                                    border: 1,
-                                    borderColor: "divider",
-                                    borderRadius: 2,
+                                    py: 0.5,
                                 }}
                             >
                                 <Box>
@@ -992,11 +986,8 @@ function ProdutoForm({
                                         Controla estoque
                                     </Typography>
 
-                                    <Typography
-                                        variant="caption"
-                                        color="text.secondary"
-                                    >
-                                        Aplicado nas vendas quando o controle de estoque da empresa está ativado.
+                                    <Typography variant="caption" color="text.secondary">
+                                        Define se as vendas baixam o saldo quando a empresa controla estoque.
                                     </Typography>
                                 </Box>
 
@@ -1057,28 +1048,33 @@ function ProdutoForm({
 
                         <Box
                             sx={{
+                                display: "flex",
+                                alignItems: { xs: "flex-start", sm: "center" },
+                                justifyContent: "space-between",
+                                flexWrap: "wrap",
+                                columnGap: 3,
+                                rowGap: 0.5,
                                 px: 1.5,
                                 py: 1.25,
                                 bgcolor: "action.hover",
-                                borderRadius: 2,
+                                borderRadius: 1.5,
                             }}
                         >
-                            <Typography variant="body2">
-                                <strong>Saldo atual:</strong>{" "}
-                                {produto && !duplicando
-                                    ? numeroParaCampo(
-                                        produto.estoqueAtual,
-                                        3
-                                    )
-                                    : "0,000"}
-                            </Typography>
-
-                            <Typography
-                                variant="caption"
-                                color="text.secondary"
-                            >
-                                Alterações de saldo são feitas
-                                exclusivamente pela tela de Estoque.
+                            <Box>
+                                <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                                    {composto ? "Disponibilidade calculada" : "Saldo atual"}
+                                </Typography>
+                                <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.25, fontVariantNumeric: "tabular-nums" }}>
+                                    {produto && !duplicando ? numeroParaCampo(produto.estoqueAtual, 3) : "0,000"}
+                                    <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 0.75, fontWeight: 500 }}>
+                                        {formulario.unidadeMedida}
+                                    </Typography>
+                                </Typography>
+                            </Box>
+                            <Typography variant="caption" color="text.secondary" sx={{ maxWidth: 46 }}>
+                                {composto
+                                    ? "Calculada a partir dos componentes."
+                                    : "Consulta apenas. Ajustes são feitos em Estoque."}
                             </Typography>
                         </Box>
                     </Stack>}
