@@ -9,6 +9,16 @@ export type MovimentacaoEstoqueRequest = {
     produtoId: number;
     quantidade: number;
     motivo?: string;
+    saldoEsperado?: number;
+    ultimaMovimentacaoIdEsperada?: number;
+};
+
+export type EstadoEstoque = { saldoAtual: number; ultimaMovimentacaoId: number };
+export type ConflitoEstoqueDesatualizado = {
+    codigo: "ESTOQUE_DESATUALIZADO";
+    detail: string;
+    saldoAtual: number;
+    ultimaMovimentacaoId: number;
 };
 
 export type MovimentacaoEstoque = {
@@ -43,6 +53,17 @@ export async function registrarSaida(dados: MovimentacaoEstoqueRequest): Promise
 
 export async function registrarAjuste(dados: MovimentacaoEstoqueRequest): Promise<MovimentacaoEstoque> {
     return (await api.post<MovimentacaoEstoque>("/estoque/movimentacoes/ajuste", dados)).data;
+}
+
+export async function obterEstadoEstoque(produtoId: number): Promise<EstadoEstoque> {
+    return (await api.get<EstadoEstoque>(`/estoque/movimentacoes/produto/${produtoId}/estado`)).data;
+}
+
+export function lerConflitoEstoqueDesatualizado(erro: unknown): ConflitoEstoqueDesatualizado | null {
+    if (!axios.isAxiosError(erro)) return null;
+    const dados = erro.response?.data;
+    if (dados?.codigo !== "ESTOQUE_DESATUALIZADO" || typeof dados?.saldoAtual !== "number" || typeof dados?.ultimaMovimentacaoId !== "number") return null;
+    return dados as ConflitoEstoqueDesatualizado;
 }
 
 export type FiltrosHistoricoEstoque = {

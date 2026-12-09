@@ -1,6 +1,6 @@
 # EVO-002: Ajuste de saldo no cadastro de Produto
 
-**Estado:** implementado localmente; revisão do comportamento de concorrência aguarda decisão do Product Owner.
+**Estado:** implementação e proteção de concorrência qualificadas localmente; aguardando homologação do Product Owner.
 **Objetivo:** permitir ajuste contextual do saldo no cadastro, reutilizando a rotina existente.
 
 ## Implementação atual relevante
@@ -30,13 +30,13 @@
 | Quantidade fracionada | O contrato aceita precisão de até três casas; não converte unidades automaticamente. | Reutilizar CampoQuantidade e limite atual. Não inferir regra só pela sigla da unidade. |
 | Controle da empresa | A venda considera controle da empresa e do produto. Movimentação manual preserva a elegibilidade individual atual. | Não adicionar bloqueio geral por empresa ao endpoint manual. |
 
-## Integridade, concorrência e retry
+## Integridade, concorrência e retry (diagnóstico pré-implementação)
 
 - A transação e o lock por produto serializam escritas concorrentes e garantem que o movimento seja gravado com a alteração do saldo.
-- O request individual não envia saldo esperado nem identificador da última movimentação. O serviço não compara o saldo exibido no formulário com o saldo vigente na hora da confirmação. Como AJUSTE é valor final, uma tela desatualizada pode sobrescrever um movimento concorrente anterior, ainda que cada transação seja íntegra.
+- O contrato individual agora aceita referências opcionais (`saldoEsperado` e `ultimaMovimentacaoIdEsperada`). Chamadas antigas que omitem ambas mantêm a semântica anterior; o fluxo do cadastro envia as referências e rejeita estado desatualizado.
 - O fluxo individual não tem chave idempotente para retry. O helper de erro existente orienta consultar saldo e histórico antes de repetir após perda de comunicação.
-- Buscar o saldo ao abrir o diálogo melhora a informação, mas não elimina a condição de concorrência entre consulta e gravação.
-- Uma verificação contra saldo/movimento esperado exigiria ampliar o contrato e tratar conflito no backend. Isso é uma decisão de comportamento e permanece pendente de aprovação.
+- O diálogo consulta saldo e última movimentação ao abrir. O backend compara ambas as referências sob o lock do produto e na transação do ajuste, detectando também movimentos que retornem ao saldo anterior.
+- Divergência retorna HTTP 409 com saldo e referência atuais; a interface preserva os dados digitados e requer confirmação explícita após a revisão.
 
 ## Produto novo e formulário com alterações não salvas
 
@@ -65,7 +65,7 @@ Para um MVP, preferir um Dialog acionado durante a edição de produto simples p
 
 Deixar produto novo para a etapa pós-salvamento do cadastro, sem saldo inicial embutido. Para Kit/Combo, manter a disponibilidade calculada e não apresentar um ajuste genérico; decidir separadamente se a correção de saldo físico residual para zero será oferecida no primeiro incremento.
 
-Antes de implementar, o Product Owner precisa decidir se o risco conhecido de saldo final desatualizado é aceitável ou se autoriza alteração de contrato para detectar conflito concorrente. Sem essa decisão, o diálogo poderia melhorar a navegação e ainda preservar uma surpresa operacional importante.
+A autorização do Product Owner foi recebida e a proteção contra confirmação desatualizada está implementada; detalhes e evidências constam no registro de implementação abaixo.
 
 ## Critérios para uma tarefa futura
 
@@ -102,14 +102,17 @@ Nenhum teste foi executado nesta etapa de diagnóstico.
 - O cadastro de produto existente agora oferece **Ajustar saldo** junto ao saldo atual. O diálogo relê o produto antes de abrir, apresenta saldo atual, saldo final pretendido e saldo resultante previsto, aceita motivo opcional e informa que o ajuste não salva os demais campos cadastrais.
 - O formulário não envia saldo. A confirmação reutiliza `estoqueService.registrarAjuste` e `POST /estoque/movimentacoes/ajuste`; o backend existente deriva empresa/usuário da autenticação e registra saldo anterior/posterior e histórico na transação com lock por produto. O resumo só muda após resposta confirmada. Não há retry automático.
 - Alterações pendentes em ativo, controle de estoque, tipo composto ou unidade bloqueiam o ajuste sem descartar os demais campos. Produto novo não oferece ajuste antes de ser salvo. Kit/Combo mantém disponibilidade calculada; somente se oferece zerar saldo físico residual existente e com controle habilitado.
-- Nenhuma alteração de backend, permissão, contrato, regra operacional ou migration. Os testes backend existentes cobrem 59 casos de serviço, HTTP/tenant e concorrência; 59/59 aprovados em H2. Frontend: build aprovado; 28 testes aprovados e 1 integração HTTP real ignorada por não haver configuração de ambiente de teste (`FORM_REAL_API`). Incluem fluxo de ajuste, preservação de campos pendentes, Kit/Combo, temas e tamanhos.
+- A proteção concorrente usa referência opcional no contrato existente (`saldoEsperado` e `ultimaMovimentacaoIdEsperada`) e uma consulta autenticada do estado do estoque. O serviço compara saldo e última movimentação após obter o lock pessimista do produto, dentro da transação; o identificador detecta alterações mesmo quando o saldo retorna ao valor anterior. Chamadas antigas sem referência mantêm o comportamento anterior.
+- Em conflito, a API retorna HTTP 409 com código `ESTOQUE_DESATUALIZADO`, saldo atualizado e última movimentação. O diálogo preserva os campos digitados, mostra o novo saldo e só repete a operação após confirmação explícita. Empresa e usuário continuam derivados da autenticação; nenhuma permissão, regra de operação ou migration foi alterada.
+- Testes backend direcionados: 61/61 aprovados em H2, incluindo conflito após alteração e retorno ao saldo original, rejeição sem efeitos colaterais, retry explícito com nova referência e isolamento por empresa. Frontend: 29 aprovados e 1 integração PostgreSQL descartável ignorada por não haver configuração (`FORM_REAL_API`); inclui preservação de quantidade/motivo e reconfirmação após 409. Build do frontend aprovado (1.893 módulos transformados).
 - Capturas Playwright: desktop claro e mobile escuro, armazenadas em `C:\Users\lucas\AppData\Local\Temp\novexa-evo002-captures`.
 
-### Decisão de concorrência pendente
+### Proteção de concorrência implementada
 
-O lock existente serializa as escritas e mantém saldo e movimento na mesma transação, mas o endpoint recebe apenas o saldo final. Se outra movimentação ocorrer depois da leitura do diálogo e antes da confirmação, o ajuste pode registrar o saldo pretendido sobre a movimentação recém-concluída. Não houve mudança de contrato para rejeitar saldo desatualizado. O Product Owner precisa decidir se mantém essa semântica atual ou se autoriza enviar o saldo observado e exigir reabertura/reconfirmação quando houver conflito.
+O estado consultado ao abrir o diálogo inclui saldo e ID da última movimentação do produto. Na confirmação, ambos são conferidos sob o lock existente. Qualquer divergência rejeita o ajuste antes da gravação; o operador recebe o saldo atual e precisa revisar e confirmar novamente. O ID da última movimentação detecta a sequência A→B→A, que não seria detectada comparando apenas saldos.
 
 ### Homologação local
 
-- Frontend Vite: `http://127.0.0.1:5178/produtos`.
-- Backend local: `http://127.0.0.1:18082`; login sintético e consulta dos três produtos sintéticos existentes foram confirmados. Nenhuma movimentação foi executada contra esse banco durante a preparação.
+- Ambiente anterior mantido: Frontend Vite `http://127.0.0.1:5178/produtos`; backend `http://127.0.0.1:18082`.
+- Backend candidato para homologação isolada: `http://127.0.0.1:18083`, conectado a `novexa_evo001` em PostgreSQL 18.6 com Flyway desabilitado e schema em validação. O frontend candidato será servido em `http://127.0.0.1:5179`.
+- Ajuste ponta a ponta concluído no produto sintético `EVO001-SIMPLES-KG` (ID 2): saldo `12.500 → 13.500`, uma movimentação `AJUSTE` (ID 1), com motivo e histórico confirmados. Nenhum dado produtivo foi acessado ou alterado.

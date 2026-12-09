@@ -206,6 +206,60 @@ class MovimentacaoEstoqueHttpTest {
         assertThat(produtoAtualizado.getEstoqueAtual()).isEqualByComparingTo("30.000");
     }
 
+    @Test
+    void ajusteDesatualizadoEhRejeitadoMesmoQuandoSaldoRetornaAoValorLidoEPermiteReconfirmar() throws Exception {
+        var estadoInicial = mvc.perform(get("/estoque/movimentacoes/produto/{id}/estado", produto1.getId())
+                        .header(HttpHeaders.AUTHORIZATION, authorization))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.saldoAtual").value(100.0))
+                .andExpect(jsonPath("$.ultimaMovimentacaoId").value(0))
+                .andReturn();
+        var versaoLida = json.readTree(estadoInicial.getResponse().getContentAsByteArray())
+                .get("ultimaMovimentacaoId").asLong();
+
+        estoque.movimentar(empresa1.getId(), produto1.getId(), usuario1.getId(), TipoMovimentacaoEstoque.ENTRADA,
+                OrigemMovimentacaoEstoque.MANUAL, new BigDecimal("5.000"), "Concorrente 1");
+        var ultimaMovimentacaoConcorrente = estoque.movimentar(empresa1.getId(), produto1.getId(), usuario1.getId(),
+                TipoMovimentacaoEstoque.SAIDA, OrigemMovimentacaoEstoque.MANUAL,
+                new BigDecimal("5.000"), "Concorrente 2");
+
+        var pedidoAntigo = Map.of("produtoId", produto1.getId(), "quantidade", 80,
+                "saldoEsperado", 100, "ultimaMovimentacaoIdEsperada", versaoLida, "motivo", "Contagem antiga");
+        mvc.perform(post("/estoque/movimentacoes/ajuste")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(pedidoAntigo)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("ESTOQUE_DESATUALIZADO"))
+                .andExpect(jsonPath("$.saldoAtual").value(100.0))
+                .andExpect(jsonPath("$.ultimaMovimentacaoId").value(ultimaMovimentacaoConcorrente.getId()));
+
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(produtos.findById(produto1.getId()).orElseThrow().getEstoqueAtual()).isEqualByComparingTo("100.000");
+        assertThat(movimentos.findByEmpresaIdAndProdutoIdOrderByDataHoraDesc(empresa1.getId(), produto1.getId())).hasSize(2);
+
+        mvc.perform(post("/estoque/movimentacoes/ajuste")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(Map.of("produtoId", produto1.getId(), "quantidade", 80,
+                                "saldoEsperado", 100, "ultimaMovimentacaoIdEsperada", ultimaMovimentacaoConcorrente.getId(),
+                                "motivo", "Contagem revisada"))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.saldoPosterior").value(80.0));
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(produtos.findById(produto1.getId()).orElseThrow().getEstoqueAtual()).isEqualByComparingTo("80.000");
+        assertThat(movimentos.findByEmpresaIdAndProdutoIdOrderByDataHoraDesc(empresa1.getId(), produto1.getId())).hasSize(3);
+    }
+
+    @Test
+    void estadoDeEstoqueNaoExibeProdutoDeOutraEmpresa() throws Exception {
+        mvc.perform(get("/estoque/movimentacoes/produto/{id}/estado", produto2.getId())
+                        .header(HttpHeaders.AUTHORIZATION, authorization))
+                .andExpect(status().isNotFound());
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"/estoque/movimentacoes/entrada", "/estoque/movimentacoes/saida", "/estoque/movimentacoes/ajuste", "/estoque/movimentacoes/produto/1"})
     void requestSemJwtRetorna401(String url) throws Exception {

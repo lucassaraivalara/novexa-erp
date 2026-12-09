@@ -76,9 +76,10 @@ async function loginReal(cpf = "12345678909") {
     const r = await fetch(`${process.env.FORM_REAL_API}/auth/login`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({cpf, senha: "formTeste123"})});
     assert.equal(r.status, 200); return r.json();
 }
-async function withForm(run, {query = "", viewport = {width: 1440, height: 960}, failSave = false, real = false, productOverrides = {}} = {}) {
+async function withForm(run, {query = "", viewport = {width: 1440, height: 960}, failSave = false, real = false, productOverrides = {}, staleConflict = false} = {}) {
     const page = await browser.newPage({viewport}); page.setDefaultTimeout(6000);
     const writes = [], errors = []; let stored = {...original, ...productOverrides};
+    let ultimaMovimentacaoId = 2, conflitoPendente = staleConflict;
     page.on("pageerror", e => errors.push(e.message));
     const auth = real ? await loginReal() : {token: "teste-isolado", perfil: "ADMIN", empresa: {id: 7}};
     await page.addInitScript(s => localStorage.setItem("novexa-auth", JSON.stringify(s)), auth);
@@ -92,10 +93,19 @@ async function withForm(run, {query = "", viewport = {width: 1440, height: 960},
         if (path === "/produtos/composicao/capacidade") return route.fulfill({json: {habilitado: true}});
         if (/kits-dependentes|composicoes/.test(path)) return route.fulfill({json: []});
         if (path === "/produtos/42" && request.method() === "GET") return route.fulfill({json: stored});
+        if (path === "/estoque/movimentacoes/produto/42/estado" && request.method() === "GET") {
+            return route.fulfill({json: {saldoAtual: stored.composto ? stored.saldoFisico ?? 0 : stored.estoqueAtual, ultimaMovimentacaoId}});
+        }
         if (path === "/estoque/movimentacoes/ajuste" && request.method() === "POST") {
             const payload = request.postDataJSON(); writes.push({method: request.method(), path, payload});
+            if (conflitoPendente) {
+                conflitoPendente = false; ultimaMovimentacaoId++;
+                stored = stored.composto ? {...stored, saldoFisico: 10.5} : {...stored, estoqueAtual: 10.5};
+                return route.fulfill({status: 409, json: {codigo: "ESTOQUE_DESATUALIZADO", detail: "O estoque foi movimentado desde a leitura.", saldoAtual: 10.5, ultimaMovimentacaoId}});
+            }
             const saldoAnterior = stored.composto ? stored.saldoFisico ?? 0 : stored.estoqueAtual;
             stored = stored.composto ? {...stored, saldoFisico: payload.quantidade} : {...stored, estoqueAtual: payload.quantidade};
+            ultimaMovimentacaoId++;
             return route.fulfill({json: {id: 90, produtoId: 42, produtoNome: stored.nome, tipo: "AJUSTE", origem: "AJUSTE",
                 quantidade: payload.quantidade, saldoAnterior, saldoPosterior: payload.quantidade, motivo: payload.motivo ?? null,
                 dataHora: "2026-12-09T12:00:00", usuarioId: 5, nomeUsuario: "Operador"}});
@@ -342,7 +352,7 @@ test("ajuste no cadastro usa movimento existente e preserva os campos ainda não
     assert.equal(await campo(page, "Preço de venda").inputValue(), "99,90");
     assert.equal(writes.length, 1);
     assert.equal(writes[0].path, "/estoque/movimentacoes/ajuste");
-    assert.deepEqual(writes[0].payload, {produtoId: 42, quantidade: 5.25, motivo: "Contagem no cadastro"});
+    assert.deepEqual(writes[0].payload, {produtoId: 42, quantidade: 5.25, saldoEsperado: 8, ultimaMovimentacaoIdEsperada: 2, motivo: "Contagem no cadastro"});
     assert.equal(stored().estoqueAtual, 5.25);
     await page.getByText(/5,250\s*KG/).waitFor();
 }, {query: "?editar=1"}));
@@ -388,3 +398,27 @@ test("kit sem controle nao oferece regularizacao de saldo fisico", () => withFor
     await page.getByText(/Kit\/Combo sem controle de estoque/).waitFor();
     assert.equal(writes.length, 0);
 }, {query: "?editar=1", productOverrides: {composto: true, estoqueAtual: 0, saldoFisico: 2, controlaEstoque: false, unidadeMedida: "UN"}}));
+
+test("conflito devolve saldo atualizado, preserva digitacao e permite reconfirmar", () => withForm(async (page, writes, stored) => {
+    await precos(page);
+    await page.getByRole("button", {name: "Ajustar saldo", exact: true}).click();
+    const dialog = page.getByRole("dialog", {name: "Ajustar saldo", exact: true});
+    const quantidade = dialog.getByRole("textbox", {name: /Novo saldo físico/});
+    await quantidade.fill("9,250");
+    const motivo = dialog.getByRole("textbox", {name: "Motivo", exact: true});
+    await motivo.fill("Contagem revisada");
+    await dialog.getByRole("button", {name: "Confirmar ajuste", exact: true}).click();
+    await dialog.getByRole("alert").filter({hasText: "Saldo atual: 10,5 KG"}).waitFor();
+    assert.equal(await quantidade.inputValue(), "9,250");
+    assert.equal(await motivo.inputValue(), "Contagem revisada");
+    assert.equal(writes.length, 1);
+    assert.equal(writes[0].payload.saldoEsperado, 8);
+    await dialog.getByRole("button", {name: "Confirmar novamente", exact: true}).click();
+    await dialog.waitFor({state: "detached"});
+    assert.equal(writes.length, 2);
+    assert.equal(writes[1].payload.quantidade, 9.25);
+    assert.equal(writes[1].payload.saldoEsperado, 10.5);
+    assert.equal(writes[1].payload.ultimaMovimentacaoIdEsperada, 3);
+    assert.equal(writes[1].payload.motivo, "Contagem revisada");
+    assert.equal(stored().estoqueAtual, 9.25);
+}, {query: "?editar=1", staleConflict: true}));

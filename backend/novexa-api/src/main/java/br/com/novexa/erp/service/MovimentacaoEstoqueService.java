@@ -1,6 +1,7 @@
 package br.com.novexa.erp.service;
 
 import br.com.novexa.erp.entity.*;
+import br.com.novexa.erp.dto.EstadoEstoqueDTO;
 import br.com.novexa.erp.exception.*;
 import br.com.novexa.erp.repository.*;
 import org.springframework.stereotype.Service;
@@ -59,7 +60,25 @@ public class MovimentacaoEstoqueService {
             BigDecimal quantidade,
             String motivo) {
 
+        return movimentar(empresaId, produtoId, usuarioId, tipo, origem, quantidade, motivo, null, null);
+    }
+
+    @Transactional
+    public MovimentacaoEstoqueEntity movimentar(
+            Long empresaId,
+            Long produtoId,
+            Long usuarioId,
+            TipoMovimentacaoEstoque tipo,
+            OrigemMovimentacaoEstoque origem,
+            BigDecimal quantidade,
+            String motivo,
+            BigDecimal saldoEsperado,
+            Long ultimaMovimentacaoIdEsperada) {
+
         validarParametrosObrigatorios(empresaId, produtoId, usuarioId, tipo, origem, quantidade);
+        if ((saldoEsperado == null) != (ultimaMovimentacaoIdEsperada == null) || (saldoEsperado != null && tipo != TipoMovimentacaoEstoque.AJUSTE))
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "A referência de estoque só pode ser enviada completa em um ajuste.");
 
         EmpresaEntity empresa = buscarEmpresa(empresaId);
         ProdutoEntity produto = buscarProdutoComLock(produtoId, empresaId);
@@ -71,7 +90,22 @@ public class MovimentacaoEstoqueService {
         validarProdutoControlaEstoque(produto, tipo, quantidade);
         validarEmpresaUsuario(produto, usuario, empresa);
 
+        if (saldoEsperado != null) {
+            var estado = buscarEstadoEstoque(empresaId, produtoId);
+            if (produto.getEstoqueAtual().compareTo(saldoEsperado) != 0
+                    || !estado.ultimaMovimentacaoId().equals(ultimaMovimentacaoIdEsperada)) {
+                throw new EstoqueDesatualizadoException(produto.getEstoqueAtual(), estado.ultimaMovimentacaoId());
+            }
+        }
+
         return aplicarMovimentacao(empresa, produto, usuario, tipo, origem, quantidade, motivo);
+    }
+
+    @Transactional(readOnly = true)
+    public EstadoEstoqueDTO buscarEstadoEstoque(Long empresaId, Long produtoId) {
+        return movimentacaoRepository.buscarEstadoEstoque(empresaId, produtoId)
+                .map(estado -> new EstadoEstoqueDTO(estado.getSaldoAtual(), estado.getUltimaMovimentacaoId() == null ? 0L : estado.getUltimaMovimentacaoId()))
+                .orElseThrow(() -> new ProdutoNotFoundException("Produto não encontrado."));
     }
 
     // Exclusivo do lote: produtos já bloqueados e validados na transação atômica do chamador.

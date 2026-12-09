@@ -2,6 +2,7 @@ package br.com.novexa.erp.controller;
 
 import br.com.novexa.erp.dto.MovimentacaoEstoqueRequestDTO;
 import br.com.novexa.erp.dto.MovimentacaoEstoqueResponseDTO;
+import br.com.novexa.erp.dto.EstadoEstoqueDTO;
 import br.com.novexa.erp.entity.OrigemMovimentacaoEstoque;
 import br.com.novexa.erp.entity.TipoMovimentacaoEstoque;
 import br.com.novexa.erp.mapper.MovimentacaoEstoqueMapper;
@@ -88,12 +89,20 @@ public class MovimentacaoEstoqueController {
                 TipoMovimentacaoEstoque.AJUSTE,
                 OrigemMovimentacaoEstoque.AJUSTE,
                 request.getQuantidade(),
-                request.getMotivo()
+                request.getMotivo(),
+                request.getSaldoEsperado(),
+                request.getUltimaMovimentacaoIdEsperada()
         );
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(mapper.toResponse(movimentacao));
+    }
+
+    @GetMapping("/produto/{produtoId}/estado")
+    public EstadoEstoqueDTO estadoDoProduto(@PathVariable Long produtoId,
+            @AuthenticationPrincipal UsuarioAutenticado usuario) {
+        return service.buscarEstadoEstoque(usuario.empresaId(), produtoId);
     }
 
     @GetMapping("/produto/{produtoId}")

@@ -12,6 +12,12 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 public class GlobalExceptionHandler {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    @ExceptionHandler(EstoqueDesatualizadoException.class)
+    public ResponseEntity<br.com.novexa.erp.dto.EstoqueDesatualizadoDTO> tratarEstoqueDesatualizado(EstoqueDesatualizadoException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new br.com.novexa.erp.dto.EstoqueDesatualizadoDTO(
+                "ESTOQUE_DESATUALIZADO", exception.getMessage(), exception.getSaldoAtual(), exception.getUltimaMovimentacaoId()));
+    }
+
     @ExceptionHandler({org.springframework.http.converter.HttpMessageNotReadableException.class,
             org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
             org.springframework.validation.BindException.class})

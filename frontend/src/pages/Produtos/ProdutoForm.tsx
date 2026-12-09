@@ -37,7 +37,7 @@ import {
     buscarProdutoPorId, cadastrarProduto, consultarContextoConversaoKit, lerImagemParaPreview, listarKitsDependentes, obterMensagemDaApi,
     validarArquivoImagem, type KitDependente
 } from "../../services/produtoService";
-import { obterMensagemEstoque, type MovimentacaoEstoque } from "../../services/estoqueService";
+import { obterEstadoEstoque, obterMensagemEstoque, type MovimentacaoEstoque } from "../../services/estoqueService";
 import { impedimentoMovimentacao, saldoFisicoOperacional } from "../Estoque/estoqueRegras";
 import AjusteSaldoProdutoDialog from "./AjusteSaldoProdutoDialog";
 import FornecedorAutocomplete, { type FornecedorOpcao } from "../../components/fornecedores/FornecedorAutocomplete";
@@ -205,6 +205,7 @@ function ProdutoForm({
     );
     const [erroVinculos, setErroVinculos] = useState("");
     const [produtoParaAjuste, setProdutoParaAjuste] = useState<Produto | null>(null);
+    const [ultimaMovimentacaoEsperada, setUltimaMovimentacaoEsperada] = useState(0);
     const [preparandoAjuste, setPreparandoAjuste] = useState(false);
     const [erroPrepararAjuste, setErroPrepararAjuste] = useState("");
     const [saldoAjustado, setSaldoAjustado] = useState<{ produtoId: number; saldo: number } | null>(null);
@@ -273,7 +274,11 @@ function ProdutoForm({
                 setErroPrepararAjuste(impedimento);
                 return;
             }
-            setProdutoParaAjuste(atualizado);
+            const estado = await obterEstadoEstoque(produto.id);
+            setUltimaMovimentacaoEsperada(estado.ultimaMovimentacaoId);
+            setProdutoParaAjuste(atualizado.composto
+                ? { ...atualizado, saldoFisico: estado.saldoAtual }
+                : { ...atualizado, estoqueAtual: estado.saldoAtual });
         } catch (e) {
             setErroPrepararAjuste(obterMensagemEstoque(e, "Não foi possível atualizar o saldo. Tente novamente."));
         } finally {
@@ -1492,7 +1497,7 @@ function ProdutoForm({
                 </Stack>
             )}
         </CadastroDialog>
-        {produtoParaAjuste && <AjusteSaldoProdutoDialog produto={produtoParaAjuste} onClose={() => setProdutoParaAjuste(null)} onAtualizado={registrarSaldoAjustado} />}
+        {produtoParaAjuste && <AjusteSaldoProdutoDialog produto={produtoParaAjuste} ultimaMovimentacaoIdEsperada={ultimaMovimentacaoEsperada} onClose={() => setProdutoParaAjuste(null)} onAtualizado={registrarSaldoAjustado} />}
         {cadastroFornecedorContextual && <FornecedorForm modo="rapido" onFechar={() => setCadastroFornecedorContextual(null)}
             onSalvo={novo => {
                 const alvo = cadastroFornecedorContextual;
