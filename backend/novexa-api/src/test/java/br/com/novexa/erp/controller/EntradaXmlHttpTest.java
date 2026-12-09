@@ -109,7 +109,39 @@ class EntradaXmlHttpTest extends EntradaMercadoriaHttpTest {
         assertThat(produtos.findById(produto.getId()).orElseThrow().getPrecoCusto()).isEqualByComparingTo("2");
         operacao(id, "confirmar").andExpect(status().isOk()); operacao(id, "confirmar").andExpect(status().isOk());
         assertThat(saldo(produto)).isEqualByComparingTo("12.125"); assertThat(movimentos.count()).isEqualTo(1);
+        assertThat(auditorias.findByEmpresaIdAndProdutoIdOrderByDataHoraDescIdDesc(empresa.getId(), produto.getId()))
+                .filteredOn(a -> "preco_custo".equals(a.campo)).singleElement().satisfies(a -> {
+                    assertThat(a.valorAnterior).isEqualTo("2.00");
+                    assertThat(a.valorNovo).isEqualTo("3.50");
+                    assertThat(a.origem).isEqualTo(br.com.novexa.erp.entity.OrigemHistoricoPrecoProduto.ENTRADA_MERCADORIA_XML);
+                });
         operacao(id, "cancelar").andExpect(status().isOk()); assertThat(saldo(produto)).isEqualByComparingTo("10");
+    }
+
+    @Test void confirmacaoXmlRegistraCustoCalculadoDoKitComOrigemDaNota() throws Exception {
+        produto.setPrecoCusto(new java.math.BigDecimal("2.00")); produtos.saveAndFlush(produto);
+        long kit = criarKitXml("Kit XML", "KIT-XML-HIST", produto.getId(), "2");
+        long entrada = id(fromXml(pedidoXml()).andExpect(status().isCreated()));
+
+        operacao(entrada, "confirmar").andExpect(status().isOk());
+
+        mvc.perform(get("/produtos/" + kit + "/historico-precos").header("Authorization", authorization).param("tipo", "CUSTO"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.historico.totalItems").value(1))
+                .andExpect(jsonPath("$.historico.items[0].tipo").value("CUSTO_CALCULADO"))
+                .andExpect(jsonPath("$.historico.items[0].valorAnterior").value(4.0))
+                .andExpect(jsonPath("$.historico.items[0].valorNovo").value(7.0))
+                .andExpect(jsonPath("$.historico.items[0].origem").value("ENTRADA_MERCADORIA_XML"))
+                .andExpect(jsonPath("$.historico.items[0].componentesResponsaveis[0].id").value(produto.getId()));
+    }
+
+    long criarKitXml(String nome, String codigo, Long componenteId, String quantidade) throws Exception {
+        var componente = Map.of("produtoId", componenteId, "quantidade", quantidade, "fator", "1", "unidade", "UN");
+        var pedido = Map.of("nome", nome, "codigoInterno", codigo, "precoVenda", 10,
+                "unidadeMedida", "UN", "composto", true, "componentes", List.of(componente));
+        var resposta = mvc.perform(post("/produtos").header("Authorization", authorization)
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(pedido)))
+                .andExpect(status().isCreated()).andReturn();
+        return json.readTree(resposta.getResponse().getContentAsString()).get("id").asLong();
     }
     @Test void xmlChaveObrigatoriaEQuantidadesCustosValidados() throws Exception {
         var p = pedidoXml(); p.remove("chaveAcessoNfe"); fromXml(p).andExpect(status().isBadRequest());

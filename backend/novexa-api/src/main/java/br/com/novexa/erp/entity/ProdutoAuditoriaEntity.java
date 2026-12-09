@@ -30,6 +30,16 @@ public class ProdutoAuditoriaEntity {
     @Column(nullable = false, length = 200)
     public String valorNovo;
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 40)
+    public OrigemHistoricoPrecoProduto origem;
+
+    @Column(length = 255)
+    public String motivo;
+
+    @Column(name = "componentes_responsaveis", columnDefinition = "TEXT")
+    public String componentesResponsaveis;
+
     @ManyToOne(optional = false)
     @JoinColumn(name = "usuario_id")
     public UsuarioEntity usuario;

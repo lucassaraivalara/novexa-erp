@@ -28,6 +28,9 @@ import {
 } from "@mui/material";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
+import HistoryRoundedIcon from "@mui/icons-material/HistoryRounded";
+import { formatarDataHora } from "../../utils/dataHora";
+import HistoricoPrecoProdutoDrawer from "./HistoricoPrecoProdutoDrawer";
 import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
 import CadastroDialog from "../../components/ui/CadastroDialog";
 import { CampoMonetario, CampoQuantidade } from "../../components/ui/CampoDecimal";
@@ -35,7 +38,7 @@ import { numeroDecimal } from "../../utils/numeroFormulario";
 import { obterEmpresaAtiva } from "../../utils/auth/sessao";
 import type {ContextoConversaoKit, Produto, ProdutoFornecedorVinculoInput, ProdutoInput} from "../../types/produto";
 import {
-    buscarProdutoPorId, cadastrarProduto, consultarContextoConversaoKit, lerImagemParaPreview, listarKitsDependentes, obterMensagemDaApi,
+    buscarProdutoPorId, cadastrarProduto, consultarContextoConversaoKit, consultarHistoricoPrecos, lerImagemParaPreview, listarKitsDependentes, obterMensagemDaApi,
     validarArquivoImagem, type KitDependente
 } from "../../services/produtoService";
 import { obterEstadoEstoque, obterMensagemEstoque, type MovimentacaoEstoque } from "../../services/estoqueService";
@@ -250,10 +253,13 @@ function ProdutoForm({
         ? saldoAjustado.saldo
         : produto ? saldoFisicoOperacional(produto) : 0;
 
-    useEffect(() => {
+    const contextoSaldo = `${produto?.id}:${produto?.estoqueAtual}:${produto?.saldoFisico}`;
+    const [contextoSaldoAnterior, setContextoSaldoAnterior] = useState(contextoSaldo);
+    if (contextoSaldoAnterior !== contextoSaldo) {
+        setContextoSaldoAnterior(contextoSaldo);
         setSaldoAjustado(null);
         setSucessoAjuste("");
-    }, [produto?.id, produto?.estoqueAtual, produto?.saldoFisico]);
+    }
 
     async function abrirAjusteSaldo() {
         if (!produto || !editando || carregandoProduto || salvando || preparandoAjuste) return;
@@ -298,6 +304,30 @@ function ProdutoForm({
         setSucessoAjuste("Ajuste registrado. As demais alterações do cadastro continuam pendentes.");
         setProdutoParaAjuste(null);
     }
+    const [historicoPrecoAberto, setHistoricoPrecoAberto] = useState(false);
+    const [ultimaAlteracaoPreco, setUltimaAlteracaoPreco] = useState<string | null>(null);
+
+    const produtoHistoricoId = produto?.id;
+    const contextoHistorico = `${aberto}:${rapido}:${editando}:${produtoHistoricoId}`;
+    const [contextoHistoricoAnterior, setContextoHistoricoAnterior] = useState(contextoHistorico);
+    if (contextoHistoricoAnterior !== contextoHistorico) {
+        setContextoHistoricoAnterior(contextoHistorico);
+        setHistoricoPrecoAberto(false);
+        setUltimaAlteracaoPreco(null);
+    }
+
+    useEffect(() => {
+        if (!aberto || rapido || !editando || produtoHistoricoId == null) return;
+        const controle = new AbortController();
+        consultarHistoricoPrecos(produtoHistoricoId, "TODOS", 0, 1, controle.signal)
+            .then(resposta => {
+                if (!controle.signal.aborted) setUltimaAlteracaoPreco(resposta.ultimaAlteracaoEm);
+            })
+            .catch(() => {
+                if (!controle.signal.aborted) setUltimaAlteracaoPreco(null);
+            });
+        return () => controle.abort();
+    }, [aberto, rapido, editando, produtoHistoricoId]);
 
     // Kits/Combos cuja composição vigente usa este produto como componente.
     const [kitsDependentes, setKitsDependentes] = useState<KitDependente[] | null>(null);
@@ -1104,6 +1134,26 @@ function ProdutoForm({
                                 placeholder="Ex.: 1.250,90…"
                             />
                         </Box>
+                        {!rapido && editando && produto?.id != null && <Stack
+                            direction={{ xs: "column", sm: "row" }}
+                            spacing={0.5}
+                            sx={{ mt: 0.25, alignItems: { xs: "flex-start", sm: "center" }, justifyContent: "space-between" }}
+                        >
+                            <Button
+                                type="button"
+                                size="small"
+                                variant="text"
+                                startIcon={<HistoryRoundedIcon />}
+                                onClick={() => setHistoricoPrecoAberto(true)}
+                                disabled={salvando}
+                                sx={{ textTransform: "none", ml: -1 }}
+                            >
+                                Histórico de preços
+                            </Button>
+                            {ultimaAlteracaoPreco && <Typography variant="caption" color="text.secondary">
+                                Última alteração: {formatarDataHora(ultimaAlteracaoPreco)}
+                            </Typography>}
+                        </Stack>}
                     </Stack>
 
                     {!rapido && <Stack spacing={1}>
@@ -1533,6 +1583,11 @@ function ProdutoForm({
             )}
         </CadastroDialog>
         {produtoParaAjuste && <AjusteSaldoProdutoDialog produto={produtoParaAjuste} ultimaMovimentacaoIdEsperada={ultimaMovimentacaoEsperada} onClose={() => setProdutoParaAjuste(null)} onAtualizado={registrarSaldoAjustado} />}
+        <HistoricoPrecoProdutoDrawer
+            produtoId={editando ? produto?.id ?? null : null}
+            aberto={historicoPrecoAberto}
+            onFechar={() => setHistoricoPrecoAberto(false)}
+        />
         {cadastroFornecedorContextual && <FornecedorForm modo="rapido" onFechar={() => setCadastroFornecedorContextual(null)}
             onSalvo={novo => {
                 const alvo = cadastroFornecedorContextual;

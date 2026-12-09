@@ -16,11 +16,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class KitProdutoPostgresTest extends KitProdutoHttpTest {
     static final String SCHEMA="kit_"+UUID.randomUUID().toString().replace("-","");
     static final String URL=System.getProperty("novexa.test.kit.jdbc-url");
+    static final String USER=System.getProperty("novexa.test.kit.jdbc-user","postgres");
+    static final String PASSWORD=System.getProperty("novexa.test.kit.jdbc-password","synthetic-test-password");
     @Autowired Flyway flyway;
     @DynamicPropertySource static void properties(DynamicPropertyRegistry p) {
         if(!URL.matches("jdbc:postgresql://(127\\.0\\.0\\.1|localhost):[0-9]+/.*"))throw new IllegalStateException("Somente PostgreSQL descartável local.");
-        p.add("spring.datasource.url",()->URL+"?currentSchema="+SCHEMA);p.add("spring.datasource.username",()->"postgres");
-        p.add("spring.datasource.password",()->"synthetic-test-password");p.add("spring.datasource.driver-class-name",()->"org.postgresql.Driver");
+        p.add("spring.datasource.url",()->URL+"?currentSchema="+SCHEMA);p.add("spring.datasource.username",()->USER);
+        p.add("spring.datasource.password",()->PASSWORD);p.add("spring.datasource.driver-class-name",()->"org.postgresql.Driver");
         p.add("spring.flyway.enabled",()->true);p.add("spring.flyway.schemas",()->SCHEMA);p.add("spring.flyway.default-schema",()->SCHEMA);
         p.add("spring.jpa.hibernate.ddl-auto",()->"validate");
     }
@@ -75,7 +77,7 @@ class KitProdutoPostgresTest extends KitProdutoHttpTest {
         // Barreira exclusivamente no schema descartavel: pausa o INSERT real, sem mockar JPA.
         jdbc.execute("create function pausa_stock59() returns trigger language plpgsql as $$ begin perform pg_advisory_xact_lock(717170001); return NEW; end $$");
         jdbc.execute("create trigger pausa_stock59 before insert on pagamentos for each row execute function pausa_stock59()");
-        try(var c=DriverManager.getConnection(URL,"postgres","synthetic-test-password");var statement=c.createStatement();
+        try(var c=DriverManager.getConnection(URL,USER,PASSWORD);var statement=c.createStatement();
                 var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
             statement.execute("select pg_advisory_lock(717170001)");
             var venda=pool.submit(() -> vender(pedidoKit(produto.getId(),1)).andExpect(status().isCreated()).andReturn());
@@ -107,7 +109,7 @@ class KitProdutoPostgresTest extends KitProdutoHttpTest {
         } finally { jdbc.execute("drop trigger pausa_stock59 on pagamentos");jdbc.execute("drop function pausa_stock59()"); }
     }
 
-    @Test void schemaAtualV83Validado() { flyway.validate();assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("83"); }
+    @Test void schemaAtualV85Validado() { flyway.validate();assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("85"); }
 
     @Test void conversaoPreservaSaldoResidualECancelamentoHistoricoEmPostgres() throws Exception {
         var alvo = new br.com.novexa.erp.entity.ProdutoEntity();
@@ -139,6 +141,6 @@ class KitProdutoPostgresTest extends KitProdutoHttpTest {
         assertThat(produtos.findById(alvo.getId()).orElseThrow().getEstoqueAtual()).isEqualByComparingTo("6");
     }
     @AfterAll static void limparSchema() throws Exception {
-        try(var c=DriverManager.getConnection(URL,"postgres","synthetic-test-password");var s=c.createStatement()){s.execute("drop schema if exists "+SCHEMA+" cascade");}
+        try(var c=DriverManager.getConnection(URL,USER,PASSWORD);var s=c.createStatement()){s.execute("drop schema if exists "+SCHEMA+" cascade");}
     }
 }

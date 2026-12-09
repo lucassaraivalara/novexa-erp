@@ -1,0 +1,21 @@
+# Tasks
+
+## 1. Persistência e contrato do histórico calculado
+
+- [x] 1.1 Criar V85 com snapshot de componentes responsáveis e índice de consulta; validar Flyway em PostgreSQL sintético sem alterar V84.
+- [x] 1.2 Estender entidade, consulta paginada e DTO para eventos de custo calculado e atribuição; executar os testes direcionados do repositório e do serviço de histórico.
+
+## 2. Captura transacional das alterações de custo
+
+- [x] 2.1 Serializar atualizações de custo/composição por empresa e registrar custo calculado anterior/final nas edições de produto; cobrir preço direto, custo igual, conversão e rollback nos testes backend.
+- [x] 2.2 Integrar confirmação de entradas manuais e XML com consolidação por Kit/Combo; validar componente usado em múltiplos Kits e alteração de vários componentes no mesmo evento.
+- [x] 2.3 Registrar mudanças efetivas de composição e componentes responsáveis; cobrir adição, remoção, quantidade/fator fracionados, ausência de variação e concorrência em PostgreSQL.
+
+## 3. Consulta contextual
+
+- [x] 3.1 Exibir custo calculado e componentes responsáveis no drawer existente, mantendo filtros/paginação e produtos simples; executar testes frontend do cadastro e do histórico.
+
+## 4. Homologação e documentação
+
+- [x] 4.1 Atualizar a tarefa EVO-005/OpenSpec com V85 e os fluxos cobertos; executar testes direcionados, diff-check e fluxo local com tenant/permissões.
+- [x] 4.2 Atualizar o ambiente sintético local e validar consulta, filtros, paginação, persistência e rollback em PostgreSQL; registrar evidências e commit candidato sem push/deploy.

@@ -218,10 +218,10 @@ class ProdutoServiceTest {
         existente.setEstoqueAtual(new BigDecimal("-3.000"));
         ProdutoEntity dados = criarProduto();
         dados.setNome("Produto editado");
-        when(produtoRepository.findByIdAndEmpresaId(1L, 2L)).thenReturn(Optional.of(existente));
+        when(produtoRepository.findByIdAndEmpresaIdWithLock(1L, 2L)).thenReturn(Optional.of(existente));
         when(produtoRepository.existsByEmpresaIdAndCodigoInternoAndIdNot(2L, "SKU-001", 1L)).thenReturn(false);
         when(produtoRepository.existsByEmpresaIdAndCodigoBarrasAndIdNot(2L, "7891234567890", 1L)).thenReturn(false);
-        when(produtoRepository.save(any(ProdutoEntity.class))).thenAnswer(invocacao -> invocacao.getArgument(0));
+        when(produtoRepository.saveAndFlush(any(ProdutoEntity.class))).thenAnswer(invocacao -> invocacao.getArgument(0));
 
         ProdutoEntity resultado = produtoService.atualizar(1L, dados, 2L);
 

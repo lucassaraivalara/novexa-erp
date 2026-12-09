@@ -44,6 +44,16 @@ public class ProdutoController {
         return produtoService.consultarContextoConversaoKit(id, usuario.empresaId());
     }
 
+    @GetMapping("/{id}/historico-precos")
+    public br.com.novexa.erp.dto.ProdutoHistoricoPrecoResponseDTO historicoPrecos(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "TODOS") String tipo,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @AuthenticationPrincipal UsuarioAutenticado usuario) {
+        return produtoService.consultarHistoricoPrecos(id, usuario.empresaId(), tipo, page, size);
+    }
+
     private final ProdutoService produtoService;
     private final ProdutoMapper produtoMapper;
 

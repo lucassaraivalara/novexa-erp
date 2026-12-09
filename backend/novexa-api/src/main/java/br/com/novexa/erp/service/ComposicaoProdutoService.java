@@ -37,6 +37,18 @@ public class ComposicaoProdutoService {
     public List<ComponenteProdutoEntity> atuais(Long empresa,Collection<Long> ids) {
         return ids.isEmpty()?List.of():composicoes.atuais(empresa,ids);
     }
+    public void bloquearAlteracoesPreco(Long empresa) {
+        if (em.find(EmpresaEntity.class, empresa, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE) == null)
+            throw erro("Empresa indisponível.");
+    }
+    public List<ProdutoEntity> kitsAfetados(Long empresa,Collection<Long> componentes) {
+        return componentes.isEmpty()?List.of():composicoes.kitsQueUsamAtualmente(empresa,componentes);
+    }
+    public BigDecimal custoCalculadoAtualizado(Long empresa,Long produtoId) {
+        var p=produtos.findByIdAndEmpresaId(produtoId,empresa).orElseThrow(()->erro("Produto não encontrado."));
+        em.refresh(p);
+        return p.getCustoCalculado();
+    }
     @Transactional(readOnly=true)
     public Map<Long,List<ProdutoResponseDTO.Componente>> consultas(Long empresa,Collection<Long> ids) {
         var resultado=new HashMap<Long,List<ProdutoResponseDTO.Componente>>();
