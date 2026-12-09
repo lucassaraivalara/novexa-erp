@@ -1,6 +1,7 @@
 package br.com.novexa.erp.service;
 
 import br.com.novexa.erp.entity.EmpresaEntity;
+import br.com.novexa.erp.entity.ClassificacaoOnline;
 import br.com.novexa.erp.entity.ProdutoEntity;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,7 @@ class DisponibilidadeLojaVirtualServiceTest {
         produto.setEmpresa(empresa);
         produto.setAtivo(true);
         produto.setPrecoVenda(BigDecimal.TEN);
+        produto.setClassificacaoOnline(ClassificacaoOnline.PERMITIDO);
         produto.setUnidadeMedida("UN");
         produto.setControlaEstoque(produtoControla);
         produto.setEstoqueAtual(new BigDecimal(saldo));

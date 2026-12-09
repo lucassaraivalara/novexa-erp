@@ -160,7 +160,7 @@ export default function Recebiveis() {
                 <Typography variant="body2">{tipos[item.tipo]} · Parcela {item.numeroParcela}/{item.totalParcelas}</Typography>
                 <Typography variant="caption" color="text.secondary">{item.configuracaoNomeExibicao ?? "—"}</Typography>
             </Box> },
-        { campo: "id", cabecalho: "Ações", largura: 70, alinhar: "center", render: (_, item) => podeLiquidar && item.status === "PENDENTE"
+        { campo: "id", cabecalho: "Ações", largura: 70, alinhar: "center", fixaDireita: true, render: (_, item) => podeLiquidar && item.status === "PENDENTE"
             ? <Tooltip title="Liquidar recebível"><IconButton size="small" aria-label={`Liquidar recebível #${item.id}`}
                 onClick={() => abrirConfirmacao(item)}><CreditCardRoundedIcon fontSize="small" /></IconButton></Tooltip>
             : null },
@@ -200,6 +200,8 @@ export default function Recebiveis() {
         </PageFilters>
         <AppTable
             colunas={colunas}
+            mobileCards
+            obterAriaLabel={item => `Recebível da venda ${item.vendaId}`}
             linhas={vendaIdInvalido ? [] : items}
             carregando={carregando && !vendaIdInvalido}
             ordenacaoRemota

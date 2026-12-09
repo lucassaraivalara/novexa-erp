@@ -181,3 +181,67 @@ test("AppTable limita overflow horizontal ao container sem scroll vertical em tr
         assert.equal(await page.getByRole("button", {name:"Pr\u00f3xima p\u00e1gina"}).isVisible(), true);
     }
 }));
+
+test("AppTable 2.0 mantém ações fixas e nome da linha acessível sem perder o clique", () => withTable(async page => {
+    await page.setViewportSize({width: 390, height: 844});
+    await page.evaluate(() => window.setTableOptions({minWidth: 1200, stickyActions: true,
+        obterAriaLabel: row => `Registro ${row.nome}`}));
+    const row = page.getByRole("row", {name: "Registro Zulu", exact: true});
+    await row.waitFor();
+    const action = row.getByRole("button", {name: "Editar registro"});
+    const box = await action.boundingBox();
+    assert.ok(box && box.x >= 0 && box.x + box.width <= 390);
+    await action.click();
+    assert.deepEqual(await page.evaluate(() => window.events), [["acao", 1]]);
+}));
+
+test("AppTable 2.0 oferece cartões móveis, seleção e erro sem perder dados", () => withTable(async page => {
+    await page.evaluate(() => window.setTableOptions({mobileCards: true,
+        obterAriaLabel: row => `Registro ${row.nome}`,
+        colunas: [{campo:'nome',cabecalho:'Nome',prioridade:0},{campo:'valor',cabecalho:'Valor',prioridade:1}],
+        selecao: {selecionadas:[1],onAlterar:(row,selected) => window.events.push(['select',row.id,selected]),
+            onAlterarPagina:(rows,selected) => window.events.push(['select-page',rows.map(r=>r.id),selected])},
+        erro: {mensagem:'Consulta temporariamente indisponível'}}));
+    await page.getByRole("alert").getByText("Consulta temporariamente indisponível").waitFor();
+    await page.getByRole("checkbox", {name:/Selecionar todos/}).click();
+    assert.deepEqual(await page.evaluate(() => window.events), [['select-page',[1,2],true]]);
+    assert.equal(await page.getByRole("table").count(), 1);
+    assert.equal(await page.getByRole("list", {name:"Resultados em cartões"}).count(), 0);
+    await page.setViewportSize({width:390,height:844});
+    const cards = page.getByRole("list", {name:"Resultados em cartões"});
+    await cards.getByText("Zulu").waitFor();
+    assert.equal(await page.getByRole("table").count(), 0);
+    assert.equal(await cards.count(), 1);
+    assert.deepEqual(await cards.getByRole("listitem").first().getByText(/Nome|Valor/).allTextContents(), ["Nome", "Valor"]);
+    const cardAction = cards.getByRole("button", {name:"Editar registro"}).first();
+    const actionBox = await cardAction.boundingBox();
+    assert.ok(actionBox && actionBox.height >= 44);
+    await cards.getByRole("checkbox", {name:/Selecionar Registro Zulu/}).click();
+    assert.deepEqual(await page.evaluate(() => window.events), [['select-page',[1,2],true],['select',1,false]]);
+}));
+
+test("AppTable usa cartões quando a tabela excede o painel e mantém a tabela quando há espaço", () => withTable(async page => {
+    await page.setViewportSize({width:1366,height:768});
+    await page.evaluate(() => window.setTableOptions({minWidth:1500,mobileCards:true,stickyActions:true,
+        obterAriaLabel: row => `Registro ${row.nome}`}));
+    const cards = page.getByRole("list", {name:"Resultados em cartões"});
+    await cards.waitFor();
+    assert.equal(await page.getByRole("table").count(),0);
+    assert.equal(await cards.getByRole("listitem").count(),2);
+    const action = cards.getByRole("button", {name:"Editar registro"}).first();
+    const actionBox = await action.boundingBox();
+    assert.ok(actionBox && actionBox.x >= 0 && actionBox.x + actionBox.width <= 1366);
+
+    await page.evaluate(() => window.setTableOptions(previous => ({...previous,carregando:true})));
+    await page.getByRole("progressbar").waitFor();
+    assert.equal(await page.getByRole("table").count(),0);
+    assert.equal(await cards.count(),0);
+    await page.evaluate(() => window.setTableOptions(previous => ({...previous,carregando:false,linhas:[],vazio:{titulo:"Sem resultados responsivos"}})));
+    await page.getByText("Sem resultados responsivos",{exact:true}).waitFor();
+    assert.equal(await page.getByRole("table").count(),0);
+
+    await page.setViewportSize({width:1920,height:1080});
+    await page.getByRole("table").waitFor();
+    assert.equal(await cards.count(),0);
+    await page.getByText("Sem resultados responsivos",{exact:true}).waitFor();
+}));

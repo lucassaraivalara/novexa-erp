@@ -85,12 +85,12 @@ test('total, divergências e valor opcional não inventam conferência',()=>{
 });
 test('agenda não liquida por abrir, informa previsão e envia apenas IDs ao confirmar',async t=>{
     const a=await ambiente(t,{tela:'agenda'});await expect(a.page.getByText('Banco Inter',{exact:true})).toBeVisible();assert.equal(a.chamadas.filter(r=>r.method==='POST').length,0);
-    await a.page.getByRole('button',{name:'Confirmar recebimento',exact:true}).click();const dialog=a.page.getByRole('dialog').last();await expect(dialog.getByText(/Valor a creditar/)).toContainText('97,00');
+    await a.page.getByRole('button',{name:'Liquidar manualmente',exact:true}).click();const dialog=a.page.getByRole('dialog').last();await expect(dialog.getByText(/Valor a creditar/)).toContainText('97,00');
     assert.equal(await dialog.getByRole('link').count(),2);const botao=dialog.getByRole('button',{name:'Confirmar recebimento',exact:true});await botao.focus();await a.page.keyboard.press('Enter');await a.page.keyboard.press('Enter');
     await expect(a.page.getByText(/2 recebíveis liquidados/)).toBeVisible();const posts=a.chamadas.filter(r=>r.method==='POST');assert.equal(posts.length,1);assert.deepEqual(posts[0].dados,{recebivelIds:[31,32]});assert.deepEqual(a.erros,[]);
 });
 test('cancelar lote por Escape não grava',async t=>{
-    const a=await ambiente(t,{tela:'agenda'});await a.page.getByRole('button',{name:'Confirmar recebimento',exact:true}).click();await expect(a.page.getByText('Valor a creditar:',{exact:false})).toBeVisible();
+    const a=await ambiente(t,{tela:'agenda'});await a.page.getByRole('button',{name:'Liquidar manualmente',exact:true}).click();await expect(a.page.getByText('Valor a creditar:',{exact:false})).toBeVisible();
     await a.page.keyboard.press('Escape');assert.equal(await a.page.getByRole('dialog').count(),1);assert.equal(a.chamadas.filter(r=>r.method==='POST').length,0);
 });
 test('agenda controlada e operador não oferecem liquidação em lote',async t=>{
@@ -109,7 +109,7 @@ for(const [nome,viewport,tema] of [['desktop',{width:1440,height:900},'light'],[
 }
 
 for(const viewport of [{width:1440,height:900},{width:390,height:844},{width:1280,height:400}])test(`agenda mantém confirmação acessível em ${viewport.width}x${viewport.height}`,async t=>{
-    const a=await ambiente(t,{tela:'agenda',viewport,tema:'dark'});await a.page.getByRole('button',{name:'Confirmar recebimento',exact:true}).click();
+    const a=await ambiente(t,{tela:'agenda',viewport,tema:'dark'});await a.page.getByRole('button',{name:'Liquidar manualmente',exact:true}).click();
     const dialog=a.page.getByRole('dialog').last();const confirmar=dialog.getByRole('button',{name:'Confirmar recebimento',exact:true});await expect(confirmar).toBeEnabled();
     await confirmar.focus();await expect(confirmar).toBeFocused();assert.equal(await a.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     await expect(dialog.locator('..')).toHaveCSS('opacity','1');

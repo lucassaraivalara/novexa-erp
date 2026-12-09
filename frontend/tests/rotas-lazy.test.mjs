@@ -4,9 +4,10 @@ import { preview } from 'vite';
 import { chromium, expect } from '@playwright/test';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
+import path from 'node:path';
 
 let server, browser, base;
-const evidence = '../docs/audits/assets/sprint20h';
+const evidence = path.resolve(process.env.NOVEXA_LAZY_ROUTE_EVIDENCE ?? '../docs/audits/assets/sprint20h');
 before(async () => {
     server = await preview({ preview: { host: '127.0.0.1', port: 0 } });
     base = `http://127.0.0.1:${server.httpServer.address().port}`;
@@ -38,9 +39,10 @@ test('build carrega apenas a rota pedida e mantém cache ao voltar', async t => 
         const bytes = fs.readFileSync('dist/assets/' + name);
         return { name, raw: bytes.length, gzip: zlib.gzipSync(bytes).length, brotli: zlib.brotliCompressSync(bytes).length };
     });
-    fs.writeFileSync(evidence + '/after.json', JSON.stringify({ assets, estoqueInitial: initial, estoqueReadyMs: elapsed }, null, 2));
+    fs.mkdirSync(evidence, { recursive: true });
+    fs.writeFileSync(path.join(evidence, 'after.json'), JSON.stringify({ assets, estoqueInitial: initial, estoqueReadyMs: elapsed }, null, 2));
     // Navegação SPA pelo link existente, preservando o shell.
-    await page.getByRole('link', { name: 'Vender', exact: true }).first().click();
+    await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Abrir PDV', exact: true }).click();
     await page.waitForURL('**/pdv');
     await expect(page.locator('body')).toContainText('Venda');
     const count = requests.filter(x => x.startsWith('Estoque-')).length;
@@ -99,7 +101,8 @@ test('rotas principais e sessão expirada preservam proteção com APIs indispon
         timings.push({ path, readyMs: performance.now() - start, files: [...new Set(files)] });
         await page.close();
     }
-    fs.writeFileSync(evidence + '/routes-runtime.json', JSON.stringify(timings, null, 2));
+    fs.mkdirSync(evidence, { recursive: true });
+    fs.writeFileSync(path.join(evidence, 'routes-runtime.json'), JSON.stringify(timings, null, 2));
     const page = await pageFor(t);
     await page.goto(base + '/estoque');
     await expect(page.getByRole('button', { name: 'Sair', exact: true })).toBeVisible();

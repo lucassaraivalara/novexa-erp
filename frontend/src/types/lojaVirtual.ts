@@ -15,18 +15,15 @@ export type PendenciaPublicacao = {
     descricao: string;
     camposResponsaveis: string[];
     orientacao: string;
-    acao: "EDITAR_PRODUTO" | "ATIVAR_LOJA" | "REVISAR_CLASSIFICACAO" | "NENHUMA";
+    acao: "EDITAR_PRODUTO" | "ATIVAR_LOJA" | "NENHUMA";
+    informativo?: boolean;
+    /** Alias de compatibilidade durante a transição do backend 0.3.1. */
     confirmavel?: boolean;
 };
 
-export type PendenciaPublicacaoLoja = PendenciaPublicacao;
+export type ElegibilidadeOnline = "APPROVED" | "RESTRICTED" | "INDETERMINATE";
 
-export type ClassificacaoOnline = {
-    classificacao: "AUTOMATICA" | "PERMITIDO" | "RESTRITO";
-    justificativa: string | null;
-    revisorId: number | null;
-    revisadoEm: string | null;
-};
+export type PendenciaPublicacaoLoja = PendenciaPublicacao;
 
 export type ProdutoLojaVirtual = {
     produtoId: number;
@@ -39,12 +36,18 @@ export type ProdutoLojaVirtual = {
     precoVenda?: number | null;
     unidadeMedida: string;
     publicado: boolean;
+    /** Vínculo persistido ativo, mesmo quando ainda não autorizado a aparecer no catálogo. */
+    publicacaoAtiva?: boolean;
     exposicaoPermitida: boolean;
     motivo: string | null;
     pendencias?: PendenciaPublicacaoLoja[];
-    classificacaoOnline?: ClassificacaoOnline;
     disponibilidade: {
-        elegibilidade: { motivo: string | null; pendencias?: PendenciaPublicacao[] };
+        elegibilidade: {
+            motivo: string | null;
+            elegibilidadeOnline?: ElegibilidadeOnline;
+            motivoElegibilidade?: string;
+            pendencias?: PendenciaPublicacao[];
+        };
         disponibilidade?: "UNCONTROLLED" | "SOLD_OUT" | "AVAILABLE" | null;
         quantidadeMaxima?: number;
         estoqueBaixo?: boolean;
@@ -59,6 +62,8 @@ export type ResultadoPublicacaoLoja = {
     motivo: string | null;
     pendencias?: PendenciaPublicacao[];
 };
+
+export type SituacaoProdutosLoja = "TODOS" | "PUBLICADOS" | "NAO_PUBLICADOS" | "DISPONIVEIS" | "PENDENTES" | "SEM_IMAGEM";
 
 export type ResumoProdutosLojaVirtual = {
     publicados: number;

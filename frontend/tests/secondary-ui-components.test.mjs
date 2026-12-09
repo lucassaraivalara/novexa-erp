@@ -111,21 +111,21 @@ test("StatCard mantém a API legada e aceita tone e ícone opcionais", () => {
         icone: createElement("svg", null),
     }));
 
-    assert.match(neutro, /#101828/i);
+    assert.match(neutro, /#0F172A/i);
     assert.match(legado, /Faturamento hoje/);
     assert.match(legado, /R\$ 10\.250,00/);
     assert.match(legado, /Vendas faturadas/);
     assert.match(tonalizado, /Estoque baixo/);
     assert.match(tonalizado, />12</);
     assert.match(tonalizado, /Produtos no mínimo ou abaixo/);
-    assert.match(tonalizado, /Atenção/);
     assert.match(tonalizado, /aria-hidden="true"/);
-    assert.match(tonalizado, /#b25e09/i);
+    assert.match(tonalizado, /#FEF3E1/i);
+    assert.match(tonalizado, /#B45309/i);
 });
 
 test("Cadastros usam raios moderados em px, elevacao leve e secoes sem caixas aninhadas", async () => {
-    assert.deepEqual(visualTokens.radius, { control: 6, surface: 10, dialog: 10, pill: 999 });
-    assert.equal(visualTokens.shadow.surface, "0 1px 3px rgba(16,24,40,.06)");
+    assert.deepEqual(visualTokens.radius, { control: 6, surface: 8, dialog: 10, pill: 999 });
+    assert.equal(visualTokens.shadow.surface, "none");
     assert.equal(theme.shape.borderRadius, 6);
     const dialog = await readFile(new URL("../src/components/ui/CadastroDialog.tsx", import.meta.url), "utf8");
     const filters = await readFile(new URL("../src/components/ui/PageFilters.tsx", import.meta.url), "utf8");

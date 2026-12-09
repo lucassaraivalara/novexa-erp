@@ -13,9 +13,9 @@ import { centavosDinheiro as centavos } from "./cofreFormulario";
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const dinheiro = (centavos: number) => moeda.format(centavos / 100);
 
-type Props = { onClose: () => void; onSucesso: (sessaoId: number) => void; caixasAtivos: CaixaResumo[]; aviso?: string };
+type Props = { onClose: () => void; onSucesso: (sessaoId: number) => void; caixasAtivos: CaixaResumo[]; aviso?: string; avisoComplementar?: string };
 
-export default function AberturaCaixaDialog({ onClose, onSucesso, caixasAtivos, aviso }: Props) {
+export default function AberturaCaixaDialog({ onClose, onSucesso, caixasAtivos, aviso, avisoComplementar }: Props) {
     const [caixaId, setCaixaId] = useState<number | "">(caixasAtivos.length === 1 ? caixasAtivos[0].id : "");
     const [contexto, setContexto] = useState<AberturaContexto | null>(null);
     const [carregando, setCarregando] = useState(caixasAtivos.length === 1);
@@ -90,6 +90,7 @@ export default function AberturaCaixaDialog({ onClose, onSucesso, caixasAtivos, 
         ocupado.current = true; setProcessando(true);
         try {
             const sessao = await abrirSessaoCaixa(Number(caixaId), { ...pedido, chaveRequisicao: operacao.current.chave });
+            window.dispatchEvent(new Event("novexa:caixa-atualizado"));
             onSucesso(sessao.id);
         } catch (e) { setErro(mensagemCaixa(e, "Não foi possível abrir o Caixa. Confira as origens e tente novamente.")); }
         finally { ocupado.current = false; setProcessando(false); }
@@ -101,6 +102,7 @@ export default function AberturaCaixaDialog({ onClose, onSucesso, caixasAtivos, 
             <DialogContent dividers sx={{ overscrollBehavior: "contain" }}>
                 <Stack spacing={2.5} sx={{ minWidth: 0 }}>
                     {aviso && <Alert severity="info">{aviso}</Alert>}
+                    {avisoComplementar && <Alert severity="warning">{avisoComplementar}</Alert>}
                     {erro && <Alert ref={alerta} tabIndex={-1} severity="error">{erro}</Alert>}
                     <Typography variant="body2" color="text.secondary">Confira o dinheiro físico e sua origem. Nenhum valor será movimentado antes de confirmar a abertura.</Typography>
                     <CampoTexto select fullWidth name="caixaAbertura" label="Caixa" value={caixaId} disabled={processando}

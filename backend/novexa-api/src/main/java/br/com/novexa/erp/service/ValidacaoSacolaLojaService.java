@@ -61,19 +61,32 @@ public class ValidacaoSacolaLojaService {
         List<Motivo> motivos = new ArrayList<>();
         if (vinculo == null) {
             motivos.add(Motivo.PRODUTO_NAO_ENCONTRADO);
-            return resposta(pedido, null, false, null, null, null, motivos);
+            return resposta(pedido, null, false, null, null, null, null, null, motivos);
         }
 
-        var estado = disponibilidade.avaliar(vinculo.getProduto());
-        if (!estado.elegibilidade().elegivel()) {
-            motivos.add(Motivo.valueOf(estado.elegibilidade().motivo().name()));
-            return resposta(pedido, null, false, null, null, null, motivos);
+        var estado = disponibilidade.avaliar(vinculo.getProduto(), vinculo.isPublicado());
+        if (estado.elegibilidade().elegibilidadeOnline() == ElegibilidadePublicacaoService.StatusOnline.RESTRICTED) {
+            motivos.add(Motivo.PRODUTO_RESTRITO);
+            return resposta(pedido, null, false, null, null, null,
+                    estado.elegibilidade().elegibilidadeOnline(),
+                    estado.elegibilidade().motivoElegibilidade(), motivos);
         }
         if (!vinculo.isPublicado()) {
             motivos.add(Motivo.PRODUTO_NAO_PUBLICADO);
-            return resposta(pedido, null, false, null, null, null, motivos);
+            return resposta(pedido, null, false, null, null, null,
+                    estado.elegibilidade().elegibilidadeOnline(),
+                    estado.elegibilidade().motivoElegibilidade(), motivos);
         }
-
+        if (!estado.elegibilidade().elegivel()) {
+            motivos.add(switch (estado.elegibilidade().elegibilidadeOnline()) {
+                case RESTRICTED -> Motivo.PRODUTO_RESTRITO;
+                case INDETERMINATE -> Motivo.ELEGIBILIDADE_INDETERMINADA;
+                case APPROVED -> Motivo.valueOf(estado.elegibilidade().motivo().name());
+            });
+            return resposta(pedido, null, false, null, null, null,
+                    estado.elegibilidade().elegibilidadeOnline(),
+                    estado.elegibilidade().motivoElegibilidade(), motivos);
+        }
         var precoAtual = vinculo.getProduto().getPrecoVenda();
         boolean precoAlterado = pedido.precoCatalogo().compareTo(precoAtual) != 0;
         if (precoAlterado) motivos.add(Motivo.PRECO_ALTERADO);
@@ -83,16 +96,20 @@ public class ValidacaoSacolaLojaService {
             motivos.add(Motivo.QUANTIDADE_INDISPONIVEL);
         }
         return resposta(pedido, precoAtual, precoAlterado, estado.disponibilidade(),
-                estado.quantidadeMaxima(), estado.estoqueBaixo(), motivos);
+                estado.quantidadeMaxima(), estado.estoqueBaixo(),
+                estado.elegibilidade().elegibilidadeOnline(),
+                estado.elegibilidade().motivoElegibilidade(), motivos);
     }
 
     private ValidacaoSacolaLojaResponseDTO.Item resposta(ValidacaoSacolaLojaRequestDTO.Item pedido,
             BigDecimal precoAtual, Boolean precoAlterado,
             DisponibilidadeLojaVirtualService.Estado estado, BigDecimal quantidadeMaxima,
-            Boolean estoqueBaixo, List<Motivo> motivos) {
+            Boolean estoqueBaixo, ElegibilidadePublicacaoService.StatusOnline elegibilidadeOnline,
+            String motivoElegibilidade, List<Motivo> motivos) {
         boolean alteracao = Boolean.TRUE.equals(precoAlterado);
         return new ValidacaoSacolaLojaResponseDTO.Item(pedido.productRef(),
                 pedido.quantidade() == null ? null : pedido.quantidade().intValueExact(), precoAtual,
-                alteracao, estado, quantidadeMaxima, estoqueBaixo, motivos.isEmpty(), List.copyOf(motivos));
+                alteracao, estado, quantidadeMaxima, estoqueBaixo, elegibilidadeOnline, motivoElegibilidade,
+                motivos.isEmpty(), List.copyOf(motivos));
     }
 }

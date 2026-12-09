@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { resolveE2EBaseURL } from "./scripts/e2e-target.mjs";
 
 export default defineConfig({
     testDir: "./e2e",
@@ -7,7 +8,7 @@ export default defineConfig({
     fullyParallel: false,
     reporter: process.env.CI ? "dot" : "list",
     use: {
-        baseURL: process.env.E2E_BASE_URL ?? "http://localhost:5173",
+        baseURL: resolveE2EBaseURL(),
         trace: "retain-on-failure",
         screenshot: "only-on-failure",
         video: "retain-on-failure",

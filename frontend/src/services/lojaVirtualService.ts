@@ -1,7 +1,7 @@
 import axios from "axios";
 import api from "./api";
 import type { PaginaResponse } from "../types/paginacao";
-import type { ClassificacaoOnline, LojaVirtual, ProdutoLojaVirtual, ResumoProdutosLojaVirtual, ResultadoPublicacaoLoja } from "../types/lojaVirtual";
+import type { LojaVirtual, ProdutoLojaVirtual, ResumoProdutosLojaVirtual, ResultadoPublicacaoLoja, SituacaoProdutosLoja } from "../types/lojaVirtual";
 
 export type FiltrosLojaVirtual = {
     page: number;
@@ -30,27 +30,21 @@ export const alterarSituacaoLojaVirtual = async (id: number, ativo: boolean) =>
     (await api.patch<LojaVirtual>(`/lojas-virtuais/${id}/situacao`, { ativo })).data;
 
 export const listarProdutosLojaVirtual = async (lojaId: number,
-    params: { page: number; size: number; busca: string; sort: string; situacao?: "TODOS" | "PUBLICADOS" | "DISPONIVEIS" | "PENDENTES" }, signal?: AbortSignal) =>
+    params: { page: number; size: number; busca: string; sort: string; situacao?: SituacaoProdutosLoja }, signal?: AbortSignal) =>
     (await api.get<PaginaResponse<ProdutoLojaVirtual>>(`/lojas-virtuais/${lojaId}/produtos`, { params, signal })).data;
 
 export const consultarResumoProdutosLojaVirtual = async (lojaId: number, signal?: AbortSignal) =>
     (await api.get<ResumoProdutosLojaVirtual>(`/lojas-virtuais/${lojaId}/produtos/resumo`, { signal })).data;
 
-export const alterarPublicacaoLojaVirtual = async (lojaId: number, produtoId: number, publicado: boolean,
-    confirmarAvisos = false) =>
+export const alterarPublicacaoLojaVirtual = async (lojaId: number, produtoId: number, publicado: boolean) =>
     (await api.put<ResultadoPublicacaoLoja>(`/lojas-virtuais/${lojaId}/produtos/${produtoId}/publicacao`, {
-        publicado, ...(confirmarAvisos ? { confirmarAvisos: true } : {}),
+        publicado,
     })).data;
 
-export const alterarPublicacoesLojaVirtual = async (lojaId: number, produtoIds: number[], publicado: boolean,
-    confirmarAvisos = false) =>
+export const alterarPublicacoesLojaVirtual = async (lojaId: number, produtoIds: number[], publicado: boolean) =>
     (await api.put<ResultadoPublicacaoLoja[]>(`/lojas-virtuais/${lojaId}/produtos/publicacoes`, {
-        produtoIds, publicado, ...(confirmarAvisos ? { confirmarAvisos: true } : {}),
+        produtoIds, publicado,
     })).data;
-
-export const revisarClassificacaoOnlineLojaVirtual = async (lojaId: number, produtoId: number,
-    pedido: { classificacao: "PERMITIDO" | "RESTRITO"; justificativa: string }) =>
-    (await api.put<ClassificacaoOnline>(`/lojas-virtuais/${lojaId}/produtos/${produtoId}/classificacao-online`, pedido)).data;
 
 export function mensagemLojaVirtual(erro: unknown, padrao: string): string {
     if (!axios.isAxiosError(erro)) return padrao;

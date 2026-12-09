@@ -37,9 +37,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 
-@SpringBootTest(properties={"spring.datasource.url=jdbc:h2:mem:validacao-sacola;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
-        "spring.datasource.username=sa", "spring.datasource.password=", "spring.datasource.driver-class-name=org.h2.Driver",
-        "spring.jpa.hibernate.ddl-auto=create-drop", "spring.flyway.enabled=false",
+@SpringBootTest(properties={"spring.datasource.url=${NOVEXA_TEST_DB_URL:jdbc:h2:mem:validacao-sacola;MODE=PostgreSQL;DB_CLOSE_DELAY=-1}",
+        "spring.datasource.username=${NOVEXA_TEST_DB_USER:sa}", "spring.datasource.password=${NOVEXA_TEST_DB_PASSWORD:}",
+        "spring.datasource.driver-class-name=${NOVEXA_TEST_DB_DRIVER:org.h2.Driver}",
+        "spring.jpa.hibernate.ddl-auto=${NOVEXA_TEST_DDL_AUTO:create-drop}",
+        "spring.flyway.enabled=${NOVEXA_TEST_FLYWAY_ENABLED:false}",
         "novexa.jwt.secret=01234567890123456789012345678901", "novexa.jwt.expiration-ms=60000"})
 @AutoConfigureMockMvc
 @Transactional
@@ -78,6 +80,7 @@ class ValidacaoSacolaLojaHttpTest {
         produto.setUnidadeMedida("UN");
         produto.setControlaEstoque(true);
         produto.setPrecoVenda(new BigDecimal("10.00"));
+        produto.setClassificacaoOnline(ClassificacaoOnline.PERMITIDO);
         produto.setEstoqueAtual(new BigDecimal("2.500"));
         produto = produtos.saveAndFlush(produto);
 
@@ -102,6 +105,8 @@ class ValidacaoSacolaLojaHttpTest {
                     .andExpect(jsonPath("$.itens[0].precoAtual").value(10.00))
                     .andExpect(jsonPath("$.itens[0].quantidadeMaxima").value(2))
                     .andExpect(jsonPath("$.itens[0].disponibilidade").value("AVAILABLE"))
+                    .andExpect(jsonPath("$.itens[0].elegibilidadeOnline").value("APPROVED"))
+                    .andExpect(jsonPath("$.itens[0].motivoElegibilidade").value("SEM_RESTRICAO_ESPECIFICA"))
                     .andExpect(jsonPath("$.itens[0].produtoId").doesNotExist())
                     .andExpect(jsonPath("$.itens[0].empresaId").doesNotExist())
                     .andExpect(jsonPath("$.itens[0].precoCusto").doesNotExist())
@@ -111,6 +116,26 @@ class ValidacaoSacolaLojaHttpTest {
         assertThat(produtos.findById(produto.getId()).orElseThrow().getEstoqueAtual())
                 .isEqualByComparingTo("2.500");
         assertThat(publicacoes.findById(publicacao.getId()).orElseThrow().isPublicado()).isTrue();
+    }
+
+    @Test
+    void produtoComumPublicadoPermiteValidacaoSemReclassificarProdutoAutomatico() throws Exception {
+        produto.setClassificacaoOnline(ClassificacaoOnline.AUTOMATICA);
+        produtos.saveAndFlush(produto);
+
+        mvc.perform(post(caminho(loja)).contentType(MediaType.APPLICATION_JSON)
+                        .content(pedido(publicacao.getProductRef(), 1, "10.00")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.podeProsseguir").value(true))
+                .andExpect(jsonPath("$.itens[0].elegibilidadeOnline").value("APPROVED"))
+                .andExpect(jsonPath("$.itens[0].motivoElegibilidade").value("SEM_RESTRICAO_ESPECIFICA"))
+                .andExpect(jsonPath("$.itens[0].divergencias").isEmpty());
+
+        assertThat(publicacoes.findById(publicacao.getId()).orElseThrow().isPublicado()).isTrue();
+        assertThat(produtos.findById(produto.getId()).orElseThrow().getEstoqueAtual())
+                .isEqualByComparingTo("2.500");
+        assertThat(produtos.findById(produto.getId()).orElseThrow().getClassificacaoOnline())
+                .isEqualTo(ClassificacaoOnline.AUTOMATICA);
     }
 
     @Test
@@ -230,26 +255,28 @@ class ValidacaoSacolaLojaHttpTest {
     }
 
     @Test
-    void bloqueiaProdutoRestritoNaSacolaMasAceitaAcessorioPermitido() throws Exception {
+    void classificacaoRestritaNaoBloqueiaProdutoComumNaSacola() throws Exception {
         produto.setCategoria(categorias.saveAndFlush(new CategoriaProdutoEntity(empresa, "Fumígenos", true)));
-        produto.setNome("Tabaco Hakkah 20g");
+        produto.setNome("Produto comum");
         produto.setClassificacaoOnline(ClassificacaoOnline.RESTRITO);
         produtos.saveAndFlush(produto);
 
         mvc.perform(post(caminho(loja)).contentType(MediaType.APPLICATION_JSON)
                         .content(pedido(publicacao.getProductRef(), 1, "10.00")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.podeProsseguir").value(false))
-                .andExpect(jsonPath("$.itens[0].valido").value(false))
-                .andExpect(jsonPath("$.itens[0].divergencias[0]").value("PRODUTO_RESTRITO"));
+                .andExpect(jsonPath("$.podeProsseguir").value(true));
+    }
 
-        produto.setNome("Piteira de metal");
-        produto.setClassificacaoOnline(ClassificacaoOnline.PERMITIDO);
+    @Test
+    void sacolaNaoBloqueiaProdutoPeloNcmFiscal() throws Exception {
+        produto.setNcm("85434000");
         produtos.saveAndFlush(produto);
+
         mvc.perform(post(caminho(loja)).contentType(MediaType.APPLICATION_JSON)
                         .content(pedido(publicacao.getProductRef(), 1, "10.00")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.podeProsseguir").value(true));
+                .andExpect(jsonPath("$.podeProsseguir").value(true))
+                .andExpect(jsonPath("$.itens[0].valido").value(true));
     }
 
     @Test

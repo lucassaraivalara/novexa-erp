@@ -102,6 +102,31 @@ test("consulta busca remota, paginação, ordenação e filtro não carregam tod
     } finally { await p.close(); }
 });
 
+test("listagem formata CPF e consolida CPF/Login em uma coluna acessível", async () => {
+    const e = novoEstado(), p = await abrir(e);
+    try {
+        const row = linha(p, "Pessoa 02");
+        await expect(row).toBeVisible();
+        const headers = await p.getByRole("table").getByRole("columnheader").allTextContents();
+        assert.equal(headers.filter(texto => texto.includes("CPF / Login")).length, 1);
+        assert.equal(headers.includes("Login"), false);
+        await expect(row.getByText("529.982.247-25", {exact:true})).toBeVisible();
+        await expect(row.getByText("Login: pessoa2", {exact:true})).toBeVisible();
+    } finally { await p.close(); }
+});
+
+test("listagem de usuários usa cartão móvel com CPF formatado e ações nomeadas", async () => {
+    const e = novoEstado(), p = await abrir(e, {width:390, height:844});
+    try {
+        const cards = p.getByRole("list", {name:"Resultados em cartões"});
+        const card = cards.getByRole("listitem", {name:"Usuário: Pessoa 02"});
+        await expect(card).toBeVisible();
+        await expect(card.getByText("529.982.247-25", {exact:true})).toBeVisible();
+        await expect(card.getByText("Login: pessoa2", {exact:true})).toBeVisible();
+        await expect(card.getByRole("button", {name:"Editar usuário", exact:true})).toBeVisible();
+    } finally { await p.close(); }
+});
+
 test("edição preserva senha; inativação exige confirmação; redefinição envia somente senha", async () => {
     const e = novoEstado(), p = await abrir(e);
     try {
@@ -119,9 +144,9 @@ test("edição preserva senha; inativação exige confirmação; redefinição e
         await expect(linha(p, "Pessoa 02 editada").getByText("Ativo", { exact: true })).toBeVisible();
         assert.deepEqual(chamadas(e, "PATCH", "/usuarios/2/situacao").map(c => c.corpo), [{ ativo: false }, { ativo: true }]);
         await linha(p, "Pessoa 02 editada").getByRole("button", { name: "Redefinir senha", exact: true }).click();
-        await p.locator('input[name="senha"]').fill("nova senha"); await p.getByRole("button", { name: "Salvar", exact: true }).click();
+        await p.locator('input[name="senha"]').fill("NovaSenhaValida123"); await p.getByRole("button", { name: "Salvar", exact: true }).click();
         await expect.poll(() => chamadas(e, "PATCH", "/usuarios/2/senha").length).toBe(1);
-        assert.deepEqual(chamadas(e, "PATCH", "/usuarios/2/senha")[0].corpo, { senha: "nova senha" });
+        assert.deepEqual(chamadas(e, "PATCH", "/usuarios/2/senha")[0].corpo, { senha: "NovaSenhaValida123" });
     } finally { await p.close(); }
 });
 

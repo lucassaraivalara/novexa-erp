@@ -1,16 +1,24 @@
 /* eslint-disable react-refresh/only-export-components -- Metadados compartilhados de navega??o com componentes lazy est?veis. */
 import AccountBalanceWalletRoundedIcon from "@mui/icons-material/AccountBalanceWalletRounded";
 import AccountBalanceRoundedIcon from "@mui/icons-material/AccountBalanceRounded";
+import AddShoppingCartRoundedIcon from "@mui/icons-material/AddShoppingCartRounded";
+import AppsRoundedIcon from "@mui/icons-material/AppsRounded";
+import ArrowCircleDownRoundedIcon from "@mui/icons-material/ArrowCircleDownRounded";
+import ArrowCircleUpRoundedIcon from "@mui/icons-material/ArrowCircleUpRounded";
+import AssignmentReturnRoundedIcon from "@mui/icons-material/AssignmentReturnRounded";
 import BusinessRoundedIcon from "@mui/icons-material/BusinessRounded";
 import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
+import FactCheckRoundedIcon from "@mui/icons-material/FactCheckRounded";
 import Inventory2RoundedIcon from "@mui/icons-material/Inventory2Rounded";
-import PeopleAltRoundedIcon from "@mui/icons-material/PeopleAltRounded";
-import AddShoppingCartRoundedIcon from "@mui/icons-material/AddShoppingCartRounded";
-import WarehouseRoundedIcon from "@mui/icons-material/WarehouseRounded";
-import StorefrontRoundedIcon from "@mui/icons-material/StorefrontRounded";
-import SettingsRoundedIcon from "@mui/icons-material/SettingsRounded";
+import LocalShippingRoundedIcon from "@mui/icons-material/LocalShippingRounded";
+import MoveToInboxRoundedIcon from "@mui/icons-material/MoveToInboxRounded";
 import PaymentsRoundedIcon from "@mui/icons-material/PaymentsRounded";
-import AssignmentReturnRoundedIcon from "@mui/icons-material/AssignmentReturnRounded";
+import PeopleAltRoundedIcon from "@mui/icons-material/PeopleAltRounded";
+import PointOfSaleRoundedIcon from "@mui/icons-material/PointOfSaleRounded";
+import SettingsRoundedIcon from "@mui/icons-material/SettingsRounded";
+import ShoppingBagRoundedIcon from "@mui/icons-material/ShoppingBagRounded";
+import StorefrontRoundedIcon from "@mui/icons-material/StorefrontRounded";
+import WarehouseRoundedIcon from "@mui/icons-material/WarehouseRounded";
 import { lazy, type ReactNode } from "react";
 const Caixa = lazy(() => import("../pages/Financeiro/Caixa"));
 const Clientes = lazy(() => import("../pages/Clientes/Clientes"));
@@ -170,7 +178,7 @@ export const rotasInternas: RotaInterna[] = [
 
 // O menu aponta para telas e abas existentes; o PDV mantém seu layout independente.
 export type ItemMenu =
-    | { tipo: "rota"; id: string; rota: RotaInterna; titulo?: string }
+    | { tipo: "rota"; id: string; rota: RotaInterna; titulo?: string; icone?: ReactNode }
     | { tipo: "grupo"; id: string; titulo: string; icone: ReactNode; destinoDireto?: string; rodape?: boolean; filhos: Extract<ItemMenu, { tipo: "rota" }>[] };
 
 export type AreaMenu = Extract<ItemMenu, { tipo: "grupo" }>;
@@ -189,20 +197,20 @@ export const menuPrincipal: AreaMenu[] = [
     { tipo: "grupo", id: "inicio", titulo: "Visão geral", destinoDireto: "/dashboard", icone: <DashboardRoundedIcon />, filhos: [
         { tipo: "rota", id: "dashboard", rota: rotasInternas.find(r => r.caminho === "dashboard")! },
     ] },
-    { tipo: "grupo", id: "cadastros", titulo: "Cadastros", icone: <Inventory2RoundedIcon />, filhos: [
-        { tipo: "rota", id: "produtos", rota: rotaProdutos },
-        { tipo: "rota", id: "minha-loja-virtual", rota: rotaMinhaLojaVirtual },
-        { tipo: "rota", id: "clientes", rota: rotasInternas.find(r => r.caminho === "clientes")! },
-        { tipo: "rota", id: "fornecedores", rota: { ...rotaProdutos, titulo: "Fornecedores", busca: "?aba=fornecedores", icone: <BusinessRoundedIcon /> } },
+    { tipo: "grupo", id: "cadastros", titulo: "Cadastros", icone: <AppsRoundedIcon />, filhos: [
+        { tipo: "rota", id: "produtos", rota: rotaProdutos, icone: <Inventory2RoundedIcon /> },
+        { tipo: "rota", id: "minha-loja-virtual", rota: rotaMinhaLojaVirtual, icone: <StorefrontRoundedIcon /> },
+        { tipo: "rota", id: "clientes", rota: rotasInternas.find(r => r.caminho === "clientes")!, icone: <PeopleAltRoundedIcon /> },
+        { tipo: "rota", id: "fornecedores", rota: { ...rotaProdutos, titulo: "Fornecedores", busca: "?aba=fornecedores", icone: <LocalShippingRoundedIcon /> }, icone: <LocalShippingRoundedIcon /> },
     ] },
     { tipo: "grupo", id: "estoque", titulo: "Estoque", icone: <WarehouseRoundedIcon />, filhos: [
-        { tipo: "rota", id: "saldo", titulo: "Saldo", rota: rotaEstoque },
-        { tipo: "rota", id: "entradas", rota: { ...rotaEstoque, titulo: "Entradas de mercadoria", busca: "?aba=entradas" } },
+        { tipo: "rota", id: "saldo", titulo: "Saldo", rota: rotaEstoque, icone: <FactCheckRoundedIcon /> },
+        { tipo: "rota", id: "entradas", rota: { ...rotaEstoque, titulo: "Entradas de mercadoria", busca: "?aba=entradas", icone: <MoveToInboxRoundedIcon /> }, icone: <MoveToInboxRoundedIcon /> },
     ] },
-    { tipo: "grupo", id: "vendas", titulo: "Vendas", icone: <ReceiptLongRoundedIcon />, filhos: [
-        { tipo: "rota", id: "pdv", titulo: "PDV", rota: rotaPdv },
-        { tipo: "rota", id: "central-vendas", rota: rotasInternas.find(r => r.caminho === "vendas")! },
-        ...(devolucoesAtivadas ? [{ tipo: "rota" as const, id: "devolucoes", rota: rotasInternas.find(r => r.caminho === "devolucoes")! }] : []),
+    { tipo: "grupo", id: "vendas", titulo: "Vendas", icone: <ShoppingBagRoundedIcon />, filhos: [
+        { tipo: "rota", id: "pdv", titulo: "PDV", rota: rotaPdv, icone: <PointOfSaleRoundedIcon /> },
+        { tipo: "rota", id: "central-vendas", rota: rotasInternas.find(r => r.caminho === "vendas")!, icone: <ReceiptLongRoundedIcon /> },
+        ...(devolucoesAtivadas ? [{ tipo: "rota" as const, id: "devolucoes", rota: rotasInternas.find(r => r.caminho === "devolucoes")!, icone: <AssignmentReturnRoundedIcon /> }] : []),
     ] },
     {
         tipo: "grupo",
@@ -210,11 +218,11 @@ export const menuPrincipal: AreaMenu[] = [
         titulo: "Financeiro",
         icone: <AccountBalanceWalletRoundedIcon />,
         filhos: [
-            { tipo: "rota", id: "caixas", titulo: "Caixas", rota: rotaCaixas },
-            { tipo: "rota", id: "contas-financeiras", rota: rotaContasFinanceiras },
-            { tipo: "rota", id: "contas-pagar", titulo: "Contas a Pagar", rota: rotaContasPagar },
-            { tipo: "rota", id: "contas-receber", rota: rotaContasReceber },
-            { tipo: "rota", id: "recebiveis", rota: rotaRecebiveis },
+            { tipo: "rota", id: "caixas", titulo: "Caixas", rota: rotaCaixas, icone: <PaymentsRoundedIcon /> },
+            { tipo: "rota", id: "contas-financeiras", rota: rotaContasFinanceiras, icone: <SavingsRoundedIcon /> },
+            { tipo: "rota", id: "contas-pagar", titulo: "Contas a Pagar", rota: rotaContasPagar, icone: <ArrowCircleUpRoundedIcon /> },
+            { tipo: "rota", id: "contas-receber", rota: rotaContasReceber, icone: <ArrowCircleDownRoundedIcon /> },
+            { tipo: "rota", id: "recebiveis", rota: rotaRecebiveis, icone: <CreditCardRoundedIcon /> },
         ],
     },
     {
@@ -259,4 +267,30 @@ export function obterTituloDaPagina(pathname: string, search = ""): string {
     );
 
     return rota?.titulo ?? "Novexa ERP";
+}
+
+export type BreadcrumbPagina = {
+    grupo?: string;
+    grupoDestino?: string;
+    pagina: string;
+};
+
+export function obterBreadcrumbDaPagina(pathname: string, search = ""): BreadcrumbPagina {
+    const pagina = obterTituloDaPagina(pathname, search);
+    if (pathname === "/dashboard") {
+        return { pagina: "Visão geral" };
+    }
+    if (ehRotaConfiguracao(pathname)) {
+        if (pathname === "/configuracoes") {
+            return { pagina: "Configurações" };
+        }
+        return { grupo: "Configurações", grupoDestino: "/configuracoes", pagina };
+    }
+    const area = menuPrincipal.find(
+        (item) => !item.destinoDireto && itemMenuAtivo(item, pathname, search)
+    );
+    if (area) {
+        return { grupo: area.titulo, pagina };
+    }
+    return { pagina };
 }

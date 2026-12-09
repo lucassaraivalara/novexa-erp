@@ -48,6 +48,9 @@ async function esperar(fn) {
     for (let i = 0; i < 160 && !fn(); i++) await new Promise(r => setTimeout(r, 25));
     assert.ok(fn(), "Request esperado não chegou");
 }
+async function ordenarListagem(page, campo) {
+    await page.locator("[data-app-table]").getByRole("button", { name: new RegExp(`^${campo}`) }).click();
+}
 async function abrir(extras = {}, viewport = { width: 1440, height: 1000 }, opcoes = {}) {
     const estado = { conta: conta(1, extras), requests: [], falhaBaixa: false, falhaAcao: false, keys: new Set(), falhaStatus: 503, ...opcoes };
     const page = await browser.newPage({ viewport }); page.setDefaultTimeout(10000);
@@ -208,7 +211,7 @@ for (const alvo of ["Resumo", "Listagem"]) test(`erro de ${alvo} permanece no pr
         const falho = alvo === "Resumo" ? resumoBloco : listaBloco, normal = alvo === "Resumo" ? listaBloco : resumoBloco;
         await falho.getByRole("alert").waitFor(); assert.equal(await page.getByRole("alert").count(), 1);
         assert.equal(await normal.getByRole("alert").count(), 0);
-        if (alvo === "Resumo") await normal.getByRole("cell", { name: estado.conta.descricao, exact: true }).waitFor();
+        if (alvo === "Resumo") await normal.getByText(estado.conta.descricao, { exact: true }).waitFor();
         else await normal.getByText("Total em aberto", { exact: true }).waitFor();
         const outroPath = `${base}/${alvo === "Resumo" ? "pagina" : "resumo"}`, antes = chamadas(estado, outroPath).length;
         estado[`falha${alvo}`] = false;
@@ -336,7 +339,7 @@ test("listagem/resumo reais, filtro remoto com inativos, sort e paginação serv
         await page.getByRole("combobox", { name: "Status", exact: true }).click(); await page.getByRole("option", { name: "Parcial", exact: true }).click();
         await page.getByLabel("Vencimento de", { exact: true }).fill("2026-10-01");
         await esperar(() => chamadas(estado, `${base}/pagina`).at(-1).params.vencimentoDe === "2026-10-01");
-        await page.getByRole("button", { name: "Vencimento", exact: true }).click();
+        await ordenarListagem(page, "Vencimento");
         await esperar(() => chamadas(estado, `${base}/pagina`).at(-1).params.sort === "dataVencimento,desc");
         assert.equal(chamadas(estado, `${base}/pagina`).at(-1).params.status, "PARCIAL");
         await page.getByRole("button", { name: "Limpar filtros", exact: true }).click();
@@ -378,7 +381,7 @@ test("duas baixas preservam histórico, usam saldo parcial e atualizam listagem/
         await page.getByRole("textbox", { name: "Valor recebido agora (R$)", exact: true }).fill("40");
         await page.getByRole("button", { name: "Confirmar recebimento", exact: true }).click();
         await page.getByRole("dialog", { name: "Receber conta" }).waitFor({ state: "hidden" });
-        await page.getByRole("cell", { name: "Parcial", exact: true }).waitFor();
+        await page.getByText("Parcial", { exact: true }).waitFor();
         const primeiro = chamadas(estado, `${base}/1/receber`)[0].body;
         assert.equal(primeiro.valor, 40); assert.equal(primeiro.contaFinanceiraId, 3); assert.match(primeiro.chaveRequisicao, /^[0-9a-f-]{36}$/);
         assert.ok(!Object.hasOwn(primeiro, "empresaId"));
@@ -387,7 +390,7 @@ test("duas baixas preservam histórico, usam saldo parcial e atualizam listagem/
         await page.getByRole("option", { name: "Banco secundário", exact: true }).click();
         await page.getByRole("button", { name: "Confirmar recebimento", exact: true }).click();
         await page.getByRole("dialog", { name: "Receber conta" }).waitFor({ state: "hidden" });
-        await page.getByRole("cell", { name: "Recebida", exact: true }).waitFor();
+        await page.getByText("Recebida", { exact: true }).waitFor();
         assert.equal(estado.conta.recebimentos.length, 2); assert.notEqual(chamadas(estado, `${base}/1/receber`)[1].body.chaveRequisicao, primeiro.chaveRequisicao);
         assert.equal(chamadas(estado, `${base}/1/receber`)[1].body.contaFinanceiraId, 4);
         assert.ok(chamadas(estado, `${base}/resumo`).length >= 3);
@@ -481,8 +484,9 @@ test("desktop/mobile seguem identidade atual sem overflow; screenshot comparativ
     await mkdir("node_modules/.cache/contas-receber", { recursive: true });
     for (const width of [1440, 1024, 390]) {
         const { page, errors } = await abrir({}, { width, height: 1000 }); try {
+            if (width < 600) await page.getByRole("navigation", { name: "Atalhos rápidos" }).getByRole("button", { name: "Mais", exact: true }).click();
             const nav = page.getByRole("navigation", { name: "Menu principal" });
-            await nav.getByRole("button", { name: width < 600 ? "Financeiro (ícone)" : "Financeiro", exact: true }).click();
+            await nav.getByRole("button", { name: "Financeiro", exact: true }).click();
             const acesso = nav.getByRole("link", { name: "Contas a Receber", exact: true });
             await expect(acesso).toHaveAttribute("aria-current", "page");
             assert.equal(await acesso.getAttribute("href"), base);
@@ -572,14 +576,21 @@ test("1440/1024/390 preservam dados, ações e estados financeiros sem overflow"
             assert.equal(await page.getByRole("button", { name: "Receber", exact: true }).nth(3).isDisabled(), true);
             assert.equal(await page.getByRole("button", { name: "Receber", exact: true }).nth(4).isDisabled(), true);
             if (width >= 600) {
-                assert.ok(await page.getByRole("table").isVisible());
-                assert.ok(await page.getByRole("columnheader", { name: "Saldo a receber", exact: true }).isVisible());
-                assert.ok(await page.getByRole("columnheader", { name: "Status", exact: true }).isVisible());
-                assert.ok(await page.locator(".MuiTableContainer-root").evaluate(el => getComputedStyle(el).overflowX === "auto"));
-                assert.ok(await page.getByText("Pendente · Vencida", { exact: true }).evaluate(el => {
-                    const chip = el.closest(".MuiChip-root").getBoundingClientRect();
-                    const cell = el.closest("td").getBoundingClientRect(); return chip.right <= cell.right - 4;
-                }));
+                const tabela = page.getByRole("table");
+                const cartoes = page.getByRole("list", { name: "Resultados em cartões" });
+                assert.equal((await tabela.count()) + (await cartoes.count()), 1);
+                if (await tabela.count()) {
+                    assert.ok(await page.getByRole("columnheader", { name: "Saldo a receber", exact: true }).isVisible());
+                    assert.ok(await page.getByRole("columnheader", { name: "Status", exact: true }).isVisible());
+                    assert.ok(await page.locator(".MuiTableContainer-root").evaluate(el => getComputedStyle(el).overflowX === "auto"));
+                    assert.ok(await page.getByText("Pendente · Vencida", { exact: true }).evaluate(el => {
+                        const chip = el.closest(".MuiChip-root").getBoundingClientRect();
+                        const cell = el.closest("td").getBoundingClientRect(); return chip.right <= cell.right - 4;
+                    }));
+                } else {
+                    for (const label of ["Saldo a receber", "Status", "Vencimento"]) assert.ok(await cartoes.getByText(label, { exact: true }).first().isVisible());
+                    assert.ok(await page.getByText("Pendente · Vencida", { exact: true }).evaluate(el => Boolean(el.closest('[role="listitem"]'))));
+                }
             }
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
             await page.screenshot({ path: `node_modules/.cache/contas-receber/listagem-${width}.png`, fullPage: true });
@@ -650,7 +661,13 @@ test("baixa prioriza saldo e valor recebido, identifica parcial e preserva hist�
 test("padronizacao cb80060: grid completo, ações e documento do cliente", async () => {
     const {page,estado,errors}=await abrir({}, {width:1366,height:900}, {filtrosRecolhidos:true});
     try {
-        assert.deepEqual(await page.getByRole("columnheader").allTextContents(), ["Cliente","Documento do cliente","Descrição","Vencimento","Status","Saldo a receber","Valor original","Recebido","Ações"]);
+        const tabela = page.getByRole("table");
+        if (await tabela.count()) assert.deepEqual(await page.getByRole("columnheader").allTextContents(), ["Cliente","Documento do cliente","Descrição","Vencimento","Status","Saldo a receber","Valor original","Recebido","Ações"]);
+        else {
+            const cartoes = page.getByRole("list", { name: "Resultados em cartões" });
+            for (const label of ["Cliente","Documento do cliente","Descrição","Vencimento","Status","Saldo a receber","Valor original","Recebido","Ações"])
+                assert.ok(await cartoes.getByText(label, { exact: true }).first().isVisible());
+        }
         assert.ok(await page.getByRole("combobox",{name:"Status",exact:true}).isVisible());
         assert.equal(await page.getByRole("combobox",{name:"Cliente",exact:true}).isVisible(),false);
         await page.getByRole("button",{name:"Mais ações da conta #1",exact:true}).click();

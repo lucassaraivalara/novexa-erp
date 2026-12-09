@@ -3,6 +3,7 @@ package br.com.novexa.erp.service;
 import br.com.novexa.erp.controller.CatalogoPublicoLojaController;
 import br.com.novexa.erp.controller.ProdutoImagemController;
 import br.com.novexa.erp.entity.EmpresaEntity;
+import br.com.novexa.erp.entity.ClassificacaoOnline;
 import br.com.novexa.erp.entity.CategoriaProdutoEntity;
 import br.com.novexa.erp.entity.LojaVirtualEntity;
 import br.com.novexa.erp.entity.ProdutoEntity;
@@ -59,7 +60,7 @@ class CatalogoPublicoLojaServiceTest {
         var idPublico = UUID.randomUUID();
         when(lojas.findByPublicIdAndAtivoTrue(idPublico)).thenReturn(Optional.of(loja));
         when(publicacoes.listarCatalogoPublicado(empresa.getId(), loja.getId())).thenReturn(List.of(publicacao));
-        when(disponibilidade.avaliar(produto)).thenReturn(new DisponibilidadeLojaVirtualService.Resultado(
+        when(disponibilidade.avaliar(produto, true)).thenReturn(new DisponibilidadeLojaVirtualService.Resultado(
                 new ElegibilidadePublicacaoService.Resultado(null), DisponibilidadeLojaVirtualService.Estado.UNCONTROLLED,
                 null, null));
         String urlImagem = "https://api.test/imagens/produtos/21/42?expires=123&signature=abc";
@@ -119,7 +120,7 @@ class CatalogoPublicoLojaServiceTest {
         verifyNoInteractions(disponibilidade, imagens);
     }
 
-    @Test void catalogoNaoExpoeProdutoRestritoMesmoComPublicacaoAtiva() {
+    @Test void catalogoExpoeProdutoMesmoComNcmFiscalDaListaAnteriormenteBloqueada() {
         var empresa = new EmpresaEntity();
         empresa.setId(21L);
         var loja = new LojaVirtualEntity();
@@ -131,6 +132,8 @@ class CatalogoPublicoLojaServiceTest {
         produto.setCategoria(new CategoriaProdutoEntity(empresa, "Fumígenos", true));
         produto.setAtivo(true);
         produto.setPrecoVenda(BigDecimal.TEN);
+        produto.setNcm("24031100");
+        produto.setClassificacaoOnline(ClassificacaoOnline.PERMITIDO);
         var vinculo = new PublicacaoProdutoLojaEntity();
         vinculo.setEmpresa(empresa);
         vinculo.setLoja(loja);
@@ -146,9 +149,43 @@ class CatalogoPublicoLojaServiceTest {
         var resposta = service.consultar(publicId);
 
         assertThat(new String(resposta.corpo(), java.nio.charset.StandardCharsets.UTF_8))
-                .isEqualTo("{\"produtos\":[]}");
-        assertThat(vinculo.getProductRefExpostoEm()).isNull();
-        verifyNoInteractions(imagens);
+                .contains("Tabaco Hakkah 20g").contains("\"elegibilidadeOnline\":\"APPROVED\"");
+        assertThat(vinculo.getProductRefExpostoEm()).isNotNull();
+    }
+
+    @Test void catalogoPreservaVinculoLegadoAtivoSemReclassificarProdutoAutomatico() {
+        var empresa = new EmpresaEntity();
+        empresa.setId(21L);
+        var loja = new LojaVirtualEntity();
+        loja.setEmpresa(empresa);
+        var produto = new ProdutoEntity();
+        produto.setId(43L);
+        produto.setEmpresa(empresa);
+        produto.setNome("Produto automático legado");
+        produto.setAtivo(true);
+        produto.setPrecoVenda(BigDecimal.TEN);
+        produto.setClassificacaoOnline(ClassificacaoOnline.AUTOMATICA);
+        var vinculo = new PublicacaoProdutoLojaEntity();
+        vinculo.setEmpresa(empresa);
+        vinculo.setLoja(loja);
+        vinculo.setProduto(produto);
+        vinculo.setPublicado(true);
+        var publicId = UUID.randomUUID();
+        when(lojas.findByPublicIdAndAtivoTrue(publicId)).thenReturn(Optional.of(loja));
+        when(publicacoes.listarCatalogoPublicado(empresa.getId(), loja.getId())).thenReturn(List.of(vinculo));
+        var service = new CatalogoPublicoLojaService(lojas, publicacoes,
+                new DisponibilidadeLojaVirtualService(new ElegibilidadePublicacaoService()), imagens,
+                new ObjectMapper(), Clock.systemUTC());
+
+        var resposta = service.consultar(publicId);
+
+        assertThat(new String(resposta.corpo(), java.nio.charset.StandardCharsets.UTF_8))
+                .contains("Produto automático legado")
+                .contains("\"elegibilidadeOnline\":\"APPROVED\"")
+                .contains("\"motivoElegibilidade\":\"SEM_RESTRICAO_ESPECIFICA\"");
+        assertThat(vinculo.isPublicado()).isTrue();
+        assertThat(vinculo.getProductRefExpostoEm()).isNotNull();
+        assertThat(produto.getClassificacaoOnline()).isEqualTo(ClassificacaoOnline.AUTOMATICA);
     }
 
     @Test void invalidaCatalogosDaEmpresaSomenteAposCommitDaPublicacao() {
@@ -171,7 +208,7 @@ class CatalogoPublicoLojaServiceTest {
         var publicId = UUID.randomUUID();
         when(lojas.findByPublicIdAndAtivoTrue(publicId)).thenReturn(Optional.of(loja));
         when(publicacoes.listarCatalogoPublicado(21L, null)).thenReturn(List.of());
-        when(disponibilidade.avaliar(produto)).thenReturn(new DisponibilidadeLojaVirtualService.Resultado(
+        when(disponibilidade.avaliar(produto, true)).thenReturn(new DisponibilidadeLojaVirtualService.Resultado(
                 new ElegibilidadePublicacaoService.Resultado(null), DisponibilidadeLojaVirtualService.Estado.UNCONTROLLED,
                 null, null));
         var service = new CatalogoPublicoLojaService(lojas, publicacoes, disponibilidade, imagens,
@@ -223,7 +260,7 @@ class CatalogoPublicoLojaServiceTest {
         var publicId = loja.getPublicId();
         when(lojas.findByPublicIdAndAtivoTrue(publicId)).thenReturn(Optional.of(loja));
         when(publicacoes.listarCatalogoPublicado(21L, 13L)).thenReturn(List.of(publicacao));
-        when(disponibilidade.avaliar(produto)).thenReturn(new DisponibilidadeLojaVirtualService.Resultado(
+        when(disponibilidade.avaliar(produto, true)).thenReturn(new DisponibilidadeLojaVirtualService.Resultado(
                 new ElegibilidadePublicacaoService.Resultado(null),
                 DisponibilidadeLojaVirtualService.Estado.UNCONTROLLED, null, null));
 

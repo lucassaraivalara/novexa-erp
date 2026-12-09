@@ -1,21 +1,27 @@
-import theme, { visualTokens } from "../../theme/theme";
+import { densityTokens, typographyTokens, visualTokens } from "../../theme/tokens";
 
+// Apenas métricas dimensionais e chaves semânticas puras (sem capturar cores estáticas de um tema).
 export const layoutTokens = {
     sidebar: {
-        largura: { xs: 72, sm: 280 },
-        faixaIcones: 56,
-        colunaPrincipal: 208,
-        colunaSecundaria: 264,
-        alturaItemMenu: 40,
+        expandida: 244,
+        recolhida: 64,
+        largura: { xs: 0, sm: 244 },
+        faixaIcones: 64,
+        colunaPrincipal: 244,
+        colunaSecundaria: 244,
+        alturaItemMenu: 38,
         tamanhoIconeMenu: 20,
-        paddingX: { xs: 0.75, sm: 1.25 },
+        paddingX: { xs: 1, sm: 1.25 },
     },
     header: {
-        altura: 64,
+        altura: 52,
         paddingX: { xs: 1.5, sm: 2, md: 2.5 },
     },
+    mobileBottomNav: {
+        altura: 56,
+    },
     conteudo: {
-        padding: { xs: 2, sm: 2.5, md: 3 },
+        padding: { xs: 1.5, sm: 2, md: 2.5 },
         maxWidth: 1440,
     },
     radius: {
@@ -41,22 +47,23 @@ export const layoutTokens = {
         button: "none",
     },
     typography: {
-        pageTitle: { xs: theme.typography.h4.fontSize, md: theme.typography.h4.fontSize },
-        pageSubtitle: theme.typography.body2.fontSize,
-        sectionTitle: theme.typography.h6.fontSize,
-        body: theme.typography.body2.fontSize,
-        caption: theme.typography.caption.fontSize,
+        pageTitle: typographyTokens.pageTitle,
+        pageSubtitle: typographyTokens.body,
+        sectionTitle: typographyTokens.sectionTitle,
+        body: typographyTokens.body,
+        caption: typographyTokens.caption,
     },
     table: {
-        headerBg: theme.palette.background.default,
-        rowHeight: 48,
-        cellPadding: "10px 16px",
-        cellPaddingCompact: "6px 12px",
-        borderColor: theme.palette.divider,
+        // Chaves semânticas MUI resolvidas dinamicamente pelo tema ativo (claro ou escuro).
+        headerBg: "background.default",
+        rowHeight: densityTokens.comfortable.tableRowHeight,
+        cellPadding: densityTokens.comfortable.cellPadding,
+        cellPaddingCompact: densityTokens.compact.cellPadding,
+        borderColor: "divider",
     },
     form: {
         fieldGap: 1.5,
-        sectionGap: 2.5,
+        sectionGap: 2,
         columnGap: 2,
     },
 } as const;

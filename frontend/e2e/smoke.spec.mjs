@@ -14,15 +14,16 @@ test.describe("smoke da base estável", () => {
         await page.goto("/login");
         await page.getByLabel("CPF").fill(cpf);
         await page.getByLabel("Senha", { exact: true }).fill(senha);
-        await page.getByRole("button", { name: /Entrar/i }).click();
+        await page.getByRole("button", { name: "Acessar", exact: true }).click();
         await expect(page).toHaveURL(/\/dashboard$/);
 
         await page.goto("/produtos");
         await expect(page.getByRole("main").getByRole("heading", { name: "Produtos" })).toBeVisible();
-        await page.getByRole("button", { name: "Novo produto" }).click();
-        await page.getByLabel("Nome").fill(produto);
+        await page.getByRole("button", { name: "Novo produto", exact: true }).click();
+        await page.getByRole("textbox", { name: "Nome", exact: true }).fill(produto);
+        await page.getByRole("tab", { name: "Preços e estoque", exact: true }).click();
         await page.getByLabel("Unidade de medida").fill("UN");
-        await page.getByLabel("Preço de venda").fill("10,00");
+        await page.getByRole("textbox", { name: "Preço de venda", exact: true }).fill("10,00");
         await expect(page.getByText(/Saldo atual: 0,000/)).toBeVisible();
         await expect(page.getByLabel("Estoque atual")).toHaveCount(0);
         await page.getByRole("button", { name: "Cadastrar produto" }).click();
@@ -41,25 +42,25 @@ test.describe("smoke da base estável", () => {
         await expect(page.getByRole("row").filter({ hasText: produto })).toBeVisible();
         let linhaEstoque = page.getByRole("row").filter({ hasText: produto });
 
-        await linhaEstoque.getByRole("button", { name: "Registrar entrada" }).click();
+        await linhaEstoque.getByRole("button", { name: /Entrada avulsa/ }).click();
         await page.getByLabel("Quantidade").fill("10");
         await page.getByRole("button", { name: "Confirmar" }).click();
-        await expect(page.getByRole("row").filter({ hasText: produto }).getByRole("cell", { name: "10", exact: true })).toBeVisible();
+        await expect(page.getByRole("row").filter({ hasText: produto }).getByRole("cell", { name: /^10 UN$/ })).toBeVisible();
 
         linhaEstoque = page.getByRole("row").filter({ hasText: produto });
-        await linhaEstoque.getByRole("button", { name: "Registrar saída" }).click();
+        await linhaEstoque.getByRole("button", { name: /Saída/ }).click();
         await page.getByLabel("Quantidade").fill("3");
         await page.getByRole("button", { name: "Confirmar" }).click();
-        await expect(page.getByRole("row").filter({ hasText: produto }).getByRole("cell", { name: "7", exact: true })).toBeVisible();
+        await expect(page.getByRole("row").filter({ hasText: produto }).getByRole("cell", { name: /^7 UN$/ })).toBeVisible();
 
         linhaEstoque = page.getByRole("row").filter({ hasText: produto });
-        await linhaEstoque.getByRole("button", { name: "Ajustar novo saldo físico" }).click();
+        await linhaEstoque.getByRole("button", { name: /Ajuste/ }).click();
         await page.getByRole("textbox", { name: "Novo saldo físico", exact: true }).fill("5");
-        await expect(page.getByText(/Novo saldo esperado: 5/)).toBeVisible();
+        await expect(page.getByRole("dialog").getByText("5 UN", { exact: true })).toBeVisible();
         await page.getByRole("button", { name: "Confirmar" }).click();
-        await expect(page.getByRole("row").filter({ hasText: produto }).getByRole("cell", { name: "5", exact: true })).toBeVisible();
+        await expect(page.getByRole("row").filter({ hasText: produto }).getByRole("cell", { name: /^5 UN$/ })).toBeVisible();
 
-        await page.getByRole("row").filter({ hasText: produto }).getByRole("button", { name: "Consultar histórico" }).click();
+        await page.getByRole("row").filter({ hasText: produto }).getByRole("button", { name: /Histórico/ }).click();
         const historico = page.getByRole("dialog", { name: /Histórico de movimentações/ });
         await expect(historico).toContainText("ENTRADA");
         await expect(historico).toContainText("SAIDA");
@@ -71,6 +72,7 @@ test.describe("smoke da base estável", () => {
         const produtoAtualizado = page.getByRole("row").filter({ hasText: produto });
         await expect(produtoAtualizado.getByRole("cell", { name: "5", exact: true })).toBeVisible();
         await produtoAtualizado.getByRole("button", { name: "Editar produto" }).click();
+        await page.getByRole("tab", { name: "Preços e estoque", exact: true }).click();
         await expect(page.getByText(/Saldo atual: 5,000/)).toBeVisible();
         await expect(page.getByLabel("Estoque atual")).toHaveCount(0);
         await page.getByRole("button", { name: "Cancelar" }).click();

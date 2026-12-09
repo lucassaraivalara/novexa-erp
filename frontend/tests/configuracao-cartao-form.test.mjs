@@ -71,16 +71,19 @@ async function withEditor(run, options = {}) {
     } finally { await page.close(); }
 }
 const tipo = page => page.getByRole("combobox", {name: /Tipo \/ Forma de pagamento/});
+const listagem = async page => (page.viewportSize()?.width ?? 1440) >= 600
+    ? page.getByRole("table") : page.getByRole("list", {name:"Resultados em cartões"});
 
 for (const perfil of ["ADMIN", "GERENTE", "OPERADOR", "USUARIO"]) {
     test(`${perfil} consulta configurações e acessa somente ações permitidas`, () => withEditor(async (page, requests) => {
         const gerencial = perfil === "ADMIN" || perfil === "GERENTE";
-        await page.getByText("Crédito autorizado", {exact: true}).waitFor();
+        const resultados = await listagem(page);
+        await resultados.getByText("Crédito autorizado", {exact: true}).waitFor();
         assert.equal(await page.getByRole("button", {name: "Nova Configuração", exact: true}).count(), gerencial ? 1 : 0);
         assert.equal(await page.getByRole("button", {name: "Editar configuração de pagamento"}).count(), gerencial ? 1 : 0);
         await page.getByRole("combobox", {name: /Situação/}).click();
         await page.getByRole("option", {name: "Todas", exact: true}).click();
-        await page.getByText("Crédito autorizado", {exact: true}).waitFor();
+        await resultados.getByText("Crédito autorizado", {exact: true}).waitFor();
         if (gerencial) {
             await page.getByRole("button", {name: "Editar configuração de pagamento"}).click();
             await page.getByRole("dialog").waitFor();
@@ -90,6 +93,14 @@ for (const perfil of ["ADMIN", "GERENTE", "OPERADOR", "USUARIO"]) {
         assert.equal(requests.length, 0);
     }, {perfil, somenteConsulta: true, viewport: {width: perfil === "GERENTE" || perfil === "USUARIO" ? 390 : 1440, height: 960}, config: {id: 20, formaPagamentoId: 4, tipo: "CREDITO", nomeExibicao: "Crédito autorizado", ativo: true, contaFinanceiraDestino: conta, taxaPercentual: 3, taxaFixa: 0, prazoRecebimentoDias: 1}}));
 }
+
+test("tipo técnico da conta de destino é apresentado como Carteira digital", () => withEditor(async page => {
+    await page.getByRole("table").getByRole("cell", {name:"Carteira Principal — Carteira digital", exact:true}).waitFor();
+    assert.equal(await page.getByRole("table").getByText("CARTEIRA_DIGITAL", {exact:true}).count(), 0);
+}, {somenteConsulta:true, config:{id:34, formaPagamentoId:2, tipo:"PIX", nomeExibicao:"PIX da loja", ativo:true,
+    contaFinanceiraDestino:{id:18, nome:"Carteira Principal", tipo:"CARTEIRA_DIGITAL", ativo:true}, taxaPercentual:null, taxaFixa:null,
+    prazoRecebimentoDias:1}}));
+
 const destino = page => page.getByRole("combobox", {name: /Conta Financeira de destino/});
 
 test("limite de crédito preserva edição, valida 1 a 12 e não altera taxa ou prazo", () => withEditor(async (page, requests) => {
@@ -238,7 +249,10 @@ test("Troca de cartão para dinheiro limpa destino e não reutiliza ao voltar", 
 }));
 
 test("Cartão legado é legível e regularizado explicitamente via PUT", () => withEditor(async (page, requests) => {
-    await page.getByText("Pendente de regularização", {exact: true}).waitFor();
+    const resultados = await listagem(page);
+    await resultados.getByRole("cell").filter({hasText:"Pendente de regularização"}).waitFor();
+    await page.getByRole("button", {name:"Editar configuração de pagamento"}).click();
+    await page.getByRole("dialog").waitFor();
     await page.getByRole("alert").filter({hasText: "não possui conta financeira"}).waitFor();
     assert.equal(await tipo(page).getAttribute("aria-disabled"), "true");
     await salvar(page, true);
@@ -250,7 +264,7 @@ test("Cartão legado é legível e regularizado explicitamente via PUT", () => w
     assertPayload(requests[0], 3, 5);
     assert.equal(requests[0].method, "PUT");
     assert.equal(requests[0].path, "/financeiro/configuracoes-formas-pagamento/20");
-}, {config: legado()}));
+}, {config: legado(), somenteConsulta:true, viewport: {width:1440, height:900}}));
 
 test("Cartão legado pode ser inativado sem backfill", () => withEditor(async (page, requests) => {
     await page.getByRole("checkbox", {name: "Configuração ativa"}).uncheck();

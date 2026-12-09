@@ -1,9 +1,9 @@
 import ComposicaoProdutoCampos from "./ComposicaoProdutoCampos";
 import CampoTexto from "../../components/ui/CampoTexto";
-import { prepararComposicao, type LinhaComposicao } from "./composicaoProduto";
+import { consumoPorEquivalencia, prepararComposicao, unidadeUn, type FinalidadeComposicao, type LinhaComposicao } from "./composicaoProduto";
 import ClassificacaoProdutoCampos from "./ClassificacaoProdutoCampos";
 import { type ClassificacaoProduto } from "./classificacaoProdutoUtils";
-import {useEffect, useRef, useState, type ChangeEvent, type FormEvent} from "react";
+import {useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode} from "react";
 import api from "../../services/api";
 import {
     Alert,
@@ -37,6 +37,7 @@ import {
     validarArquivoImagem, type KitDependente
 } from "../../services/produtoService";
 import FornecedorAutocomplete, { type FornecedorOpcao } from "../../components/fornecedores/FornecedorAutocomplete";
+import FornecedorForm from "../../components/fornecedores/FornecedorForm";
 
 type ProdutoFormProps = {
     aberto: boolean;
@@ -86,7 +87,17 @@ type LinhaVinculo = {
 };
 
 // Abas do cadastro completo, por responsabilidade: padrão reutilizável para futuros cadastros.
-const ABAS = ["Dados gerais", "Preços e estoque", "Fornecedores", "Kit/Combo", "Fiscal"] as const;
+const ABAS = ["Dados gerais", "Preços e estoque", "Fornecedores", "Composição", "Fiscal"] as const;
+
+function PainelAbaProduto({ indice, ativo, semAbas = false, children }: {
+    indice: number; ativo: boolean; semAbas?: boolean; children: ReactNode;
+}) {
+    if (semAbas) return ativo ? <>{children}</> : null;
+    return <Box role="tabpanel" id={`produto-painel-${indice}`} aria-labelledby={`produto-aba-${indice}`}
+        hidden={!ativo} tabIndex={ativo ? 0 : -1} sx={{ minWidth: 0, outline: "none" }}>
+        {ativo ? children : null}
+    </Box>;
+}
 
 const estadoInicial: EstadoFormulario = {
     codigoInterno: "",
@@ -158,6 +169,9 @@ function ProdutoForm({
     },[rapido]);
     const [composto, setComposto] = useState(!!produto?.composto && !duplicando);
     const [componentes, setComponentes] = useState<LinhaComposicao[] | null>(produto?.composto && !duplicando ? null : []);
+    const [finalidadeComposicao, setFinalidadeComposicao] = useState<FinalidadeComposicao>("kit");
+    const [equivalenciaAvulsa, setEquivalenciaAvulsa] = useState("");
+    const [cadastroComponenteAberto, setCadastroComponenteAberto] = useState(false);
     const [formulario, setFormulario] = useState<EstadoFormulario>(() =>
         rapido ? {
             ...estadoInicial,
@@ -170,9 +184,11 @@ function ProdutoForm({
     const [codigoAutomatico, setCodigoAutomatico] = useState(duplicando);
     const [salvandoRapido, setSalvandoRapido] = useState(false);
     const [fornecedor, setFornecedor] = useState<FornecedorOpcao | null>(produto?.fornecedor ?? null);
+    const [cadastroFornecedorContextual, setCadastroFornecedorContextual] = useState<{ tipo: "principal" } | { tipo: "adicional"; indice: number } | null>(null);
     const [classificacao, setClassificacao] = useState<ClassificacaoProduto>({ categoria: produto?.categoria ?? null, subcategoria: produto?.subcategoria ?? null, marca: produto?.marca ?? null });
     const [erroRapido, setErroRapido] = useState("");
     const [abaAtual, setAbaAtual] = useState(0);
+    const [campoFocoPendente, setCampoFocoPendente] = useState("");
     // Duplicação não copia os vínculos adicionais: o código de referência é específico do vínculo original.
     const [vinculos, setVinculos] = useState<LinhaVinculo[]>(() =>
         !rapido && !duplicando
@@ -185,6 +201,20 @@ function ProdutoForm({
     );
     const [erroVinculos, setErroVinculos] = useState("");
     const ocupado = useRef(false);
+
+    useEffect(() => {
+        if (!campoFocoPendente || rapido) return;
+        const frame = window.requestAnimationFrame(() => {
+            document.querySelector<HTMLElement>(campoFocoPendente)?.focus();
+            setCampoFocoPendente("");
+        });
+        return () => window.cancelAnimationFrame(frame);
+    }, [abaAtual, campoFocoPendente, rapido]);
+
+    function navegarParaErro(indice: number, seletor: string) {
+        setAbaAtual(indice);
+        setCampoFocoPendente(seletor);
+    }
     const salvando = salvandoExterno || salvandoRapido;
     const mensagemErro = erroExterno || erroRapido;
     const editando = produto !== null && !duplicando;
@@ -452,23 +482,49 @@ function ProdutoForm({
                 estoqueMinimo === null)
         ) {
             if (!rapido) {
-                if (novosErros.ncm || novosErros.cest) setAbaAtual(4);
-                else if ((["unidadeMedida", "precoCusto", "precoVenda", "estoqueMinimo"] as const).some((c) => novosErros[c])) setAbaAtual(1);
-                else setAbaAtual(0);
+                const primeiroCampo = Object.keys(novosErros)[0];
+                const indice = primeiroCampo === "ncm" || primeiroCampo === "cest" ? 4
+                    : (["unidadeMedida", "precoCusto", "precoVenda", "estoqueMinimo"] as string[]).includes(primeiroCampo) ? 1 : 0;
+                if (primeiroCampo) navegarParaErro(indice, `[name="${primeiroCampo}"]`);
             }
             return null;
         }
 
         if (bloqueadoPorKitAninhado) {
-            if (!rapido) setAbaAtual(3);
+            if (!rapido) navegarParaErro(3, "#produto-painel-3");
             setErroRapido(`Este produto é componente de outro(s) Kit/Combo(s) (${kitsDependentesConversao.map(k => k.nome).join(", ")}). Remova-o dessas composições antes de convertê-lo.`);
             return null;
         }
 
         let composicao;
-        try { if (composto && componentes !== null) composicao=prepararComposicao(componentes); }
+        let linhasParaComposicao = componentes;
+        if (composto && finalidadeComposicao === "avulsa") {
+            if (!unidadeUn(formulario.unidadeMedida)) {
+                setErroRapido("Para vender unidades avulsas, defina a unidade deste produto como UN.");
+                navegarParaErro(1, '[name="unidadeMedida"]');
+                return null;
+            }
+            if (componentes === null) {
+                setErroRapido("Aguarde a composição atual carregar antes de salvar.");
+                navegarParaErro(3, "#produto-painel-3");
+                return null;
+            }
+            if (componentes.length !== 1 || !unidadeUn(componentes[0]?.unidadeEstoque ?? "")) {
+                setErroRapido("Selecione um único produto de origem com unidade UN e controle de estoque.");
+                navegarParaErro(3, '[name="buscaComponente"]');
+                return null;
+            }
+            const quantidadeExata = consumoPorEquivalencia(equivalenciaAvulsa);
+            if (!quantidadeExata) {
+                setErroRapido("Informe uma equivalência que resulte em consumo exato na precisão atual de 3 casas decimais, como 10 ou 20 unidades.");
+                navegarParaErro(3, '[name="equivalenciaUnidadesDerivadas"]');
+                return null;
+            }
+            linhasParaComposicao = [{ ...componentes[0], quantidade: quantidadeExata, unidade: "UN", fator: "1" }];
+        }
+        try { if (composto && linhasParaComposicao !== null) composicao=prepararComposicao(linhasParaComposicao); }
         catch (e) {
-            if (!rapido) setAbaAtual(3);
+            if (!rapido) navegarParaErro(3, finalidadeComposicao === "avulsa" ? '[name="equivalenciaUnidadesDerivadas"]' : componentes?.length ? '[name="quantidadeComponente0"]' : '[name="buscaComponente"]');
             setErroRapido(e instanceof Error ? e.message : "Composicao invalida.");
             return null;
         }
@@ -480,25 +536,25 @@ function ProdutoForm({
             for (const linha of vinculos) {
                 if (!linha.fornecedor) {
                     setErroVinculos("Informe o fornecedor de cada vínculo adicional ou remova a linha.");
-                    setAbaAtual(2);
+                    navegarParaErro(2, `[name="fornecedorAdicional${vinculos.indexOf(linha)}"]`);
                     return null;
                 }
                 if (vistos.has(linha.fornecedor.id)) {
                     setErroVinculos("O mesmo fornecedor aparece mais de uma vez nos vínculos adicionais.");
-                    setAbaAtual(2);
+                    navegarParaErro(2, `[name="fornecedorAdicional${vinculos.indexOf(linha)}"]`);
                     return null;
                 }
                 vistos.add(linha.fornecedor.id);
                 if (linha.codigoReferencia.length > 60) {
                     setErroVinculos("Use no máximo 60 caracteres no código de referência.");
-                    setAbaAtual(2);
+                    navegarParaErro(2, `[name="codigoReferencia${vinculos.indexOf(linha)}"]`);
                     return null;
                 }
                 const fator = linha.fatorConversao.trim();
                 const fatorNumerico = fator ? numeroDecimal(fator, 3) : null;
                 if (fator && (!/^\d+(?:[.,]\d{1,3})?$/.test(fator) || fatorNumerico === null || fatorNumerico <= 0)) {
                     setErroVinculos("Informe um fator de conversão maior que zero (ex.: 20 para 1 maço = 20 unidades).");
-                    setAbaAtual(2);
+                    navegarParaErro(2, `[name="fatorConversao${vinculos.indexOf(linha)}"]`);
                     return null;
                 }
                 vinculosValidos.push({
@@ -612,7 +668,8 @@ function ProdutoForm({
                         </Alert>
                     )}
 
-                    {(rapido || abaAtual === 0) && <Stack spacing={1.5}>
+                    <PainelAbaProduto indice={0} ativo={rapido || abaAtual === 0} semAbas={rapido}>
+                    <Stack spacing={1.5}>
                         <Typography variant="subtitle2">
                             {rapido ? "Cadastro rápido" : "Identificação"}
                         </Typography>
@@ -733,7 +790,11 @@ function ProdutoForm({
                                     }}
                                 />
 
-                                {!rapido && <ClassificacaoProdutoCampos valor={classificacao} onChange={setClassificacao} disabled={salvando} />}
+                                {!rapido && <>
+                                    <Typography variant="subtitle2" sx={{ pt: 0.5 }}>Classificação</Typography>
+                                    <ClassificacaoProdutoCampos valor={classificacao} onChange={setClassificacao} disabled={salvando} />
+                                    <Typography variant="subtitle2" sx={{ pt: 0.5 }}>Informações complementares</Typography>
+                                </>}
 
                                 {!rapido && <TextField
                                     label="Descrição"
@@ -765,7 +826,8 @@ function ProdutoForm({
                                 />}
                             </Stack>
 
-                            {!rapido && <Stack spacing={0.75}>
+                            {!rapido && <Stack spacing={0.75} sx={{ minWidth: 0, alignItems: { xs: "flex-start", md: "stretch" } }}>
+                                <Typography variant="subtitle2">Imagem do produto</Typography>
                                 <Box
                                     component="label"
                                     role="button"
@@ -778,7 +840,7 @@ function ProdutoForm({
                                         }
                                     }}
                                     sx={{
-                                        width: "100%",
+                                        width: { xs: 96, md: "100%" },
                                         aspectRatio: "1 / 1",
                                         border: "1px dashed",
                                         borderColor: "divider",
@@ -872,10 +934,12 @@ function ProdutoForm({
                                 )}
                             </Stack>}
                         </Box>
-                    </Stack>}
+                    </Stack>
+                    </PainelAbaProduto>
 
-                    {(rapido || abaAtual === 1) && <><Stack spacing={1}>
-                        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                    <PainelAbaProduto indice={1} ativo={rapido || abaAtual === 1} semAbas={rapido}>
+                    <><Stack spacing={1}>
+                        <Typography variant="subtitle2">
                             {rapido ? "Preços" : "Preços"}
                         </Typography>
 
@@ -908,7 +972,7 @@ function ProdutoForm({
                                 )}
                                 helperText={
                                     erros.unidadeMedida ??
-                                    "Unidade utilizada na movimentação do produto."
+                                    "Unidade usada na venda e no estoque. Conversão de compra fica em Fornecedores."
                                 }
                                 slotProps={{
                                     inputLabel: { shrink: true },
@@ -918,6 +982,8 @@ function ProdutoForm({
                                     },
                                 }}
                             />
+                            <Stack spacing={0.5} sx={{ minWidth: 0, ...(rapido ? {} : { px: 1.25, py: 1, border: 1, borderColor: "divider", borderRadius: 2 }) }}>
+                            {!rapido && <Typography variant="overline" color="text.secondary">Custo e aquisição</Typography>}
                             <CampoMonetario
                                 required={!composto}
                                 label="Preço de custo"
@@ -930,9 +996,12 @@ function ProdutoForm({
                                     erros.precoCusto
                                 )}
                                 placeholder="0,00"
-                                helperText={erros.precoCusto || (composto ? "Calculado pelos componentes." : "Custo cadastrado. Até 2 casas decimais.")}
+                                helperText={erros.precoCusto || (composto ? "Calculado pelos componentes; o preço de venda não altera este custo." : "Custo cadastrado. Até 2 casas decimais.")}
                             />
+                            </Stack>
 
+                            <Stack spacing={0.5} sx={{ minWidth: 0, ...(rapido ? {} : { px: 1.25, py: 1, border: 1, borderColor: "divider", borderRadius: 2 }) }}>
+                            {!rapido && <Typography variant="overline" color="text.secondary">Comercialização</Typography>}
                             <CampoMonetario
                                 required
                                 label="Preço de venda"
@@ -943,9 +1012,10 @@ function ProdutoForm({
                                 error={Boolean(
                                     erros.precoVenda
                                 )}
-                                helperText={erros.precoVenda}
+                                helperText={erros.precoVenda || (composto ? "Definido por você, independente do custo e do preço da origem." : "Definido por você, independente do custo.")}
                                 placeholder="Ex.: 1.250,90…"
                             />
+                            </Stack>
                         </Box>
                     </Stack>
 
@@ -986,8 +1056,11 @@ function ProdutoForm({
                                         Controla estoque
                                     </Typography>
 
-                                    <Typography variant="caption" color="text.secondary">
-                                        Define se as vendas baixam o saldo quando a empresa controla estoque.
+                                    <Typography
+                                        variant="caption"
+                                        color="text.secondary"
+                                    >
+                                        A baixa só ocorre quando o estoque também está ativado para a empresa.
                                     </Typography>
                                 </Box>
 
@@ -1065,16 +1138,17 @@ function ProdutoForm({
                                     {composto ? "Disponibilidade calculada" : "Saldo atual:"}
                                 </Typography>
                                 <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.25, fontVariantNumeric: "tabular-nums" }}>
-                                    {produto && !duplicando ? numeroParaCampo(produto.estoqueAtual, 3) : "0,000"}
-                                    <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 0.75, fontWeight: 500 }}>
-                                        {formulario.unidadeMedida}
-                                    </Typography>
+                                    {produto && !duplicando ? numeroParaCampo(produto.estoqueAtual, 3) : composto ? "Calculada apÃ³s salvar a composiÃ§Ã£o" : "0,000"}
+                                    {produto && !duplicando && !composto && <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 0.75, fontWeight: 500 }}>{formulario.unidadeMedida}</Typography>}
                                 </Typography>
                             </Box>
+                            {composto && produto && !duplicando && Boolean(produto.saldoFisico) && <Typography variant="body2">
+                                <strong>Saldo fÃ­sico residual:</strong> {numeroParaCampo(produto.saldoFisico ?? 0, 3)} {formulario.unidadeMedida}
+                            </Typography>}
                             <Typography variant="caption" color="text.secondary" sx={{ maxWidth: 46 }}>
                                 {composto
-                                    ? "Calculada a partir dos componentes."
-                                    : "Consulta apenas. Ajustes são feitos em Estoque."}
+                                    ? "Disponibilidade calculada a partir dos componentes."
+                                    : "Consulta apenas. Movimentos e ajustes continuam na tela de Estoque."}
                             </Typography>
                         </Box>
                     </Stack>}
@@ -1133,20 +1207,31 @@ function ProdutoForm({
                             />
                         </Box>
                     </Stack>}
-                    </>}
+                    </>
+                    </PainelAbaProduto>
 
-                    {abaAtual === 2 && !rapido && <Stack spacing={1.5}>
+                    <PainelAbaProduto indice={2} ativo={!rapido && abaAtual === 2} semAbas={rapido}>
+                    <Stack spacing={1.5}>
                         <Typography variant="subtitle2">
                             Fornecedores
                         </Typography>
 
                         <Divider/>
 
-                        <FornecedorAutocomplete value={fornecedor} onChange={(f) => { setFornecedor(f); setErroVinculos(""); }}
-                            label="Fornecedor principal" disabled={salvando} mostrarErroConsulta
-                            helperText={produto?.fornecedor?.id === fornecedor?.id && produto?.fornecedor?.ativo === false
-                                ? "Fornecedor inativo. O vínculo atual pode ser mantido ou removido."
-                                : "Opcional. Pesquise um fornecedor cadastrado ou limpe para remover o vínculo."} />
+                        <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: { sm: "flex-start" } }}>
+                            <Box sx={{ flex: 1, minWidth: 0 }}>
+                                <FornecedorAutocomplete value={fornecedor} name="fornecedorPrincipal" onChange={(f) => { setFornecedor(f); setErroVinculos(""); }}
+                                    label="Fornecedor principal" disabled={salvando} mostrarErroConsulta
+                                    helperText={produto?.fornecedor?.id === fornecedor?.id && produto?.fornecedor?.ativo === false
+                                        ? "Fornecedor inativo. O vínculo atual pode ser mantido ou removido."
+                                        : "Opcional. Pesquise um fornecedor cadastrado ou limpe para remover o vínculo."} />
+                            </Box>
+                            <Button type="button" size="small" variant="text" startIcon={<AddRoundedIcon />}
+                                onClick={() => setCadastroFornecedorContextual({ tipo: "principal" })} disabled={salvando}
+                                sx={{ minHeight: 40, textTransform: "none", whiteSpace: "nowrap" }}>
+                                Cadastrar fornecedor
+                            </Button>
+                        </Stack>
 
                         <Box>
                             <Typography variant="body2" sx={{ fontWeight: 650 }}>
@@ -1174,17 +1259,25 @@ function ProdutoForm({
                                     gap: 1.5,
                                     alignItems: "start",
                                 }}>
-                                <FornecedorAutocomplete
-                                    value={linha.fornecedor}
-                                    onChange={(f) => atualizarVinculo(indice, { fornecedor: f })}
-                                    label={`Fornecedor adicional ${indice + 1}`}
-                                    disabled={salvando}
-                                    mostrarErroConsulta
-                                />
+                                <Stack spacing={0.25} sx={{ minWidth: 0 }}>
+                                    <FornecedorAutocomplete
+                                        value={linha.fornecedor}
+                                        name={`fornecedorAdicional${indice}`}
+                                        onChange={(f) => atualizarVinculo(indice, { fornecedor: f })}
+                                        label={`Fornecedor adicional ${indice + 1}`}
+                                        disabled={salvando}
+                                        mostrarErroConsulta
+                                    />
+                                    <Button type="button" size="small" variant="text" startIcon={<AddRoundedIcon />}
+                                        onClick={() => setCadastroFornecedorContextual({ tipo: "adicional", indice })} disabled={salvando}
+                                        sx={{ alignSelf: "flex-start", textTransform: "none", px: 0.5 }}>
+                                        Cadastrar fornecedor
+                                    </Button>
+                                </Stack>
                                 <CampoTexto
                                     label="Cód. referência/fabricante"
                                     placeholder="Código usado pelo fornecedor…"
-                                    name={`codigoReferencia-${indice}`}
+                                    name={`codigoReferencia${indice}`}
                                     autoComplete="off"
                                     value={linha.codigoReferencia}
                                     onChange={(e) => atualizarVinculo(indice, { codigoReferencia: e.target.value })}
@@ -1193,7 +1286,7 @@ function ProdutoForm({
                                 />
                                 <CampoQuantidade canonico
                                     label="Qtd. por embalagem"
-                                    name={`fatorConversao-${indice}`}
+                                    name={`fatorConversao${indice}`}
                                     autoComplete="off"
                                     value={linha.fatorConversao}
                                     onValueChange={v => atualizarVinculo(indice, { fatorConversao: v })}
@@ -1231,16 +1324,19 @@ function ProdutoForm({
                                 {erroVinculos}
                             </Alert>
                         )}
-                    </Stack>}
+                    </Stack>
+                    </PainelAbaProduto>
 
-                    {abaAtual === 3 && !rapido && <Stack spacing={1.5}>
-                        <Typography variant="subtitle2">
-                            Kit/Combo
-                        </Typography>
+                    <PainelAbaProduto indice={3} ativo={!rapido && abaAtual === 3} semAbas={rapido}>
+                    <Stack spacing={1.5}>
+                        <Typography variant="subtitle2">Composição do produto</Typography>
 
                         <Divider/>
 
-                        <FormControlLabel control={<Switch checked={composto} disabled={editandoKit || salvando || !suportaKit} onChange={(_, v) => { setComposto(v); setErroRapido(""); }} />} label="Produto composto (Kit/Combo)" />
+                        <FormControlLabel control={<Switch checked={composto} disabled={editandoKit || salvando || !suportaKit} onChange={(_, v) => {
+                            setComposto(v); setErroRapido("");
+                            if (!v) { setFinalidadeComposicao("kit"); setEquivalenciaAvulsa(""); }
+                        }} />} label="Produto composto (Kit/Combo)" />
                         {duplicando && produto?.composto && <Alert severity="info">A composição e o custo calculado do Kit/Combo original não são copiados. Configure os componentes antes de criar um novo Kit/Combo.</Alert>}
                         {!suportaKit && !editandoKit && <Typography variant="caption" color="text.secondary">Kit/Combo requer API atualizada e disponível. Reabra o formulário após a atualização.</Typography>}
                         {convertendoParaKit && carregandoContextoConversao && <Typography variant="caption" color="text.secondary" role="status">Analisando situação atual do produto…</Typography>}
@@ -1295,10 +1391,25 @@ function ProdutoForm({
                                 </Stack>
                             );
                         })()}
-                        {composto && !bloqueadoPorKitAninhado && <ComposicaoProdutoCampos produtoId={duplicando ? undefined : produto?.id} carregarExistente={Boolean(produto?.composto && !duplicando)} valor={componentes} onChange={setComponentes} disabled={salvando} />}
-                    </Stack>}
+                        {composto && !bloqueadoPorKitAninhado && <ComposicaoProdutoCampos
+                            produtoId={duplicando ? undefined : produto?.id}
+                            carregarExistente={Boolean(produto?.composto && !duplicando)}
+                            valor={componentes}
+                            onChange={setComponentes}
+                            disabled={salvando}
+                            unidadeProduto={formulario.unidadeMedida}
+                            finalidade={finalidadeComposicao}
+                            onFinalidadeChange={setFinalidadeComposicao}
+                            equivalencia={equivalenciaAvulsa}
+                            onEquivalenciaChange={setEquivalenciaAvulsa}
+                            nomeProduto={formulario.nome}
+                            onCriarProduto={() => setCadastroComponenteAberto(true)}
+                        />}
+                    </Stack>
+                    </PainelAbaProduto>
 
-                    {abaAtual === 4 && !rapido && <Stack spacing={1.5}>
+                    <PainelAbaProduto indice={4} ativo={!rapido && abaAtual === 4} semAbas={rapido}>
+                    <Stack spacing={1.5}>
                         <Typography variant="subtitle2">
                             Fiscal
                         </Typography>
@@ -1309,10 +1420,43 @@ function ProdutoForm({
                             <TextField label="NCM" name="ncm" autoComplete="off" placeholder="Ex.: 10011010…" value={formulario.ncm} onChange={e => alterarCampo("ncm", e.target.value)} error={Boolean(erros.ncm)} helperText={erros.ncm || "Metadado fiscal opcional. Informe 8 dígitos."} slotProps={{ inputLabel: { shrink: true }, htmlInput: { maxLength: 8, inputMode: "numeric", spellCheck: false } }} />
                             <TextField label="CEST" name="cest" autoComplete="off" placeholder="Ex.: 0100300…" value={formulario.cest} onChange={e => alterarCampo("cest", e.target.value)} error={Boolean(erros.cest)} helperText={erros.cest || "Metadado fiscal opcional. Informe 7 dígitos."} slotProps={{ inputLabel: { shrink: true }, htmlInput: { maxLength: 7, inputMode: "numeric", spellCheck: false } }} />
                         </Box>
-                    </Stack>}
+                    </Stack>
+                    </PainelAbaProduto>
                 </Stack>
             )}
         </CadastroDialog>
+        {cadastroFornecedorContextual && <FornecedorForm modo="rapido" onFechar={() => setCadastroFornecedorContextual(null)}
+            onSalvo={novo => {
+                const alvo = cadastroFornecedorContextual;
+                if (alvo.tipo === "principal") setFornecedor(novo);
+                else setVinculos(atuais => atuais.map((linha, indice) => indice === alvo.indice ? { ...linha, fornecedor: novo } : linha));
+                setErroVinculos("");
+                setCadastroFornecedorContextual(null);
+            }} />}
+        {cadastroComponenteAberto && <ProdutoForm aberto modo="rapido"
+            dadosIniciais={finalidadeComposicao === "avulsa" ? { unidadeMedida: "UN" } : undefined}
+            onFechar={() => setCadastroComponenteAberto(false)}
+            onSalvo={novo => {
+                if (novo.composto || !novo.ativo || !novo.controlaEstoque || (finalidadeComposicao === "avulsa" && !unidadeUn(novo.unidadeMedida))) {
+                    setErroRapido(finalidadeComposicao === "avulsa"
+                        ? "O produto foi cadastrado. Para vinculá-lo como origem, ele precisa ser simples, ativo, controlar estoque e usar unidade UN."
+                        : "O produto foi cadastrado, mas precisa ser simples, ativo e controlar estoque para entrar na composição.");
+                    return;
+                }
+                const linha: LinhaComposicao = {
+                    produtoId: novo.id, nome: novo.nome, unidadeEstoque: novo.unidadeMedida,
+                    unidade: finalidadeComposicao === "avulsa" ? "UN" : novo.unidadeMedida,
+                    quantidade: finalidadeComposicao === "avulsa" ? "" : "1", fator: "1",
+                    precoCusto: novo.precoCusto, estoqueAtual: novo.estoqueAtual,
+                };
+                setComponentes(atuais => {
+                    const linhas = atuais ?? [];
+                    if (linhas.some(item => item.produtoId === novo.id)) return linhas;
+                    return finalidadeComposicao === "avulsa" ? [linha] : [...linhas, linha];
+                });
+                if (finalidadeComposicao === "avulsa") setEquivalenciaAvulsa("");
+                setCadastroComponenteAberto(false);
+            }} />}
         <DialogoConfirmacaoCritica
             pendencia={pendencia}
             kitsDependentes={kitsDependentes}

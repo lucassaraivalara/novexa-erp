@@ -1,6 +1,7 @@
 package br.com.novexa.erp.dto;
 
 import br.com.novexa.erp.service.DisponibilidadeLojaVirtualService;
+import br.com.novexa.erp.service.ElegibilidadePublicacaoService;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.math.BigDecimal;
@@ -15,8 +16,9 @@ public record ValidacaoSacolaLojaResponseDTO(boolean podeProsseguir, List<Item> 
         PRODUTO_INATIVO,
         PRECO_INVALIDO,
         PRODUTO_COMPOSTO,
-        CLASSIFICACAO_PENDENTE,
-        PRODUTO_RESTRITO
+        PRODUTO_RESTRITO_NCM,
+        PRODUTO_RESTRITO,
+        ELEGIBILIDADE_INDETERMINADA
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -28,6 +30,8 @@ public record ValidacaoSacolaLojaResponseDTO(boolean podeProsseguir, List<Item> 
             DisponibilidadeLojaVirtualService.Estado disponibilidade,
             BigDecimal quantidadeMaxima,
             Boolean estoqueBaixo,
+            ElegibilidadePublicacaoService.StatusOnline elegibilidadeOnline,
+            String motivoElegibilidade,
             boolean valido,
             List<Motivo> divergencias) { }
 }

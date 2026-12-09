@@ -295,6 +295,7 @@ export default function Caixa() {
             if (cofre.valor > 0 && (!cofre.contaCofreId || !cofre.responsavel))
                 throw new Error("Informe cofre e responsável pelo recebimento.");
             await fecharSessaoCaixa(sessaoAtual.caixaId, sessaoId, { saldoFinal: final, conferenciaMeios: conferencia.pedido(observacaoFechamento), cofre });
+            window.dispatchEvent(new Event("novexa:caixa-atualizado"));
             setModalFechamento(false); setSaldo(""); setObservacaoFechamento(""); setValoresConferidos({});
             await recarregar(false);
         } catch (e) {
@@ -374,9 +375,11 @@ export default function Caixa() {
     const temDiferencaFormas = conferencia.divergencia;
     const temDiferencaFechamento = temDiferencaDinheiro || temDiferencaFormas;
     const valorTroco = centavosDinheiro(entregaCofre.troco), valorRecolhido = centavosDinheiro(entregaCofre.valor);
+    const destinoCofreIncompleto = (valorRecolhido ?? 0) > 0 && (!entregaCofre.conta || !entregaCofre.responsavel.trim());
     const destinacaoCompleta = saldoFinalInformado !== null && valorTroco !== null && valorRecolhido !== null
         && valorTroco + valorRecolhido === Math.round(saldoFinalInformado * 100);
-    const podeFechar = politicaFechamento !== null && saldoFinalInformado !== null && destinacaoCompleta && !conferencia.invalido && !formasIncompletas && (!temDiferencaFechamento || observacaoFechamento.trim() !== "");
+    const podeFechar = politicaFechamento !== null && saldoFinalInformado !== null && destinacaoCompleta && !destinoCofreIncompleto
+        && !conferencia.invalido && !formasIncompletas && (!temDiferencaFechamento || observacaoFechamento.trim() !== "");
 
     return <PageContainer>
         <PageHeader titulo="Caixas" descricao="Sessões e dinheiro do caixa físico. Saldos e extratos de contas financeiras ficam em Contas e saldos."

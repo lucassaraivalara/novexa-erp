@@ -48,6 +48,8 @@ after(async () => { await browser?.close(); await server?.close(); });
 async function withLogin(run) {
     const page = await browser.newPage({viewport: {width: 1440, height: 960}});
     try {
+        await page.route("**/auth/recuperacao/disponibilidade", route =>
+            route.fulfill({status: 200, contentType: "application/json", body: JSON.stringify({habilitada: false})}));
         await page.goto(`${url}/login`);
         await page.getByRole("heading", {name: "Acesso ao sistema"}).waitFor();
         await run(page);
@@ -67,10 +69,9 @@ test("Login preserva rotulos, senha visivel e controles sem fluxo configurado", 
     await page.getByRole("button", {name: "Ocultar senha"}).click();
     assert.equal(await password.inputValue(), "minha-senha");
     assert.equal(await password.getAttribute("type"), "password");
-    assert.equal(await page.getByRole("button", {name: "Esqueci minha senha"}).isDisabled(), true);
-    assert.equal(await page.getByRole("button", {name: "Fale com o suporte"}).isDisabled(), true);
-    assert.equal(await page.getByRole("checkbox", {name: "Manter conectado"}).isChecked(), true);
-    assert.equal(await page.getByRole("checkbox", {name: "Manter conectado"}).isDisabled(), true);
+    assert.equal(await page.getByRole("button", {name: "Esqueci minha senha"}).count(), 0);
+    assert.equal(await page.getByRole("button", {name: "Fale com o suporte"}).count(), 0);
+    assert.equal(await page.getByRole("checkbox", {name: "Manter conectado"}).count(), 0);
 }));
 
 test("Login preserva validacao, erro HTTP, payload, sessao e redirecionamento", () => withLogin(async page => {
@@ -112,7 +113,7 @@ test("Login evita duplo submit durante carregamento", () => withLogin(async page
     await page.getByLabel("CPF", {exact: true}).fill("52998224725");
     await page.getByLabel("Senha", {exact: true}).fill("senha");
     await page.getByRole("button", {name: "Acessar", exact: true}).click();
-    const loading = page.getByRole("button", {name: "Entrando..."});
+    const loading = page.getByRole("button", {name: "Entrando…"});
     await loading.waitFor();
     assert.equal(await loading.isDisabled(), true);
     await page.getByLabel("Senha", {exact: true}).press("Enter");
@@ -129,13 +130,16 @@ test("Login responsivo mantém formulario prioritario, marca e ausência de over
         const measurements = await page.evaluate(() => {
             const card = document.querySelector(".login-card").getBoundingClientRect();
             const aside = document.querySelector("aside").getBoundingClientRect();
-            return {width: document.documentElement.scrollWidth, card: {x: card.x, y: card.y, bottom: card.bottom}, aside: {x: aside.x, y: aside.y},
+            return {width: document.documentElement.scrollWidth, card: {x: card.x, y: card.y, bottom: card.bottom}, aside: {x: aside.x, y: aside.y, width: aside.width, height: aside.height},
                 button: getComputedStyle(document.querySelector(".login-submit")).backgroundColor};
         });
         assert.ok(measurements.width <= width);
-        assert.equal(measurements.button, "rgb(14, 124, 102)");
-        assert.equal(await page.getByRole("img", {name: "Símbolo N Novexa"}).count(), 2);
-        if (width < 900) assert.ok(measurements.card.bottom <= measurements.aside.y);
+        assert.equal(measurements.button, "rgb(11, 110, 91)");
+        assert.equal(await page.getByRole("img", {name: "Símbolo N Novexa"}).count(), width >= 900 ? 2 : 1);
+        if (width < 900) {
+            assert.equal(measurements.aside.width, 0);
+            assert.ok(measurements.card.bottom <= 960);
+        }
         else assert.ok(measurements.card.x > measurements.aside.x);
         await page.screenshot({path: join(tmpdir(), `novexa-login-${width}.png`), fullPage: true});
     }

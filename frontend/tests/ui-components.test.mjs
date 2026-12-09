@@ -24,14 +24,18 @@ test("StatusChip mostra status, ponto acessivel e tons semanticos do theme", () 
     const info = render(createElement(statusModule.default, { status: "ABERTA" }));
     const neutral = render(createElement(statusModule.default, { status: "Desconhecido" }));
 
-    assert.match(success, /ATIVO/);
-    assert.match(success, /#16794A/i);
-    assert.match(warning, /BAIXO/);
-    assert.match(warning, /#B25E09/i);
+    assert.match(success, /Ativo/);
+    assert.match(success, /#0F5A36/i);
+    assert.match(success, /#157347/i);
+    assert.match(warning, /Estoque baixo/);
+    assert.match(warning, /#92400E/i);
+    assert.match(warning, /#B45309/i);
     assert.match(error, /Vencida/);
-    assert.match(error, /#C4372E/i);
-    assert.match(info, /ABERTA/);
-    assert.match(info, /#2F5BD3/i);
+    assert.match(error, /#9B1C1C/i);
+    assert.match(error, /#C62828/i);
+    assert.match(info, /Aberta/);
+    assert.match(info, /#1D449E/i);
+    assert.match(info, /#2558C9/i);
     assert.match(neutral, /Desconhecido/);
     assert.match(neutral, /aria-hidden="true"/);
 });

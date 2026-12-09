@@ -71,6 +71,7 @@ async function abrir(operacional = false, opcoes = {}) {
             };
         }
         else if (/^\/vendas\/(30|31)\/pagamentos$/.test(u.pathname)) {
+            if (estado.atrasoPagamentos) await new Promise(r => setTimeout(r, estado.atrasoPagamentos));
             if (estado.erroPagamentos) { status = 503; data = { detail: "Não foi possível carregar os pagamentos." }; }
             else data = estado.pagamentos ?? [{ id: 1, vendaId: 30, formaPagamento: "DINHEIRO", valor: 50,
                 status: "REGISTRADO", configuracaoNomeExibicao: "Dinheiro" }];
@@ -84,6 +85,8 @@ async function abrir(operacional = false, opcoes = {}) {
                     totalPages: estado.paginasRecebiveis?.length ?? 1 };
             }
         }
+        else if (u.pathname === "/financeiro/caixas/sessoes/abertas") data = [];
+        else if (u.pathname === "/devolucoes") data = { items: [], page: Number(params.page), size: Number(params.size), totalItems: 0, totalPages: 0 };
         else if (u.pathname === "/clientes/buscar") {
             if (params.termo === "antiga") await new Promise(r => setTimeout(r, 1000));
             data = params.termo === "historico" ? [cliente(9, "Cliente historico", false)]
@@ -208,7 +211,7 @@ for (const cenario of [
             for (const forma of cenario.formas) assert.ok(await resumo.getByText(forma, { exact: true }).isVisible());
             if (!cenario.pagamentos.length) assert.equal(await dialog.getByRole("heading", { name: "Pagamentos", exact: true }).count(), 0);
             if (cenario.contas) assert.equal(await dialog.getByRole("link", { name: "Ver em Contas a Receber" }).count(), cenario.contas.length);
-            assert.deepEqual(estado.requests.map(r => r.path), ["/vendas", "/vendas/30", "/vendas/30/pagamentos"]);
+            assert.deepEqual(estado.requests.map(r => r.path), ["/vendas", "/vendas/30", "/vendas/30/pagamentos", "/devolucoes"]);
         } finally { await page.close(); }
     });
 }
@@ -389,7 +392,7 @@ test("listagem gerencial com layout real preserva dados e acoes sem overflow em 
                 assert.equal(await main.getByRole("article").count(), 3);
                 assert.ok(await main.getByRole("article", { name: "Venda #30" }).getByText("Sessão #42", { exact: true }).isVisible());
             }
-            assert.equal(estado.requests.some(r => r.path !== "/vendas"), false);
+            assert.equal(estado.requests.some(r => r.path !== "/vendas" && r.path !== "/financeiro/caixas/sessoes/abertas"), false);
             await page.screenshot({ path: `node_modules/.cache/central-vendas/listagem-${width}.png`, fullPage: true });
         } finally { await page.close(); }
     }
@@ -488,7 +491,7 @@ test("selecionar/trocar/limpar Cliente envia ID, reseta pagina e preserva period
         await page.getByRole("button", { name: "Próxima página" }).click();
         await esperar(() => ultimaVenda(estado).page === "1");
         await campo.hover();
-        await page.getByRole("button", { name: "Clear" }).click();
+        await page.getByRole("button", { name: "Limpar", exact: true }).click();
         await esperar(() => ultimaVenda(estado).clienteId === undefined && ultimaVenda(estado).page === "0");
         for (const [nome, valor] of Object.entries(outros)) assert.equal(ultimaVenda(estado)[nome], valor);
         assert.ok(estado.requests.every(r => !r.params.empresaId && !r.params.tenantId));
@@ -524,7 +527,7 @@ test("ClienteAutocomplete padrao conserva apenas ativos e rotulo operacional sem
         await selecionar(campo, page, "Loja");
         assert.match(await campo.inputValue(), /Cliente remoto/);
         assert.deepEqual(buscas(estado)[0].params, { termo: "Loja" });
-        await page.getByRole("button", { name: "Clear" }).click(); assert.equal(await campo.inputValue(), "");
+        await page.getByRole("button", { name: "Limpar", exact: true }).click(); assert.equal(await campo.inputValue(), "");
     } finally { await page.close(); }
 });
 
@@ -594,7 +597,7 @@ test("apenas uma venda expande; mudança de página preserva filtros/sort e não
 });
 
 test("expansão trata loading e falha de pagamentos com retry sem apresentar total fictício", async () => {
-    const { page, estado } = await abrir(false, opcoesConsulta({ atrasoDetalhe: 350, erroPagamentos: true }));
+    const { page, estado } = await abrir(false, opcoesConsulta({ atrasoDetalhe: 350, atrasoPagamentos: 350, erroPagamentos: true }));
     try {
         await page.getByRole("button", { name: "Expandir venda #30" }).click();
         const regiao = regiaoConsulta(page);

@@ -2,10 +2,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "vite";
 const server=await createServer({server:{middlewareMode:true},appType:"custom"});
-const {prepararComposicao}=await server.ssrLoadModule("/src/pages/Produtos/composicaoProduto.ts");
+const {prepararComposicao,unidadeUn,consumoPorEquivalencia,detectarEquivalenciaAvulsa}=await server.ssrLoadModule("/src/pages/Produtos/composicaoProduto.ts");
 const {novoRascunho,criarPedido}=await server.ssrLoadModule("/src/pages/Vendas/pdv.ts");
 await server.close();
 const linha=()=>({produtoId:3,nome:"Componente",unidade:"CX",unidadeEstoque:"UN",quantidade:"1,5",fator:"6"});
+test("missing unit is not treated as UN and keeps the legacy kit mode",()=>{
+    assert.equal(unidadeUn(undefined),false);
+    assert.equal(consumoPorEquivalencia(undefined),null);
+    assert.equal(detectarEquivalenciaAvulsa([{...linha(),unidade:"UN",unidadeEstoque:undefined,quantidade:"0.050",fator:"1"}],"UN"),null);
+});
 test("composição envia conversão explícita e números decimais",()=>{
     assert.deepEqual(prepararComposicao([linha()]),[{produtoId:3,unidade:"CX",quantidade:1.5,fator:6}]);
 });

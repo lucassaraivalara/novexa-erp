@@ -1,6 +1,7 @@
 package br.com.novexa.erp.dto;
 
 import br.com.novexa.erp.service.DisponibilidadeLojaVirtualService;
+import br.com.novexa.erp.service.ElegibilidadePublicacaoService;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.math.BigDecimal;
@@ -18,5 +19,7 @@ public record CatalogoPublicoLojaDTO(List<Produto> produtos) {
             String imagemUrl,
             DisponibilidadeLojaVirtualService.Estado disponibilidade,
             BigDecimal quantidadeMaxima,
-            Boolean estoqueBaixo) { }
+            Boolean estoqueBaixo,
+            ElegibilidadePublicacaoService.StatusOnline elegibilidadeOnline,
+            String motivoElegibilidade) { }
 }

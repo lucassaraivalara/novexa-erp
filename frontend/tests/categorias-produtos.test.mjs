@@ -67,6 +67,7 @@ test("consulta paginada, busca, situação e ordenação são remotas e levam au
         await expect(p.getByRole("cell", { name: "Grupo 01", exact: true })).toBeVisible();
         assert.equal(await p.getByRole("cell", { name: "Grupo 26", exact: true }).count(), 0);
         await p.getByRole("button", { name: "Próxima página" }).click();
+        await expect.poll(() => chamadas(e, "GET", "/produtos/categorias").at(-1).params.get("page")).toBe("1");
         await expect(p.getByRole("cell", { name: "Grupo 26", exact: true })).toBeVisible();
         await p.getByRole("textbox", { name: "Buscar por nome…", exact: true }).fill("Grupo 30");
         await expect(p.getByRole("cell", { name: "Grupo 30", exact: true })).toBeVisible();
@@ -150,7 +151,9 @@ test("acesso pela central, área ativa, retorno e layout em desktop, notebook, m
         try {
             await p.getByRole("main").getByRole("link", { name: /Categorias e subcategorias/ }).click();
             await expect(p.getByRole("cell", { name: "Grupo 01", exact: true })).toBeVisible();
-            await expect(p.getByRole("navigation").getByRole("link", { name: width < 600 ? "Configurações (ícone)" : "Configurações", exact: true })).toHaveAttribute("aria-current", "true");
+            if (width < 600) await p.getByRole("navigation", { name: "Atalhos rápidos" }).getByRole("button", { name: "Mais", exact: true }).click();
+            await expect(p.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Configurações", exact: true })).toHaveAttribute("aria-current", "page");
+            if (width < 600) await p.keyboard.press("Escape");
             assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
             await p.getByRole("button", { name: "Nova categoria", exact: true }).click();
             await expect(p.getByRole("dialog").getByRole("textbox", { name: "Nome", exact: true })).toBeFocused();

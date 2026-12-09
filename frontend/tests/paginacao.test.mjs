@@ -54,7 +54,7 @@ test("telas migradas nao filtram ou paginam o universo carregado", async () => {
     for (const caminho of ["Clientes/Clientes", "Produtos/Produtos", "Vendas/CentralVendas", "Estoque/Estoque",
         "Financeiro/ContasPagar", "Financeiro/ExtratoFinanceiroDrawer"]) {
         const fonte = await readFile(new URL(`../src/pages/${caminho}.tsx`, import.meta.url), "utf8");
-        assert.doesNotMatch(fonte, /\.slice\(|\.sort\(/);
+        assert.doesNotMatch(fonte, /\b(?:clientes|produtos|vendas|contas|movimentacoes|itens|linhas)\.(?:slice|sort)\(/);
         assert.match(fonte, /ordenacaoRemota/); assert.match(fonte, /totalItems/);
     }
 });

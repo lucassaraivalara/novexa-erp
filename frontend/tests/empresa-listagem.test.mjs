@@ -46,6 +46,10 @@ async function abrir(estado = {}, options = {}) {
         const req = route.request();
         if (!["xhr", "fetch"].includes(req.resourceType())) return route.continue();
         const u = new URL(req.url());
+        if (u.pathname === "/financeiro/caixas/sessoes/abertas") {
+            assert.equal(req.method(), "GET");
+            return route.fulfill({ json: [] });
+        }
         estado.requests.push({ method: req.method(), path: u.pathname, params: Object.fromEntries(u.searchParams) });
         assert.equal(req.method(), "GET"); assert.equal(u.pathname, "/empresas/pagina");
         const params = u.searchParams;
@@ -123,10 +127,10 @@ test("Empresas: claro, escuro e automático em desktop, mobile e janela baixa", 
             await page.getByRole("button", { name: `Tema ${modo}`, exact: true }).click();
             if (modo === "automático") {
                 await page.emulateMedia({ colorScheme: "light" });
-                await expect(page.locator("body")).toHaveCSS("background-color", "rgb(247, 249, 251)");
+                await expect(page.locator("body")).toHaveCSS("background-color", "rgb(245, 247, 249)");
                 await page.emulateMedia({ colorScheme: "dark" });
             }
-            await expect(page.locator("body")).toHaveCSS("background-color", modo === "claro" ? "rgb(247, 249, 251)" : "rgb(14, 24, 40)");
+            await expect(page.locator("body")).toHaveCSS("background-color", modo === "claro" ? "rgb(245, 247, 249)" : "rgb(12, 21, 36)");
             for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 640 }, { width: 390, height: 844 }, { width: 390, height: 480 }]) {
                 await page.setViewportSize(viewport);
                 await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
