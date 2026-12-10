@@ -1,6 +1,7 @@
 package br.com.novexa.erp.storage;
 
 import br.com.novexa.erp.exception.FalhaArmazenamentoException;
+import br.com.novexa.erp.repository.ProdutoAuditoriaRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,8 @@ public class LocalFileStorageService implements ArquivoStorageService {
 
     private final Path diretorio;
     private final ProdutoImagemLinkSigner links;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ProdutoAuditoriaRepository auditoria;
 
     public LocalFileStorageService(
             @Value("${novexa.images.local-directory}") String diretorio,
@@ -64,6 +67,9 @@ public class LocalFileStorageService implements ArquivoStorageService {
     @Override
     public String obterUrlPublica(String caminho, Long empresaId, Long produtoId) {
         if (caminho == null || caminho.isBlank()) return null;
+        if (auditoria != null && auditoria.existsByEmpresa_IdAndProduto_IdAndCampoAndValorAnteriorAndValorNovo(
+                empresaId, produtoId, br.com.novexa.erp.service.ProdutoImagemRetiradaEmergencialService.CAMPO_AUDITORIA,
+                caminho, br.com.novexa.erp.service.ProdutoImagemRetiradaEmergencialService.ESTADO_RETIRADA)) return null;
         resolver(caminho, empresaId, produtoId);
         return links.url(caminho, empresaId, produtoId);
     }

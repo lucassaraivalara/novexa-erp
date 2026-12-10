@@ -2,6 +2,7 @@ package br.com.novexa.erp.storage;
 
 import br.com.novexa.erp.support.ImagemWebpTeste;
 import br.com.novexa.erp.exception.FalhaArmazenamentoException;
+import br.com.novexa.erp.repository.ProdutoAuditoriaRepository;
 import com.oracle.bmc.model.BmcException;
 import com.oracle.bmc.objectstorage.ObjectStorageClient;
 import com.oracle.bmc.objectstorage.requests.DeleteObjectRequest;
@@ -25,6 +26,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class OracleObjectStorageServiceTest {
@@ -77,6 +79,18 @@ class OracleObjectStorageServiceTest {
         String novaChave = storage.salvarImagemProduto(21L, 42L,
                 new MockMultipartFile("arquivo", "foto.webp", "image/webp", ImagemWebpTeste.bytes()));
         assertThat(storage.obterUrlPublica(novaChave, 21L, 42L)).startsWith("https://api.test/imagens/produtos/21/42?");
+    }
+
+    @Test
+    void naoEmiteNovaUrlQuandoObjetoEstaRetiradoEmergencialmente() {
+        String path = "empresas/21/produtos/42/01234567-89ab-cdef-0123-456789abcdef.webp";
+        var auditoria = mock(ProdutoAuditoriaRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(storage, "auditoria", auditoria);
+        when(auditoria.existsByEmpresa_IdAndProduto_IdAndCampoAndValorAnteriorAndValorNovo(
+                21L, 42L, "IMAGEM_EMERGENCIAL", path, "RETIRADA")).thenReturn(true);
+
+        assertThat(storage.obterUrlPublica(path, 21L, 42L)).isNull();
+        verifyNoInteractions(client);
     }
 
     @Test

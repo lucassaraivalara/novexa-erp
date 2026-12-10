@@ -12,6 +12,12 @@ import java.util.Optional;
 public interface ProdutoAuditoriaRepository extends JpaRepository<ProdutoAuditoriaEntity, Long> {
     List<ProdutoAuditoriaEntity> findByEmpresaIdAndProdutoIdOrderByDataHoraDescIdDesc(Long empresaId, Long produtoId);
 
+    List<ProdutoAuditoriaEntity> findAllByEmpresa_IdAndProduto_IdAndCampoAndValorNovo(
+            Long empresaId, Long produtoId, String campo, String valorNovo);
+
+    boolean existsByEmpresa_IdAndProduto_IdAndCampoAndValorAnteriorAndValorNovo(
+            Long empresaId, Long produtoId, String campo, String valorAnterior, String valorNovo);
+
     @Query(value = """
             select a from ProdutoAuditoriaEntity a
             join fetch a.usuario

@@ -41,6 +41,7 @@ class ProdutoServiceTest {
         private ArquivoStorageService arquivoStorageService;
 
     @Mock private br.com.novexa.erp.repository.UsuarioRepository usuarios;
+    @Mock private br.com.novexa.erp.repository.ProdutoImagemRepository produtoImagens;
     @Mock private ProdutoImagemLimpezaService limpezaImagens;
     @Mock private CatalogoPublicoLojaService catalogoPublicoLojaService;
     @Mock private MovimentacaoEstoqueService movimentacaoEstoque;
@@ -49,7 +50,7 @@ class ProdutoServiceTest {
 
     @BeforeEach
     void configurar() {
-                produtoService = new ProdutoService(produtoRepository, empresaService, arquivoStorageService, fornecedorRepository, org.mockito.Mockito.mock(br.com.novexa.erp.repository.CategoriaProdutoRepository.class), org.mockito.Mockito.mock(br.com.novexa.erp.repository.SubcategoriaProdutoRepository.class), org.mockito.Mockito.mock(br.com.novexa.erp.repository.MarcaRepository.class), org.mockito.Mockito.mock(br.com.novexa.erp.repository.ProdutoFornecedorRepository.class), usuarios, org.mockito.Mockito.mock(br.com.novexa.erp.repository.ProdutoAuditoriaRepository.class), limpezaImagens, movimentacaoEstoque);
+                produtoService = new ProdutoService(produtoRepository, empresaService, arquivoStorageService, fornecedorRepository, org.mockito.Mockito.mock(br.com.novexa.erp.repository.CategoriaProdutoRepository.class), org.mockito.Mockito.mock(br.com.novexa.erp.repository.SubcategoriaProdutoRepository.class), org.mockito.Mockito.mock(br.com.novexa.erp.repository.MarcaRepository.class), org.mockito.Mockito.mock(br.com.novexa.erp.repository.ProdutoFornecedorRepository.class), usuarios, org.mockito.Mockito.mock(br.com.novexa.erp.repository.ProdutoAuditoriaRepository.class), produtoImagens, limpezaImagens, movimentacaoEstoque);
         org.springframework.test.util.ReflectionTestUtils.setField(produtoService,
                 "catalogoPublicoLojaService", catalogoPublicoLojaService);
         org.springframework.test.util.ReflectionTestUtils.setField(produtoService, "composicoes", composicoes);
@@ -238,6 +239,7 @@ class ProdutoServiceTest {
                 br.com.novexa.erp.entity.PerfilUsuario.ADMIN);
         var arquivo = new org.springframework.mock.web.MockMultipartFile("arquivo", "foto.webp", "image/webp", ImagemWebpTeste.bytes());
         when(produtoRepository.findByIdAndEmpresaId(1L, 2L)).thenReturn(Optional.of(produto));
+        when(produtoRepository.findByIdAndEmpresaIdWithLock(1L, 2L)).thenReturn(Optional.of(produto));
         String caminho = "empresas/2/produtos/1/00000000-0000-0000-0000-000000000001.webp";
         when(arquivoStorageService.salvarImagemProduto(2L, 1L, arquivo)).thenReturn(caminho);
         when(produtoRepository.saveAndFlush(produto)).thenReturn(produto);
@@ -262,7 +264,7 @@ class ProdutoServiceTest {
                 br.com.novexa.erp.entity.PerfilUsuario.ADMIN);
         var arquivo = new org.springframework.mock.web.MockMultipartFile("arquivo", "foto.webp", "image/webp",
                 ImagemWebpTeste.bytes());
-        when(produtoRepository.findByIdAndEmpresaId(1L, 2L)).thenReturn(Optional.of(produto));
+        when(produtoRepository.findByIdAndEmpresaIdWithLock(1L, 2L)).thenReturn(Optional.of(produto));
         when(arquivoStorageService.salvarImagemProduto(2L, 1L, arquivo)).thenReturn(nova);
         when(produtoRepository.saveAndFlush(produto)).thenReturn(produto);
 
@@ -273,6 +275,40 @@ class ProdutoServiceTest {
         ordem.verify(arquivoStorageService).salvarImagemProduto(2L, 1L, arquivo);
         ordem.verify(produtoRepository).saveAndFlush(produto);
         ordem.verify(limpezaImagens).agendar(anterior, 2L, 1L);
+    }
+
+    @Test
+    void escritorLegadoSubstituiPrincipalSobLockEPreservaComplementares() {
+        ProdutoEntity produto = criarProduto();
+        produto.setId(1L);
+        produto.setEmpresa(criarEmpresa(2L));
+        String anterior = "empresas/2/produtos/1/00000000-0000-0000-0000-000000000031.webp";
+        String nova = "empresas/2/produtos/1/00000000-0000-0000-0000-000000000032.webp";
+        produto.setImagemPath(anterior);
+        var principal = new br.com.novexa.erp.entity.ProdutoImagemEntity();
+        principal.setEmpresaId(2L); principal.setProduto(produto); principal.setPosicao((short) 0);
+        principal.setObjetoPath(anterior);
+        var complementar = new br.com.novexa.erp.entity.ProdutoImagemEntity();
+        complementar.setEmpresaId(2L); complementar.setProduto(produto); complementar.setPosicao((short) 1);
+        complementar.setObjetoPath("empresas/2/produtos/1/00000000-0000-0000-0000-000000000033.webp");
+        when(produtoRepository.findByIdAndEmpresaIdWithLock(1L, 2L)).thenReturn(Optional.of(produto));
+        when(produtoImagens.findAllByEmpresaIdAndProduto_IdOrderByPosicaoAsc(2L, 1L))
+                .thenReturn(java.util.List.of(principal, complementar));
+        var usuario = new br.com.novexa.erp.security.UsuarioAutenticado(3L, "teste", 2L,
+                br.com.novexa.erp.entity.PerfilUsuario.ADMIN);
+        var arquivo = new org.springframework.mock.web.MockMultipartFile("arquivo", "foto.webp", "image/webp",
+                ImagemWebpTeste.bytes());
+        when(arquivoStorageService.salvarImagemProduto(2L, 1L, arquivo)).thenReturn(nova);
+        when(produtoRepository.saveAndFlush(produto)).thenReturn(produto);
+
+        produtoService.salvarImagem(1L, arquivo, usuario);
+
+        assertThat(produto.getImagemPath()).isEqualTo(nova);
+        assertThat(principal.getObjetoPath()).isEqualTo(nova);
+        assertThat(complementar.getObjetoPath()).contains("00000000-0000-0000-0000-000000000033");
+        verify(produtoRepository).findByIdAndEmpresaIdWithLock(1L, 2L);
+        verify(produtoImagens).saveAndFlush(principal);
+        verify(produtoImagens, never()).delete(complementar);
     }
 
     @Test
@@ -287,7 +323,7 @@ class ProdutoServiceTest {
                 br.com.novexa.erp.entity.PerfilUsuario.ADMIN);
         var arquivo = new org.springframework.mock.web.MockMultipartFile("arquivo", "foto.webp", "image/webp",
                 ImagemWebpTeste.bytes());
-        when(produtoRepository.findByIdAndEmpresaId(1L, 2L)).thenReturn(Optional.of(produto));
+        when(produtoRepository.findByIdAndEmpresaIdWithLock(1L, 2L)).thenReturn(Optional.of(produto));
         when(arquivoStorageService.salvarImagemProduto(2L, 1L, arquivo)).thenReturn(nova);
         when(produtoRepository.saveAndFlush(produto)).thenReturn(produto);
         org.springframework.transaction.support.TransactionSynchronizationManager.initSynchronization();
@@ -320,8 +356,8 @@ class ProdutoServiceTest {
         produto.setImagemPath(anterior);
         var usuario = new br.com.novexa.erp.security.UsuarioAutenticado(3L, "teste", 2L,
                 br.com.novexa.erp.entity.PerfilUsuario.ADMIN);
-        when(produtoRepository.findByIdAndEmpresaId(1L, 2L)).thenReturn(Optional.of(produto));
-        when(produtoRepository.save(produto)).thenReturn(produto);
+        when(produtoRepository.findByIdAndEmpresaIdWithLock(1L, 2L)).thenReturn(Optional.of(produto));
+        when(produtoRepository.saveAndFlush(produto)).thenReturn(produto);
 
         ProdutoEntity removido = produtoService.removerImagem(1L, usuario);
 
@@ -331,7 +367,42 @@ class ProdutoServiceTest {
     }
 
     @Test
+    void escritorLegadoAoRemoverPrincipalPromoveComplementarSemApagarOObjeto() {
+        ProdutoEntity produto = criarProduto();
+        produto.setId(1L);
+        produto.setEmpresa(criarEmpresa(2L));
+        String anterior = "empresas/2/produtos/1/00000000-0000-0000-0000-000000000034.webp";
+        String complementarPath = "empresas/2/produtos/1/00000000-0000-0000-0000-000000000035.webp";
+        produto.setImagemPath(anterior);
+        var principal = new br.com.novexa.erp.entity.ProdutoImagemEntity();
+        principal.setEmpresaId(2L); principal.setProduto(produto); principal.setPosicao((short) 0);
+        principal.setObjetoPath(anterior);
+        var complementar = new br.com.novexa.erp.entity.ProdutoImagemEntity();
+        complementar.setEmpresaId(2L); complementar.setProduto(produto); complementar.setPosicao((short) 1);
+        complementar.setObjetoPath(complementarPath);
+        when(produtoRepository.findByIdAndEmpresaIdWithLock(1L, 2L)).thenReturn(Optional.of(produto));
+        when(produtoImagens.findAllByEmpresaIdAndProduto_IdOrderByPosicaoAsc(2L, 1L))
+                .thenReturn(new java.util.ArrayList<>(java.util.List.of(principal, complementar)));
+        when(produtoRepository.saveAndFlush(produto)).thenReturn(produto);
+        var usuario = new br.com.novexa.erp.security.UsuarioAutenticado(3L, "teste", 2L,
+                br.com.novexa.erp.entity.PerfilUsuario.ADMIN);
+
+        ProdutoEntity removido = produtoService.removerImagem(1L, usuario);
+
+        assertThat(removido.getImagemPath()).isEqualTo(complementarPath);
+        assertThat(complementar.getPosicao()).isZero();
+        verify(produtoImagens).delete(principal);
+        verify(produtoImagens).saveAll(java.util.List.of(complementar));
+        verify(limpezaImagens).agendar(anterior, 2L, 1L);
+        verify(limpezaImagens, never()).agendar(complementarPath, 2L, 1L);
+    }
+
+    @Test
     void deveRejeitarArquivoInvalidoOuMaiorQueLimiteAntesDoStorage() {
+        ProdutoEntity produto = criarProduto();
+        produto.setId(1L);
+        produto.setEmpresa(criarEmpresa(2L));
+        when(produtoRepository.findByIdAndEmpresaIdWithLock(1L, 2L)).thenReturn(Optional.of(produto));
         var usuario = new br.com.novexa.erp.security.UsuarioAutenticado(3L, "teste", 2L,
                 br.com.novexa.erp.entity.PerfilUsuario.ADMIN);
         var tipoInvalido = new org.springframework.mock.web.MockMultipartFile("arquivo", "foto.txt", "text/plain", new byte[]{1});
@@ -349,7 +420,7 @@ class ProdutoServiceTest {
         var usuario = new br.com.novexa.erp.security.UsuarioAutenticado(3L, "teste", 2L,
                 br.com.novexa.erp.entity.PerfilUsuario.ADMIN);
         var arquivo = new org.springframework.mock.web.MockMultipartFile("arquivo", "foto.webp", "image/webp", ImagemWebpTeste.bytes());
-        when(produtoRepository.findByIdAndEmpresaId(1L, 2L)).thenReturn(Optional.empty());
+        when(produtoRepository.findByIdAndEmpresaIdWithLock(1L, 2L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> produtoService.salvarImagem(1L, arquivo, usuario))
                 .isInstanceOf(ProdutoNotFoundException.class);
@@ -364,7 +435,7 @@ class ProdutoServiceTest {
         var usuario = new br.com.novexa.erp.security.UsuarioAutenticado(3L, "teste", 2L,
                 br.com.novexa.erp.entity.PerfilUsuario.ADMIN);
         var arquivo = new org.springframework.mock.web.MockMultipartFile("arquivo", "foto.webp", "image/webp", ImagemWebpTeste.bytes());
-        when(produtoRepository.findByIdAndEmpresaId(1L, 2L)).thenReturn(Optional.of(produto));
+        when(produtoRepository.findByIdAndEmpresaIdWithLock(1L, 2L)).thenReturn(Optional.of(produto));
         String caminho = "empresas/2/produtos/1/00000000-0000-0000-0000-000000000002.webp";
         when(arquivoStorageService.salvarImagemProduto(2L, 1L, arquivo)).thenReturn(caminho);
         org.mockito.Mockito.doThrow(new RuntimeException("falha de persistencia"))
@@ -384,7 +455,7 @@ class ProdutoServiceTest {
         var usuario = new br.com.novexa.erp.security.UsuarioAutenticado(3L, "teste", 2L,
                 br.com.novexa.erp.entity.PerfilUsuario.ADMIN);
         var arquivo = new org.springframework.mock.web.MockMultipartFile("arquivo", "foto.webp", "image/webp", ImagemWebpTeste.bytes());
-        when(produtoRepository.findByIdAndEmpresaId(1L, 2L)).thenReturn(Optional.of(produto));
+        when(produtoRepository.findByIdAndEmpresaIdWithLock(1L, 2L)).thenReturn(Optional.of(produto));
         when(arquivoStorageService.salvarImagemProduto(2L, 1L, arquivo))
                 .thenThrow(new br.com.novexa.erp.exception.FalhaArmazenamentoException("armazenamento indisponível", null));
 

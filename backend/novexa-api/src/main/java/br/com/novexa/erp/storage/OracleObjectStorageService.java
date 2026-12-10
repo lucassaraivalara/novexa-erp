@@ -1,6 +1,7 @@
 package br.com.novexa.erp.storage;
 
 import br.com.novexa.erp.exception.FalhaArmazenamentoException;
+import br.com.novexa.erp.repository.ProdutoAuditoriaRepository;
 import com.oracle.bmc.model.BmcException;
 import com.oracle.bmc.objectstorage.ObjectStorageClient;
 import com.oracle.bmc.objectstorage.requests.DeleteObjectRequest;
@@ -33,6 +34,8 @@ public class OracleObjectStorageService implements ArquivoStorageService {
     private final String supabaseUrl;
     private final String supabaseBucket;
     private final ProdutoImagemLinkSigner links;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ProdutoAuditoriaRepository auditoria;
     private ObjectProvider<br.com.novexa.erp.service.ProdutoImagemLimpezaService> limpezaImagens;
 
     public OracleObjectStorageService(
@@ -113,6 +116,7 @@ public class OracleObjectStorageService implements ArquivoStorageService {
     @Override
     public String obterUrlPublica(String caminho, Long empresaId, Long produtoId) {
         if (caminho == null || caminho.isBlank()) return null;
+        if (imagemRetirada(empresaId, produtoId, caminho)) return null;
         if (caminho.startsWith("empresas/")) {
             validarChaveDaEmpresa(caminho, empresaId, produtoId);
             return links.url(caminho, empresaId, produtoId);
@@ -122,6 +126,12 @@ public class OracleObjectStorageService implements ArquivoStorageService {
                 || !legado.group(2).equals(String.valueOf(produtoId))) return null;
         if (supabaseUrl.isBlank() || supabaseBucket.isBlank()) return null;
         return supabaseUrl + "/storage/v1/object/public/" + supabaseBucket + "/" + caminho;
+    }
+
+    private boolean imagemRetirada(Long empresaId, Long produtoId, String objetoPath) {
+        return auditoria != null && auditoria.existsByEmpresa_IdAndProduto_IdAndCampoAndValorAnteriorAndValorNovo(
+                empresaId, produtoId, br.com.novexa.erp.service.ProdutoImagemRetiradaEmergencialService.CAMPO_AUDITORIA,
+                objetoPath, br.com.novexa.erp.service.ProdutoImagemRetiradaEmergencialService.ESTADO_RETIRADA);
     }
 
     private void validarChaveOci(String caminho) {

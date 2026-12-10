@@ -9,6 +9,7 @@ import br.com.novexa.erp.entity.LojaVirtualEntity;
 import br.com.novexa.erp.entity.ProdutoEntity;
 import br.com.novexa.erp.entity.PublicacaoProdutoLojaEntity;
 import br.com.novexa.erp.repository.LojaVirtualRepository;
+import br.com.novexa.erp.repository.ProdutoAuditoriaRepository;
 import br.com.novexa.erp.repository.ProdutoRepository;
 import br.com.novexa.erp.repository.PublicacaoProdutoLojaRepository;
 import br.com.novexa.erp.storage.ArquivoStorageService;
@@ -41,8 +42,9 @@ class CatalogoPublicoLojaServiceTest {
     @Mock PublicacaoProdutoLojaRepository publicacoes;
     @Mock DisponibilidadeLojaVirtualService disponibilidade;
     @Mock ArquivoStorageService imagens;
+    @Mock ProdutoAuditoriaRepository auditoria;
 
-    @Test void reutilizaSnapshotAteTtlERefleteAlteracoesPublicasNaNovaVersao() {
+    @Test void reutilizaSnapshotAteValidadeMaisProximaERefleteAlteracoesPublicasNaNovaVersao() {
         var clock = new Relogio(Instant.parse("2026-01-01T00:00:00Z"));
         var service = new CatalogoPublicoLojaService(lojas, publicacoes, disponibilidade, imagens,
                 new ObjectMapper(), clock);
@@ -63,8 +65,10 @@ class CatalogoPublicoLojaServiceTest {
         when(disponibilidade.avaliar(produto, true)).thenReturn(new DisponibilidadeLojaVirtualService.Resultado(
                 new ElegibilidadePublicacaoService.Resultado(null), DisponibilidadeLojaVirtualService.Estado.UNCONTROLLED,
                 null, null));
-        String urlImagem = "https://api.test/imagens/produtos/21/42?expires=123&signature=abc";
-        when(imagens.obterUrlPublica(produto.getImagemPath(), 21L, 42L)).thenReturn(urlImagem);
+        String urlImagem = "https://api.test/imagens/produtos/21/42?expires=1767225630&signature=abc";
+        String urlImagemRenovada = "https://api.test/imagens/produtos/21/42?expires=1767226531&signature=def";
+        when(imagens.obterUrlPublica(produto.getImagemPath(), 21L, 42L))
+                .thenReturn(urlImagem, urlImagemRenovada);
 
         var inicial = service.consultar(idPublico);
         assertThat(publicacao.getProductRefExpostoEm()).isNotNull();
@@ -78,16 +82,19 @@ class CatalogoPublicoLojaServiceTest {
                 .contains(urlImagem)
                 .doesNotContain("produtoId");
         verify(imagens).obterUrlPublica(produto.getImagemPath(), 21L, 42L);
-        verify(lojas, times(1)).findByPublicIdAndAtivoTrue(idPublico);
-        verify(publicacoes, times(1)).listarCatalogoPublicado(empresa.getId(), loja.getId());
+        verify(lojas, times(2)).findByPublicIdAndAtivoTrue(idPublico);
+        verify(publicacoes, times(2)).listarCatalogoPublicado(empresa.getId(), loja.getId());
 
         produto.setPrecoVenda(new BigDecimal("12.00"));
-        clock.avancar(Duration.ofSeconds(61));
+        clock.avancar(Duration.ofSeconds(31));
         var atualizado = service.consultar(idPublico);
         assertThat(atualizado.etag()).isNotEqualTo(inicial.etag());
         assertThat(new String(atualizado.corpo(), java.nio.charset.StandardCharsets.UTF_8)).contains("12.00");
-        verify(lojas, times(2)).findByPublicIdAndAtivoTrue(idPublico);
-        verify(publicacoes, times(2)).listarCatalogoPublicado(empresa.getId(), loja.getId());
+        assertThat(new String(atualizado.corpo(), java.nio.charset.StandardCharsets.UTF_8))
+                .contains(urlImagemRenovada).doesNotContain(urlImagem);
+        verify(imagens, times(2)).obterUrlPublica(produto.getImagemPath(), 21L, 42L);
+        verify(lojas, times(3)).findByPublicIdAndAtivoTrue(idPublico);
+        verify(publicacoes, times(3)).listarCatalogoPublicado(empresa.getId(), loja.getId());
     }
 
     @Test void catalogoIgnoraVinculoQueCruzaEmpresasSemSolicitarImagemDoOutroTenant() {
@@ -207,7 +214,7 @@ class CatalogoPublicoLojaServiceTest {
         publicacao.setPublicado(true);
         var publicId = UUID.randomUUID();
         when(lojas.findByPublicIdAndAtivoTrue(publicId)).thenReturn(Optional.of(loja));
-        when(publicacoes.listarCatalogoPublicado(21L, null)).thenReturn(List.of());
+        when(publicacoes.listarCatalogoPublicado(21L, null)).thenReturn(List.of(), List.of(), List.of(publicacao));
         when(disponibilidade.avaliar(produto, true)).thenReturn(new DisponibilidadeLojaVirtualService.Resultado(
                 new ElegibilidadePublicacaoService.Resultado(null), DisponibilidadeLojaVirtualService.Estado.UNCONTROLLED,
                 null, null));
@@ -215,7 +222,6 @@ class CatalogoPublicoLojaServiceTest {
                 new ObjectMapper(), clock);
 
         var anterior = service.consultar(publicId);
-        when(publicacoes.listarCatalogoPublicado(21L, null)).thenReturn(List.of(publicacao));
         TransactionSynchronizationManager.initSynchronization();
         try {
             service.invalidarEmpresaAposCommit(empresa.getId());
@@ -233,6 +239,47 @@ class CatalogoPublicoLojaServiceTest {
         assertThat(new String(atualizado.corpo(), java.nio.charset.StandardCharsets.UTF_8))
                 .contains("Produto permitido");
         assertThat(atualizado.etag()).isNotEqualTo(anterior.etag());
+    }
+
+    @Test void revalidaRetiradaEmergencialAntesDeReutilizarCatalogoEmCache() throws Exception {
+        var empresa = new EmpresaEntity();
+        empresa.setId(21L);
+        var loja = new LojaVirtualEntity();
+        loja.setEmpresa(empresa);
+        var produto = new ProdutoEntity();
+        produto.setId(42L);
+        produto.setEmpresa(empresa);
+        produto.setNome("Produto publicado");
+        produto.setAtivo(true);
+        produto.setPrecoVenda(BigDecimal.TEN);
+        String path = "empresas/21/produtos/42/01234567-89ab-cdef-0123-456789abcdef.webp";
+        produto.setImagemPath(path);
+        var publicacao = new PublicacaoProdutoLojaEntity();
+        publicacao.setEmpresa(empresa);
+        publicacao.setLoja(loja);
+        publicacao.setProduto(produto);
+        publicacao.setPublicado(true);
+        publicacao.atribuirProductRefLegadoConfirmado("ref-emergencia", true);
+        var publicId = UUID.randomUUID();
+        when(lojas.findByPublicIdAndAtivoTrue(publicId)).thenReturn(Optional.of(loja));
+        when(publicacoes.listarCatalogoPublicado(21L, null)).thenReturn(List.of(publicacao));
+        when(disponibilidade.avaliar(produto, true)).thenReturn(new DisponibilidadeLojaVirtualService.Resultado(
+                new ElegibilidadePublicacaoService.Resultado(null), DisponibilidadeLojaVirtualService.Estado.UNCONTROLLED,
+                null, null));
+        when(auditoria.existsByEmpresa_IdAndProduto_IdAndCampoAndValorAnteriorAndValorNovo(
+                21L, 42L, "IMAGEM_EMERGENCIAL", path, "RETIRADA")).thenReturn(false, true, true);
+        when(imagens.obterUrlPublica(path, 21L, 42L)).thenReturn("https://api.test/signed");
+        var service = new CatalogoPublicoLojaService(lojas, publicacoes, disponibilidade, imagens,
+                new ObjectMapper(), Clock.systemUTC());
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "auditoria", auditoria);
+
+        var inicial = service.consultar(publicId);
+        var respostaAposRetirada = service.consultar(publicId);
+
+        assertThat(new String(inicial.corpo(), java.nio.charset.StandardCharsets.UTF_8)).contains("https://api.test/signed");
+        assertThat(new String(respostaAposRetirada.corpo(), java.nio.charset.StandardCharsets.UTF_8))
+                .doesNotContain("https://api.test/signed");
+        verify(imagens, times(1)).obterUrlPublica(path, 21L, 42L);
     }
 
     @Test void contratoPublicoUsaUrlHmacEInvalidaEtagAoTrocarOuRemoverImagem() throws Exception {
@@ -279,10 +326,12 @@ class CatalogoPublicoLojaServiceTest {
         ProdutoRepository produtos = mock(ProdutoRepository.class);
         when(produtos.findByIdAndEmpresaId(42L, 21L)).thenReturn(Optional.of(produto));
         ProdutoImagemController imagemController = new ProdutoImagemController(produtos, imagens, signer);
+        org.springframework.test.util.ReflectionTestUtils.setField(imagemController, "auditoria",
+                mock(ProdutoAuditoriaRepository.class));
 
         var primeiraResposta = catalogoController.consultar(publicId, null);
         assertThat(primeiraResposta.getStatusCode().value()).isEqualTo(200);
-        assertThat(primeiraResposta.getHeaders().getCacheControl()).contains("public", "max-age=60");
+        assertThat(primeiraResposta.getHeaders().getCacheControl()).contains("public", "max-age=0", "must-revalidate");
         String etagInicial = primeiraResposta.getHeaders().getETag();
         var primeiroProduto = new ObjectMapper().readTree(primeiraResposta.getBody())
                 .path("produtos").get(0);

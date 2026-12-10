@@ -236,15 +236,16 @@ class ProdutoIsolamentoTest {
         String caminho = "empresas/" + empresa1.getId() + "/produtos/" + produto1.getId()
                 + "/00000000-0000-0000-0000-000000000043.webp";
         String outroTenant = imagemLinkSigner.url(caminho, empresa2.getId(), produto1.getId());
-        var uriOutroTenant = java.net.URI.create(outroTenant);
+        assertThat(outroTenant).isNull();
         String linkExpirado = imagemLinkSigner.url(caminho, empresa1.getId(), produto1.getId());
         var uriExpirado = java.net.URI.create(linkExpirado);
         var partes = uriExpirado.getRawQuery().split("&");
         long expirado = Long.parseLong(partes[0].substring("expires=".length())) - 3600;
         String assinaturaValida = partes[1].substring("signature=".length());
 
-        mvc.perform(get(uriOutroTenant.getRawPath()).param("expires", partes[0].substring("expires=".length()))
-                        .param("signature", uriOutroTenant.getRawQuery().split("&")[1].substring("signature=".length())))
+        String caminhoOutroTenant = "/imagens/produtos/" + empresa2.getId() + "/" + produto1.getId();
+        mvc.perform(get(caminhoOutroTenant).param("expires", partes[0].substring("expires=".length()))
+                        .param("signature", assinaturaValida))
                 .andExpect(status().isNotFound());
         mvc.perform(get(uriExpirado.getRawPath()).param("expires", Long.toString(expirado)).param("signature", assinaturaValida))
                 .andExpect(status().isNotFound());

@@ -2,6 +2,7 @@ package br.com.novexa.erp.service;
 
 import br.com.novexa.erp.entity.ProdutoImagemLimpezaPendenteEntity;
 import br.com.novexa.erp.repository.ProdutoImagemLimpezaPendenteRepository;
+import br.com.novexa.erp.repository.ProdutoImagemRepository;
 import br.com.novexa.erp.repository.ProdutoRepository;
 import br.com.novexa.erp.storage.ArquivoStorageService;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +28,7 @@ import static org.mockito.Mockito.when;
 class ProdutoImagemLimpezaServiceTest {
     private final ProdutoImagemLimpezaPendenteRepository pendencias = mock(ProdutoImagemLimpezaPendenteRepository.class);
     private final ProdutoRepository produtos = mock(ProdutoRepository.class);
+    private final ProdutoImagemRepository imagens = mock(ProdutoImagemRepository.class);
     private final ArquivoStorageService storage = mock(ArquivoStorageService.class);
     private final PlatformTransactionManager transactionManager = mock(PlatformTransactionManager.class);
     private final AtomicReference<ProdutoImagemLimpezaPendenteEntity> tarefa = new AtomicReference<>();
@@ -51,6 +53,7 @@ class ProdutoImagemLimpezaServiceTest {
         }).when(pendencias).deleteById(11L);
         when(produtos.existsByImagemPath(anyString())).thenReturn(false);
         limpeza = new ProdutoImagemLimpezaService(pendencias, produtos, storage, transactionManager);
+        ReflectionTestUtils.setField(limpeza, "imagens", imagens);
     }
 
     @Test
@@ -72,6 +75,7 @@ class ProdutoImagemLimpezaServiceTest {
 
         assertThat(tarefa.get()).isNull();
         verify(storage, org.mockito.Mockito.times(2)).removerImagem(chave, 21L, 42L);
+        verify(produtos, org.mockito.Mockito.times(2)).findByIdAndEmpresaIdWithLock(42L, 21L);
     }
 
     @Test
@@ -82,6 +86,19 @@ class ProdutoImagemLimpezaServiceTest {
         limpeza.agendar(chave, 21L, 42L);
 
         verify(storage, never()).removerImagem(anyString(), anyLong(), anyLong());
+        assertThat(tarefa.get()).isNull();
+    }
+
+    @Test
+    void preservaObjetoComReferenciaNaGaleria() {
+        String chave = "empresas/21/produtos/42/00000000-0000-0000-0000-000000000005.webp";
+        when(imagens.existsByObjetoPath(chave)).thenReturn(true);
+
+        limpeza.agendar(chave, 21L, 42L);
+
+        verify(storage, never()).removerImagem(anyString(), anyLong(), anyLong());
+        verify(produtos).findByIdAndEmpresaIdWithLock(42L, 21L);
+        verify(imagens).existsByObjetoPath(chave);
         assertThat(tarefa.get()).isNull();
     }
 

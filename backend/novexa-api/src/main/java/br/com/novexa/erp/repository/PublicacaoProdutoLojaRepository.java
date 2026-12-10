@@ -21,6 +21,21 @@ public interface PublicacaoProdutoLojaRepository extends JpaRepository<Publicaca
             @org.springframework.data.repository.query.Param("empresaId") Long empresaId,
             @org.springframework.data.repository.query.Param("lojaId") Long lojaId);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"empresa", "produto", "produto.empresa"})
+    @org.springframework.data.jpa.repository.Query("""
+            select publicacao
+            from PublicacaoProdutoLojaEntity publicacao
+            where publicacao.empresa.id = :empresaId
+              and publicacao.loja.id = :lojaId
+              and publicacao.productRef = :productRef
+              and publicacao.publicado = true
+              and publicacao.produto.ativo = true
+            """)
+    Optional<PublicacaoProdutoLojaEntity> buscarCatalogoPublicadoPorReferencia(
+            @org.springframework.data.repository.query.Param("empresaId") Long empresaId,
+            @org.springframework.data.repository.query.Param("lojaId") Long lojaId,
+            @org.springframework.data.repository.query.Param("productRef") String productRef);
+
     List<PublicacaoProdutoLojaEntity> findAllByEmpresa_IdAndProduto_IdOrderByLoja_IdAsc(Long empresaId, Long produtoId);
     boolean existsByEmpresa_IdAndProduto_IdAndPublicadoTrue(Long empresaId, Long produtoId);
 

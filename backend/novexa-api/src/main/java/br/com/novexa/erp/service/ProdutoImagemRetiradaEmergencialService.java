@@ -1,0 +1,75 @@
+package br.com.novexa.erp.service;
+
+import br.com.novexa.erp.entity.PerfilUsuario;
+import br.com.novexa.erp.entity.ProdutoAuditoriaEntity;
+import br.com.novexa.erp.repository.ProdutoAuditoriaRepository;
+import br.com.novexa.erp.repository.ProdutoImagemRepository;
+import br.com.novexa.erp.repository.ProdutoRepository;
+import br.com.novexa.erp.repository.UsuarioRepository;
+import br.com.novexa.erp.security.UsuarioAutenticado;
+import br.com.novexa.erp.time.TempoNovexa;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.UUID;
+
+@Service
+public class ProdutoImagemRetiradaEmergencialService {
+    public static final String CAMPO_AUDITORIA = "IMAGEM_EMERGENCIAL";
+    public static final String ESTADO_RETIRADA = "RETIRADA";
+
+    private final ProdutoRepository produtos;
+    private final ProdutoImagemRepository imagens;
+    private final ProdutoAuditoriaRepository auditoria;
+    private final UsuarioRepository usuarios;
+
+    public ProdutoImagemRetiradaEmergencialService(ProdutoRepository produtos, ProdutoImagemRepository imagens,
+            ProdutoAuditoriaRepository auditoria, UsuarioRepository usuarios) {
+        this.produtos = produtos;
+        this.imagens = imagens;
+        this.auditoria = auditoria;
+        this.usuarios = usuarios;
+    }
+
+    @Transactional
+    public void retirar(Long produtoId, UUID imagemId, String motivo, UsuarioAutenticado usuario) {
+        if (usuario == null || (usuario.perfil() != PerfilUsuario.ADMIN && usuario.perfil() != PerfilUsuario.GERENTE)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Somente ADMIN ou GERENTE pode retirar uma imagem emergencialmente.");
+        }
+        String motivoNormalizado = motivo == null ? "" : motivo.trim();
+        if (motivoNormalizado.isBlank() || motivoNormalizado.length() > 255) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe um motivo de até 255 caracteres.");
+        }
+
+        var produto = produtos.findByIdAndEmpresaIdWithLock(produtoId, usuario.empresaId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        var imagem = imagens.findByIdAndEmpresaIdAndProduto_Id(imagemId, usuario.empresaId(), produtoId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!imagem.getProduto().getId().equals(produto.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        String objetoPath = imagem.getObjetoPath();
+        if (auditoria.existsByEmpresa_IdAndProduto_IdAndCampoAndValorAnteriorAndValorNovo(
+                usuario.empresaId(), produtoId, CAMPO_AUDITORIA, objetoPath, ESTADO_RETIRADA)) {
+            return;
+        }
+
+        var responsavel = usuarios.findByIdAndEmpresaId(usuario.usuarioId(), usuario.empresaId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
+                        "Usuário responsável indisponível para registrar a retirada."));
+        var registro = new ProdutoAuditoriaEntity();
+        registro.empresa = produto.getEmpresa();
+        registro.produto = produto;
+        registro.campo = CAMPO_AUDITORIA;
+        // Vincula a retirada ao objeto atual, pois substituições podem manter o UUID da linha.
+        registro.valorAnterior = objetoPath;
+        registro.valorNovo = ESTADO_RETIRADA;
+        registro.motivo = motivoNormalizado;
+        registro.usuario = responsavel;
+        registro.dataHora = TempoNovexa.agora();
+        auditoria.save(registro);
+    }
+}

@@ -28,6 +28,8 @@ import java.util.List;
 @RestController
 @RequestMapping("/produtos")
 public class ProdutoController {
+    @org.springframework.beans.factory.annotation.Autowired
+    private br.com.novexa.erp.service.ProdutoGaleriaService galeria;
     @GetMapping("/composicao/capacidade")
     public java.util.Map<String,Boolean> capacidadeComposicao() { return java.util.Map.of("habilitado",true); }
     @org.springframework.beans.factory.annotation.Autowired private br.com.novexa.erp.service.ComposicaoProdutoService composicoes;
@@ -144,7 +146,7 @@ public class ProdutoController {
             @PathVariable Long id,
             @RequestPart("arquivo") MultipartFile arquivo,
             @AuthenticationPrincipal UsuarioAutenticado usuario) {
-        ProdutoEntity produto = produtoService.salvarImagem(id, arquivo, usuario);
+        ProdutoEntity produto = galeria.substituirPrincipal(id, arquivo, usuario);
         return ResponseEntity.ok(resposta(produto));
     }
 
@@ -152,7 +154,7 @@ public class ProdutoController {
     public ResponseEntity<ProdutoResponseDTO> removerImagem(
             @PathVariable Long id,
             @AuthenticationPrincipal UsuarioAutenticado usuario) {
-        ProdutoEntity produto = produtoService.removerImagem(id, usuario);
+        ProdutoEntity produto = galeria.removerPrincipal(id, usuario);
         return ResponseEntity.ok(resposta(produto));
     }
 

@@ -2,6 +2,7 @@ import axios from "axios";
 import type { ContextoConversaoKit, Produto, ProdutoInput } from "../types/produto";
 import api from "./api";
 import type { PaginaResponse } from "../types/paginacao";
+import { obterSessao } from "../utils/auth/sessao";
 
 export type FiltrosProduto = {
     busca?: string; campoBusca?: string; situacao?: string; situacaoEstoque?: string;
@@ -186,6 +187,104 @@ export async function enviarImagemProduto(id: number, arquivo: File): Promise<Pr
         timeout: TEMPO_LIMITE_UPLOAD_IMAGEM_MS,
     });
     return resposta.data;
+}
+
+export type ProdutoGaleriaImagem = {
+    id: string;
+    url: string;
+    posicao: number;
+    principal: boolean;
+    tamanhoBytes: number | null;
+};
+
+export type ProdutoGaleria = {
+    produtoId: number;
+    total: number;
+    imagens: ProdutoGaleriaImagem[];
+};
+
+const consultasGaleriaEmAndamento = new Map<string, Promise<ProdutoGaleria>>();
+
+export async function consultarGaleriaImagensProduto(id: number): Promise<ProdutoGaleria> {
+    const sessao = obterSessao();
+    const chave = sessao?.token && sessao.empresa?.id != null
+        ? `${sessao.empresa.id}:${sessao.id}:${sessao.token}:${id}`
+        : null;
+    if (chave) {
+        const existente = consultasGaleriaEmAndamento.get(chave);
+        if (existente) return existente;
+    }
+
+    const consulta = api.get<ProdutoGaleria>(`/produtos/${id}/imagens`).then(resposta => resposta.data);
+    if (!chave) return consulta;
+    consultasGaleriaEmAndamento.set(chave, consulta);
+    try {
+        return await consulta;
+    } finally {
+        if (consultasGaleriaEmAndamento.get(chave) === consulta) consultasGaleriaEmAndamento.delete(chave);
+    }
+}
+
+export async function adicionarImagemGaleriaProduto(
+    id: number,
+    arquivo: File,
+    aoEnviar?: (percentual: number) => void,
+): Promise<ProdutoGaleria> {
+    return enviarImagemGaleria(id, arquivo, undefined, aoEnviar);
+}
+
+export async function substituirImagemGaleriaProduto(
+    id: number,
+    imagemId: string,
+    arquivo: File,
+    aoEnviar?: (percentual: number) => void,
+): Promise<ProdutoGaleria> {
+    return enviarImagemGaleria(id, arquivo, imagemId, aoEnviar);
+}
+
+async function enviarImagemGaleria(
+    id: number,
+    arquivo: File,
+    imagemId?: string,
+    aoEnviar?: (percentual: number) => void,
+): Promise<ProdutoGaleria> {
+    const erroValidacao = validarArquivoImagem(arquivo);
+    if (erroValidacao) throw new ErroImagemProduto(erroValidacao);
+
+    const preparada = await prepararImagemParaEnvio(arquivo);
+    const formulario = new FormData();
+    formulario.append("arquivo", preparada.conteudo, preparada.nome);
+    const url = imagemId
+        ? `/produtos/${id}/imagens/${imagemId}`
+        : `/produtos/${id}/imagens`;
+    const resposta = imagemId
+        ? await api.put<ProdutoGaleria>(url, formulario, {
+            timeout: TEMPO_LIMITE_UPLOAD_IMAGEM_MS,
+            onUploadProgress: evento => aoEnviar?.(evento.total ? Math.round(evento.loaded * 100 / evento.total) : 0),
+        })
+        : await api.post<ProdutoGaleria>(url, formulario, {
+            timeout: TEMPO_LIMITE_UPLOAD_IMAGEM_MS,
+            onUploadProgress: evento => aoEnviar?.(evento.total ? Math.round(evento.loaded * 100 / evento.total) : 0),
+        });
+    return resposta.data;
+}
+
+export async function definirImagemPrincipalGaleria(id: number, imagemId: string): Promise<ProdutoGaleria> {
+    return (await api.patch<ProdutoGaleria>(`/produtos/${id}/imagens/${imagemId}/principal`)).data;
+}
+
+export async function moverImagemComplementarGaleria(
+    id: number,
+    imagemId: string,
+    posicao: number,
+): Promise<ProdutoGaleria> {
+    return (await api.patch<ProdutoGaleria>(`/produtos/${id}/imagens/${imagemId}/posicao`, null, {
+        params: { posicao },
+    })).data;
+}
+
+export async function removerImagemGaleria(id: number, imagemId: string): Promise<ProdutoGaleria> {
+    return (await api.delete<ProdutoGaleria>(`/produtos/${id}/imagens/${imagemId}`)).data;
 }
 
 type ImagemPreparadaParaEnvio = {

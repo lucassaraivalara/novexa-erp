@@ -36,5 +36,11 @@ public interface LojaVirtualRepository extends JpaRepository<LojaVirtualEntity, 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "empresa")
     Optional<LojaVirtualEntity> findByPublicIdAndAtivoTrue(UUID publicId);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_READ)
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "empresa")
+    @Query("select loja from LojaVirtualEntity loja where loja.publicId = :publicId and loja.ativo = true")
+    Optional<LojaVirtualEntity> findByPublicIdAndAtivoTrueWithReadLock(
+            @Param("publicId") UUID publicId);
+
     boolean existsByPublicId(UUID publicId);
 }
