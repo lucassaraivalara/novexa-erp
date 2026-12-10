@@ -27,7 +27,10 @@ public class ProdutoImagemRetiradaEmergencialController {
     public ResponseEntity<Void> retirar(@PathVariable Long produtoId, @PathVariable UUID imagemId,
             @Valid @RequestBody ProdutoImagemRetiradaEmergencialRequestDTO pedido,
             @AuthenticationPrincipal UsuarioAutenticado usuario) {
-        retirada.retirar(produtoId, imagemId, pedido.motivo(), usuario);
+        var resultado = retirada.retirar(produtoId, imagemId, pedido.motivo(), usuario);
+        if (resultado == ProdutoImagemRetiradaEmergencialService.Resultado.ORIGEM_EXTERNA_PENDENTE) {
+            return ResponseEntity.accepted().build();
+        }
         return ResponseEntity.noContent().build();
     }
 }

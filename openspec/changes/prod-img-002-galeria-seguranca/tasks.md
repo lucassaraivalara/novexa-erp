@@ -25,8 +25,8 @@
 - [x] 4.2 Maintain the reproducible OCI isolation runbook; no authorized test bucket or identity is present, so the actual OCI run remains NO-GO.
 - [ ] 4.3 Run exact release 0.4.1 rollback rehearsal over V86; if artifact or isolated database is unavailable, record failed gate and retain publication NO-GO.
 - [ ] 4.4 Run backend/frontend builds, targeted and applicable regression suites, PostgreSQL concurrency, Playwright, strict OpenSpec validation, and `git diff --check`; report skipped tests and baseline regressions.
-- [ ] 4.5 Validate composition against the current `origin/main` in a temporary worktree and report conflicts without changing source branches.
-- [ ] 4.6 Update Novexa Brain with decisions, evidence, risks, branches, commits, and remaining gates; preserve all existing Vault edits.
+- [x] 4.5 Validate composition against the local `origin/main` reference in a temporary worktree and report conflicts without changing source branches. The merge was clean and the focused suite passed; online refetch was unavailable.
+- [x] 4.6 Update Novexa Brain with decisions, evidence, risks, branches, commits, and remaining gates; create only the new PROD-IMG-002 note and preserve all existing Vault edits.
 
 ## Workflow follow-up
 
@@ -36,7 +36,8 @@
 
 ## Qualification record — 2026-12-10
 
-- Focused backend coverage passed: 144 tests including application startup smoke, no failures/errors/skips. After the final legacy-catalog cache-expiry adjustment, the focused rerun passed 143 tests, no failures/errors/skips.
-- Full backend suite completed: 3,347 tests, 2 known `EstoqueConcorrenciaTest` barrier failures, 0 errors, 1,264 skipped. It did not fail on gallery tests.
+- Focused backend coverage: 144 tests (including startup smoke) before the final cache/status deltas; 143 tests after the catalog-cache expiry correction; the final regression for the emergency response change passed 73 tests, 0 failures/errors/skips, including HTTP assertions for ERP `204` and external Supabase `202`. These runs overlap and are not additive.
+- Final full backend suite: 3,350 tests, 2 known `EstoqueConcorrenciaTest` barrier failures, 0 errors, 1,264 skipped. Gallery and emergency withdrawal tests passed; only the known stock barrier cases failed.
 - Frontend build and lint passed; lint retained two baseline warnings. Frontend `npm test`: 862 tests, 852 passed, 5 failed, 5 skipped; frontend was unchanged in this task. `test:e2e` was not run.
-- PostgreSQL 17.6 concurrent-writer qualification, exact 0.4.1 rollback, OCI test, OpenSpec final strict run, temporary composition, and Vault note remain gates until their evidence is recorded. The checklist items above remain unchecked where those prerequisites are missing.
+- PostgreSQL 17.6 concurrent-writer qualification, exact 0.4.1 rollback, and OCI test remain gates. The Vault note is created as a new file on its existing dirty branch; checklist items above remain unchecked where prerequisites are missing.
+- Composition worktree `qual/prod-img-002-origin-main` at `6aa8db1b2c3db1b52fc1ea19d32619322fdbe4d5` merged `086fa5f5` into local `origin/main` `eff40463` without conflicts. Its focused backend suite passed 143 tests, no failures/errors/skips; no source branch or concurrent worktree was changed.

@@ -55,7 +55,8 @@ class ProdutoImagemRetiradaEmergencialServiceTest {
         when(imagens.findByIdAndEmpresaIdAndProduto_Id(imagemId, 21L, 42L)).thenReturn(Optional.of(imagem));
         when(usuarios.findByIdAndEmpresaId(9L, 21L)).thenReturn(Optional.of(ator));
 
-        service.retirar(42L, imagemId, "  denúncia confirmada  ", usuario);
+        assertThat(service.retirar(42L, imagemId, "  denúncia confirmada  ", usuario))
+                .isEqualTo(ProdutoImagemRetiradaEmergencialService.Resultado.CONCLUIDA);
 
         ArgumentCaptor<ProdutoAuditoriaEntity> captor = ArgumentCaptor.forClass(ProdutoAuditoriaEntity.class);
         verify(auditoria).save(captor.capture());
@@ -68,6 +69,32 @@ class ProdutoImagemRetiradaEmergencialServiceTest {
         assertThat(captor.getValue().usuario).isSameAs(ator);
         assertThat(captor.getValue().dataHora).isNotNull();
         verify(produtos).findByIdAndEmpresaIdWithLock(42L, 21L);
+    }
+
+    @Test
+    void sinalizaQueLinkSupabaseAindaExigeRetiradaNaOrigem() {
+        var service = service();
+        var empresa = new EmpresaEntity();
+        empresa.setId(21L);
+        var produto = new ProdutoEntity();
+        produto.setId(42L);
+        produto.setEmpresa(empresa);
+        var imagemId = UUID.randomUUID();
+        var imagem = new ProdutoImagemEntity();
+        imagem.setEmpresaId(21L);
+        imagem.setProduto(produto);
+        imagem.setObjetoPath("empresa-21/produto-42/01234567-89ab-cdef-0123-456789abcdef.png");
+        var ator = new UsuarioEntity();
+        ator.setEmpresa(empresa);
+        var usuario = new UsuarioAutenticado(9L, "synthetic", 21L, PerfilUsuario.ADMIN);
+        when(produtos.findByIdAndEmpresaIdWithLock(42L, 21L)).thenReturn(Optional.of(produto));
+        when(imagens.findByIdAndEmpresaIdAndProduto_Id(imagemId, 21L, 42L)).thenReturn(Optional.of(imagem));
+        when(usuarios.findByIdAndEmpresaId(9L, 21L)).thenReturn(Optional.of(ator));
+
+        var resultado = service.retirar(42L, imagemId, "retirada urgente", usuario);
+
+        assertThat(resultado).isEqualTo(ProdutoImagemRetiradaEmergencialService.Resultado.ORIGEM_EXTERNA_PENDENTE);
+        verify(auditoria).save(any(ProdutoAuditoriaEntity.class));
     }
 
     @Test
