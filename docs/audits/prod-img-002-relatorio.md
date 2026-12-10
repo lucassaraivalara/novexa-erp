@@ -8,7 +8,7 @@ Estado: implementação na branch local; produção permanece em 0.4.1/V85.
 
 Foram implementados o teto backend de 900 segundos para URLs ERP assinadas, o cache privado limitado à validade restante, revalidação de publicação/loja/elegibilidade antes de reutilizar snapshots públicos, retirada emergencial auditada, proteção de escritores de imagem por lock de produto e contenção da limpeza de objetos referenciados. O JSON CONTRACT READY e as referências Supabase com `expiresAt: null` foram preservados.
 
-Após duas correções de cache/entrega, o conjunto backend focado final passou: 143 testes, zero falhas/erros/skips. A suíte geral executou 3.347 testes antes da última correção isolada do snapshot do catálogo legado: duas falhas preexistentes de `EstoqueConcorrenciaTest`, zero erros e 1.264 skips. Frontend não foi alterado; build e lint passaram, e `npm test` apresentou cinco falhas e cinco skips fora dos arquivos alterados. PostgreSQL 17.6 para concorrência, artefato exato 0.4.1 para rollback, reserva formal V86 e OCI isolada não estão disponíveis.
+Após o ajuste final de expiração do snapshot legado, o conjunto focado passou com 143 testes. Depois da distinção HTTP para retirada Supabase, o regression set final dos caminhos alterados passou com 73 testes, zero falhas/erros/skips, incluindo `204` para origem controlada pelo ERP e `202` para origem externa. As contagens se sobrepõem. A suíte backend completa sobre o estado final executou 3.350 testes: duas falhas preexistentes de `EstoqueConcorrenciaTest`, zero erros e 1.264 ignorados. Frontend não foi alterado; build e lint passaram, e `npm test` apresentou cinco falhas e cinco skips fora dos arquivos alterados. PostgreSQL 17.6 para concorrência, artefato exato 0.4.1 para rollback, reserva formal V86 e OCI isolada não estão disponíveis.
 
 **Parecer atual: NO-GO para integração ERP e publicação.** O código e contrato permitem que SITE-IMG-001 prossiga contra mocks; integração online, qualificação de rollback e OCI permanecem bloqueadas pelas dependências indicadas neste relatório.
 
@@ -127,10 +127,14 @@ Não houve alteração no repositório Site-Loja nem na UX-LOJA-001. No ERP, `Pr
 
 - Backend direcionado, rodada anterior incluindo smoke de inicialização após correção de revalidação pós-storage: **144 testes, 0 falhas, 0 erros, 0 skips**.
 - A primeira rodada focada identificou a corrida `complementarSubstituidaDuranteLeituraNaoEntregaReferenciaAntiga`; o controller passou a reler e comparar caminho/tenant/produto após ler bytes. Reexecução integral direcionada passou.
-- Backend geral, executado antes do último ajuste no cache do catálogo legado: **3.347 testes, 2 falhas, 0 erros, 1.264 ignorados**. As duas falhas são os casos parametrizados conhecidos de `EstoqueConcorrenciaTest.cadastroAntigoNaoSobrescreveEntradaCommitada` (`[barreira entre transacoes]`); classificadas como baseline, sem relação com imagem. O processo terminou `BUILD FAILURE` somente por essas duas falhas.
-- Backend focado após esse último ajuste: **143 testes, 0 falhas, 0 erros, 0 skips**; inclui os dois serviços de catálogo e segurança/galeria.
+- Backend geral no estado final: **3.350 testes, 2 falhas, 0 erros, 1.264 ignorados**. As duas falhas são os casos parametrizados conhecidos de `EstoqueConcorrenciaTest.cadastroAntigoNaoSobrescreveEntradaCommitada` (`[barreira entre transacoes]`); classificadas como baseline, sem relação com imagem. O processo terminou `BUILD FAILURE` somente por essas duas falhas.
+- Build/package backend (`mvn -DskipTests package`): **BUILD SUCCESS**; compilação principal, compilação de testes e empacotamento Boot concluídos.
+- Backend focado após o ajuste do snapshot do catálogo: **143 testes, 0 falhas, 0 erros, 0 skips**; inclui os dois serviços de catálogo e segurança/galeria.
+- Regressão final após o ajuste de status da retirada emergencial: **73 testes, 0 falhas, 0 erros, 0 skips**; inclui teste do controller para 204 (origem ERP) e 202 (origem externa), serviço, catálogo, galeria, storage, assinatura e produto.
+- Composição temporária `origin/main` local + branch da tarefa, após merge sem conflitos: **143 testes, 0 falhas, 0 erros, 0 skips**.
+- OpenSpec: change validada em modo strict; `openspec validate --specs --strict` passou 4/4; `git diff --check` sem erros antes do commit.
 - Frontend: worktree sem modificações frontend; nesta sessão `npm run build` e `npm run lint` terminaram com sucesso (dois avisos conhecidos de hooks em `ConfiguracaoFormaPagamentoForm.tsx:104` e `ContaBancariaForm.tsx:53`); `npm test` executou 862 testes: 852 aprovados, 5 falharam, 5 foram ignorados. Falha conhecida e reproduzida na base: `tests/produto-fornecedor.test.mjs:422` (opacity do backdrop). Há também falhas preexistentes de formulário/layout/entrada de mercadoria; nenhum arquivo frontend mudou nesta branch. Não foi executado `npm run test:e2e` com navegador contra API isolada e identidade sintética.
-- OpenSpec strict e `git diff --check`: estado a revalidar após documentação final.
+- OpenSpec strict e `git diff --check`: revalidados ao final das alterações de documentação.
 - PostgreSQL 17.6 simultâneo: não executado. O único PostgreSQL local é 18.6; daemon Docker inacessível.
 - OCI real: não executado, sem ambiente isolado autorizado.
 - Rollback com artefato exato: não executado, artefato e ambiente ausentes.
@@ -150,20 +154,21 @@ Os testes ignorados da suíte backend (1.264) não comprovam os comportamentos i
 
 OpenSpec `prod-img-002-galeria-seguranca` registra as sete decisões aprovadas em `decisions/PO-IMG-01-07.md`, riscos, desenho e gates; não arquivar change. A pendência histórica de revogação em PROD-IMG-001 foi marcada como supersedida pela aprovação PO e aponta para o registro atual.
 
-O checkout Novexa Brain observado é branch `docs/discovery-night-001-loja-imagens`, HEAD `f735c46fd51cbc86e8d7fd5410415a22241d5810`, com `origin/main` local `318f1cd7432cb64c4afd42cf6dff1b05259ebec7`. Está sujo em Home, estado atual, protocolo, PROD-IMG-001 e SITE-IMG-001, e contém `BUG-EST-001` não rastreado. Todas essas alterações foram preservadas. A referência `docs/novexa-brain-kb003` / `babc5358` é do ERP e distinta do HEAD do Vault. Será criada somente uma nota nova PROD-IMG-002, sem alterar páginas existentes.
+O checkout Novexa Brain observado é branch `docs/discovery-night-001-loja-imagens`, HEAD `f735c46fd51cbc86e8d7fd5410415a22241d5810`, com `origin/main` local `318f1cd7432cb64c4afd42cf6dff1b05259ebec7`. Está sujo em Home, estado atual, protocolo, PROD-IMG-001 e SITE-IMG-001, e contém `BUG-EST-001` não rastreado. Todas essas alterações foram preservadas. A referência `docs/novexa-brain-kb003` / `babc5358` é do ERP e distinta do HEAD do Vault. Foi criada somente a nota nova `Novexa ERP/Backlog/PROD-IMG-002 - Seguranca e consistencia da galeria.md`; nenhuma página existente foi alterada.
 
 ## 18. Arquivos modificados
 
-Backend: controllers de catálogo público e bytes, filtro de cache de erros, endpoint/service/DTO de retirada emergencial, repositories de loja/produto/imagem/auditoria, serviços de catálogo, galeria, limpeza e produto, storage OCI/local, signer e testes correspondentes. Documentação: contrato público, fechamento PROD-IMG-001, change OpenSpec PROD-IMG-001 (estado da decisão) e nova change OpenSpec PROD-IMG-002. Nenhum fonte frontend, migration V86 ou repositório Site-Loja foi alterado.
+Backend: controllers de catálogo público e bytes, filtro de cache de erros, endpoint/service/DTO de retirada emergencial, repositories de loja/produto/imagem/auditoria, serviços de catálogo, galeria, limpeza e produto, storage OCI/local, signer e testes correspondentes, inclusive `ProdutoImagemRetiradaEmergencialControllerTest` para `204`/`202`. Documentação: contrato público, fechamento PROD-IMG-001, change OpenSpec PROD-IMG-001 (estado da decisão), nova change OpenSpec PROD-IMG-002 e este relatório. Nenhum fonte frontend, migration V86 ou repositório Site-Loja foi alterado.
 
 ## 19. Commits e worktrees
 
 - Base recebida: `de6f15df80d45336d3c8fc197f8e97fd1128df6e`.
 - Branch de trabalho: `feat/prod-img-002-seguranca-galeria`.
-- Commit local desta entrega: preencher no registro de entrega após confirmar `git rev-parse HEAD`.
+- Commit de implementação local: `086fa5f538802e63b622adc2298c354a46aae57d` (`fix(product): harden product image gallery security`).
 - Push, merge na main e deploy: não realizados.
-- Composição temporária com `origin/main`: tentativa pendente até finalizar o commit local. Há sobreposição conhecida com a worktree suja `fix/oci-public-catalog-compat`, que deve ser resolvida por coordenação antes de integrar.
+- Composição local em worktree temporária `qual/prod-img-002-origin-main`, base `eff40463`, commit de teste `6aa8db1b2c3db1b52fc1ea19d32619322fdbe4d5`: merge limpo, 143 testes focados passaram. A referência remota online não pôde ser buscada. Há sobreposição concorrente não integrada na worktree suja `fix/oci-public-catalog-compat` (`CatalogoPublicoLojaService` e testes de publicação), que requer coordenação antes da integração definitiva.
 - Worktree PROD-IMG-001 e worktrees de outros agentes preservadas.
+- Sete diretórios não rastreados preexistentes em `docs/audits/assets/` foram preservados e excluídos do staging.
 
 ## 20. Riscos, dependências e bloqueios
 
@@ -197,3 +202,7 @@ Backend: controllers de catálogo público e bytes, filtro de cache de erros, en
 | Homologação OCI | **NO-GO** | Sem identidade e bucket isolados autorizados. |
 | Rollback de aplicação sobre V86 | **NO-GO** | Falta ensaio com artefato exato 0.4.1 em PG17.6/V86. |
 | Publicação | **NO-GO** | PO-IMG-07 exige rollback qualificado; também faltam reserva V86, concorrência PG17.6 e OCI real. Produção segue 0.4.1/V85 sem alteração. |
+
+## Addendum operacional — retirada emergencial Supabase
+
+O endpoint administrativo retorna HTTP 204 quando o ERP controla a origem e bloqueou a entrega. Para uma referência Supabase externa, o ERP grava o marcador que bloqueia novas emissões ERP e responde HTTP 202 Accepted. O 202 sinaliza que a retirada na origem externa está pendente; não declara revogada uma URL Supabase já compartilhada. A ação na origem Supabase requer credencial e autorização específicas, não disponíveis nesta tarefa. O controller possui teste unitário explícito dos status 204 e 202.
