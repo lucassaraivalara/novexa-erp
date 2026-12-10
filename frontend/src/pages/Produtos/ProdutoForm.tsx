@@ -301,7 +301,7 @@ function ProdutoForm({
 
     function registrarSaldoAjustado(movimentacao: MovimentacaoEstoque) {
         setSaldoAjustado({ produtoId: movimentacao.produtoId, saldo: movimentacao.saldoPosterior });
-        setSucessoAjuste("Ajuste registrado. As demais alterações do cadastro continuam pendentes.");
+        setSucessoAjuste("Saldo de estoque ajustado com sucesso.");
         setProdutoParaAjuste(null);
     }
     const [historicoPrecoAberto, setHistoricoPrecoAberto] = useState(false);

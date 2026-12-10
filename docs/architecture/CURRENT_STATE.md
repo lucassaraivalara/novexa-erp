@@ -1,3 +1,7 @@
+## Hotfix BUG-EST-001 — candidata 0.4.1 (10/12/2026)
+
+Implementado e qualificado localmente, aguardando homologação e autorização final do PO; **não publicado**. Correção de saldoEsperado negativo e feedback contextual, sem migration (V85), independente de UX-LOJA-001/PROD-IMG-001. [Qualificação e limites](../../openspec/changes/bug-est-001-ajuste-saldo/qualification.md) e [manifesto candidato](../deploy/RELEASE_MANIFEST_0.4.1.json). Produção conhecida permanece 0.4.0.
+
 ## Produção 0.4.0 publicada (09/12/2026)
 
 EVO-002, EVO-003, SEC-001 e EVO-005 publicadas após homologação formal do PO e gates de imagem/backup/restore/rollback. Commit funcional e tag `0.4.0`: `b6d046a23d2b977dc0d7dd81f0df187fd34ac046`. Backend ARM64 healthy/readiness 200; frontend Vercel `dpl_4eGbQ5YoX1HmkgjFhzK1yCsBj933` READY; PostgreSQL 17.6 com 77 migrations até V85. Backup integral restaurado e backend anterior validado sobre V85; sem downgrade ou restore automático. [Manifesto, hashes, smoke e limites](../deploy/RELEASE_CONSOLIDATION_001.md).

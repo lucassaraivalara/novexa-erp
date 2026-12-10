@@ -372,14 +372,14 @@ test("ajuste no cadastro usa movimento existente e preserva os campos ainda não
     await page.getByRole("button", {name: "Ajustar saldo", exact: true}).click();
     const dialog = page.getByRole("dialog", {name: "Ajustar saldo", exact: true});
     await dialog.waitFor();
-    assert.equal(await dialog.getByText("8 KG", {exact: true}).count(), 3);
+    assert.equal(await dialog.getByText("8 KG", {exact: true}).count(), 2);
     const quantidade = dialog.getByRole("textbox", {name: /Novo saldo físico/});
     await quantidade.fill("5,250");
     await dialog.getByRole("textbox", {name: "Motivo", exact: true}).fill("Contagem no cadastro");
-    assert.equal(await dialog.getByText("5,25 KG", {exact: true}).count(), 2);
+    assert.equal(await dialog.getByText("5,25 KG", {exact: true}).count(), 1);
     await dialog.getByRole("button", {name: "Confirmar ajuste", exact: true}).click();
     await dialog.waitFor({state: "detached"});
-    await page.getByRole("status").filter({hasText: "As demais alterações do cadastro continuam pendentes"}).waitFor();
+    await page.getByRole("status").filter({hasText: "Saldo de estoque ajustado com sucesso"}).waitFor();
     assert.equal(await campo(page, "Preço de venda").inputValue(), "99,90");
     assert.equal(writes.length, 1);
     assert.equal(writes[0].path, "/estoque/movimentacoes/ajuste");
@@ -439,7 +439,8 @@ test("conflito devolve saldo atualizado, preserva digitacao e permite reconfirma
     const motivo = dialog.getByRole("textbox", {name: "Motivo", exact: true});
     await motivo.fill("Contagem revisada");
     await dialog.getByRole("button", {name: "Confirmar ajuste", exact: true}).click();
-    await dialog.getByRole("alert").filter({hasText: "Saldo atual: 10,5 KG"}).waitFor();
+    await dialog.getByRole("alert").filter({hasText: "O saldo foi atualizado por outra operação."}).waitFor();
+    assert.equal(await dialog.getByText("10,5 KG", {exact:true}).count(), 1);
     assert.equal(await quantidade.inputValue(), "9,250");
     assert.equal(await motivo.inputValue(), "Contagem revisada");
     assert.equal(writes.length, 1);
@@ -453,3 +454,24 @@ test("conflito devolve saldo atualizado, preserva digitacao e permite reconfirma
     assert.equal(writes[1].payload.motivo, "Contagem revisada");
     assert.equal(stored().estoqueAtual, 9.25);
 }, {query: "?editar=1", staleConflict: true}));
+
+
+test("BUG-EST-001 mensagens inline e regularizacao de saldo negativo", () => withForm(async (page, writes) => {
+    await precos(page);
+    await page.getByRole("button", {name: "Ajustar saldo", exact: true}).click();
+    const dialog = page.getByRole("dialog", {name: "Ajustar saldo", exact: true});
+    const campo = dialog.getByRole("textbox", {name: /Novo saldo físico/});
+    for (const [valor, mensagem] of [["", "Informe o novo saldo."], ["-1", "O novo saldo não pode ser negativo."], ["abc", "Informe uma quantidade válida."]]) {
+        await campo.fill(valor);
+        await dialog.getByRole("button", {name: "Confirmar ajuste", exact: true}).click();
+        assert.equal(await dialog.getByText(mensagem, {exact:true}).count(), 1);
+        assert.equal(await campo.getAttribute("aria-invalid"), "true");
+        assert.equal(writes.length, 0);
+    }
+    await campo.fill("0");
+    await dialog.getByRole("button", {name: "Confirmar ajuste", exact: true}).click();
+    await dialog.waitFor({state:"detached"});
+    assert.equal(writes.length, 1);
+    assert.equal(writes[0].payload.saldoEsperado, -3);
+    assert.equal(writes[0].payload.quantidade, 0);
+}, {query:"?editar=1", productOverrides:{estoqueAtual:-3}}));

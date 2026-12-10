@@ -18,7 +18,6 @@ public class MovimentacaoEstoqueRequestDTO {
     @jakarta.validation.constraints.Size(max = 255) private String motivo;
 
     // Opcionais para clientes que precisam rejeitar ajuste baseado em saldo desatualizado.
-    @jakarta.validation.constraints.DecimalMin("0")
     @jakarta.validation.constraints.Digits(integer = 16, fraction = 3)
     private BigDecimal saldoEsperado;
 

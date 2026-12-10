@@ -65,6 +65,43 @@ class MovimentacaoEstoqueHttpTest {
     private UsuarioEntity usuario1;
     private String authorization;
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"-3,0,201,true", "-3,1,201,true", "0,0,201,true", "5,0,201,true", "5,8,201,true", "5,-1,400,true", "-3,0,201,false", "-3.125,1.250,201,true", "5,0.0001,400,true"})
+    void regularizaSaldoNegativoSemPerderValidacoesBugEst001(String anterior, String novo, int esperado, boolean contextual) throws Exception {
+        produto1.setEstoqueAtual(new BigDecimal(anterior)); produtos.saveAndFlush(produto1);
+        var payload = new java.util.HashMap<String,Object>();
+        payload.put("produtoId",produto1.getId()); payload.put("quantidade",new BigDecimal(novo));
+        if(contextual) {payload.put("saldoEsperado",new BigDecimal(anterior)); payload.put("ultimaMovimentacaoIdEsperada",0);}
+        var resultado=mvc.perform(post("/estoque/movimentacoes/ajuste").header(HttpHeaders.AUTHORIZATION,authorization)
+            .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(payload))).andReturn();
+        String campo = resultado.getResolvedException() instanceof org.springframework.web.bind.MethodArgumentNotValidException e ? e.getBindingResult().getFieldErrors().stream().map(x->x.getField()+":"+x.getDefaultMessage()).toList().toString() : "[]";
+        System.out.println("BUG-EST-001 "+anterior+"->"+novo+" contextual="+contextual+" HTTP="+resultado.getResponse().getStatus()+" campos="+campo+" body="+resultado.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8)+" movimentos="+movimentos.count());
+        assertThat(resultado.getResponse().getStatus()).isEqualTo(esperado);
+        assertThat(movimentos.count()).isEqualTo(esperado==201?1:0);
+        assertThat(produtos.findById(produto1.getId()).orElseThrow().getEstoqueAtual()).isEqualByComparingTo(esperado==201?novo:anterior);
+    }
+
+
+    @Test
+    void referenciaDeSaldoDivergenteNaoGravaMovimento() throws Exception {
+        mvc.perform(post("/estoque/movimentacoes/ajuste").header(HttpHeaders.AUTHORIZATION, authorization)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(Map.of(
+                        "produtoId",produto1.getId(),"quantidade",0,"saldoEsperado",99,"ultimaMovimentacaoIdEsperada",0))))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("ESTOQUE_DESATUALIZADO"));
+        assertThat(movimentos.count()).isZero();
+        assertThat(produtos.findById(produto1.getId()).orElseThrow().getEstoqueAtual()).isEqualByComparingTo("100");
+    }
+
+    @Test
+    void ajusteContextualNaoAcessaProdutoDeOutroTenant() throws Exception {
+        mvc.perform(post("/estoque/movimentacoes/ajuste").header(HttpHeaders.AUTHORIZATION, authorization)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(Map.of(
+                        "produtoId",produto2.getId(),"quantidade",0,"saldoEsperado",50,"ultimaMovimentacaoIdEsperada",0))))
+                .andExpect(status().isNotFound());
+        assertThat(movimentos.count()).isZero();
+        assertThat(produtos.findById(produto2.getId()).orElseThrow().getEstoqueAtual()).isEqualByComparingTo("50");
+    }
+
     @BeforeEach
     void preparar() {
         empresa1 = empresa("Empresa 1", "11222333000181");

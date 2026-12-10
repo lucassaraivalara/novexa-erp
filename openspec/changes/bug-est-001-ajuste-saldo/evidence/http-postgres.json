@@ -1,0 +1,284 @@
+[
+  {
+    "old": -3,
+    "new": 0,
+    "payload": {
+      "produtoId": 1,
+      "quantidade": 0,
+      "saldoEsperado": -3.0,
+      "ultimaMovimentacaoIdEsperada": 0
+    },
+    "status": 201,
+    "response": {
+      "vendaId": null,
+      "produtoCompostoId": null,
+      "id": 1,
+      "produtoId": 1,
+      "produtoNome": "BUG-EST-001 Saldo negativo",
+      "tipo": "AJUSTE",
+      "origem": "AJUSTE",
+      "quantidade": 0,
+      "saldoAnterior": -3.0,
+      "saldoPosterior": 0,
+      "motivo": null,
+      "dataHora": "2026-12-10T13:54:12.8751465",
+      "usuarioId": 1,
+      "nomeUsuario": "PO Homologacao",
+      "entradaMercadoriaId": null
+    },
+    "movements": 1,
+    "balance": 0.0
+  },
+  {
+    "old": -3,
+    "new": 1,
+    "payload": {
+      "produtoId": 1,
+      "quantidade": 1,
+      "saldoEsperado": -3.0,
+      "ultimaMovimentacaoIdEsperada": 1
+    },
+    "status": 201,
+    "response": {
+      "vendaId": null,
+      "produtoCompostoId": null,
+      "id": 2,
+      "produtoId": 1,
+      "produtoNome": "BUG-EST-001 Saldo negativo",
+      "tipo": "AJUSTE",
+      "origem": "AJUSTE",
+      "quantidade": 1,
+      "saldoAnterior": -3.0,
+      "saldoPosterior": 1,
+      "motivo": null,
+      "dataHora": "2026-12-10T13:54:13.2282514",
+      "usuarioId": 1,
+      "nomeUsuario": "PO Homologacao",
+      "entradaMercadoriaId": null
+    },
+    "movements": 1,
+    "balance": 1.0
+  },
+  {
+    "old": 0,
+    "new": 0,
+    "payload": {
+      "produtoId": 1,
+      "quantidade": 0,
+      "saldoEsperado": 0.0,
+      "ultimaMovimentacaoIdEsperada": 2
+    },
+    "status": 201,
+    "response": {
+      "vendaId": null,
+      "produtoCompostoId": null,
+      "id": 3,
+      "produtoId": 1,
+      "produtoNome": "BUG-EST-001 Saldo negativo",
+      "tipo": "AJUSTE",
+      "origem": "AJUSTE",
+      "quantidade": 0,
+      "saldoAnterior": 0.0,
+      "saldoPosterior": 0,
+      "motivo": null,
+      "dataHora": "2026-12-10T13:54:13.4294093",
+      "usuarioId": 1,
+      "nomeUsuario": "PO Homologacao",
+      "entradaMercadoriaId": null
+    },
+    "movements": 1,
+    "balance": 0.0
+  },
+  {
+    "old": 5,
+    "new": 0,
+    "payload": {
+      "produtoId": 1,
+      "quantidade": 0,
+      "saldoEsperado": 5.0,
+      "ultimaMovimentacaoIdEsperada": 3
+    },
+    "status": 201,
+    "response": {
+      "vendaId": null,
+      "produtoCompostoId": null,
+      "id": 4,
+      "produtoId": 1,
+      "produtoNome": "BUG-EST-001 Saldo negativo",
+      "tipo": "AJUSTE",
+      "origem": "AJUSTE",
+      "quantidade": 0,
+      "saldoAnterior": 5.0,
+      "saldoPosterior": 0,
+      "motivo": null,
+      "dataHora": "2026-12-10T13:54:13.7822482",
+      "usuarioId": 1,
+      "nomeUsuario": "PO Homologacao",
+      "entradaMercadoriaId": null
+    },
+    "movements": 1,
+    "balance": 0.0
+  },
+  {
+    "old": 5,
+    "new": 8,
+    "payload": {
+      "produtoId": 1,
+      "quantidade": 8,
+      "saldoEsperado": 5.0,
+      "ultimaMovimentacaoIdEsperada": 4
+    },
+    "status": 201,
+    "response": {
+      "vendaId": null,
+      "produtoCompostoId": null,
+      "id": 5,
+      "produtoId": 1,
+      "produtoNome": "BUG-EST-001 Saldo negativo",
+      "tipo": "AJUSTE",
+      "origem": "AJUSTE",
+      "quantidade": 8,
+      "saldoAnterior": 5.0,
+      "saldoPosterior": 8,
+      "motivo": null,
+      "dataHora": "2026-12-10T13:54:14.0138769",
+      "usuarioId": 1,
+      "nomeUsuario": "PO Homologacao",
+      "entradaMercadoriaId": null
+    },
+    "movements": 1,
+    "balance": 8.0
+  },
+  {
+    "old": 5,
+    "new": -1,
+    "payload": {
+      "produtoId": 1,
+      "quantidade": -1,
+      "saldoEsperado": 5.0,
+      "ultimaMovimentacaoIdEsperada": 5
+    },
+    "status": 400,
+    "response": "deve ser maior que ou igual a 0",
+    "movements": 0,
+    "balance": 5.0
+  },
+  {
+    "old": -3.125,
+    "new": 1.25,
+    "payload": {
+      "produtoId": 1,
+      "quantidade": 1.25,
+      "saldoEsperado": -3.125,
+      "ultimaMovimentacaoIdEsperada": 5
+    },
+    "status": 201,
+    "response": {
+      "vendaId": null,
+      "produtoCompostoId": null,
+      "id": 6,
+      "produtoId": 1,
+      "produtoNome": "BUG-EST-001 Saldo negativo",
+      "tipo": "AJUSTE",
+      "origem": "AJUSTE",
+      "quantidade": 1.25,
+      "saldoAnterior": -3.125,
+      "saldoPosterior": 1.25,
+      "motivo": null,
+      "dataHora": "2026-12-10T13:54:14.7004244",
+      "usuarioId": 1,
+      "nomeUsuario": "PO Homologacao",
+      "entradaMercadoriaId": null
+    },
+    "movements": 1,
+    "balance": 1.25
+  },
+  {
+    "old": 5,
+    "new": 0.0001,
+    "payload": {
+      "produtoId": 1,
+      "quantidade": 0.0001,
+      "saldoEsperado": 5.0,
+      "ultimaMovimentacaoIdEsperada": 6
+    },
+    "status": 400,
+    "response": "valor númerico fora do limite (<16 dígito>.<3 dígitos> esperar)",
+    "movements": 0,
+    "balance": 5.0
+  },
+  {
+    "old": -3,
+    "new": 0,
+    "payload": {
+      "produtoId": 1,
+      "quantidade": 0
+    },
+    "status": 201,
+    "response": {
+      "vendaId": null,
+      "produtoCompostoId": null,
+      "id": 7,
+      "produtoId": 1,
+      "produtoNome": "BUG-EST-001 Saldo negativo",
+      "tipo": "AJUSTE",
+      "origem": "AJUSTE",
+      "quantidade": 0,
+      "saldoAnterior": -3.0,
+      "saldoPosterior": 0,
+      "motivo": null,
+      "dataHora": "2026-12-10T13:54:15.3404394",
+      "usuarioId": 1,
+      "nomeUsuario": "PO Homologacao",
+      "entradaMercadoriaId": null
+    },
+    "movements": 1,
+    "balance": 0.0
+  },
+  {
+    "case": "saldo",
+    "payload": {
+      "produtoId": 1,
+      "quantidade": 1,
+      "saldoEsperado": 99,
+      "ultimaMovimentacaoIdEsperada": 7
+    },
+    "status": 409,
+    "response": {
+      "codigo": "ESTOQUE_DESATUALIZADO",
+      "detail": "O estoque foi movimentado desde a leitura. Revise o saldo atual antes de confirmar novamente.",
+      "saldoAtual": 0.0,
+      "ultimaMovimentacaoId": 7
+    },
+    "movements": 0
+  },
+  {
+    "case": "ultima",
+    "payload": {
+      "produtoId": 1,
+      "quantidade": 1,
+      "saldoEsperado": 0.0,
+      "ultimaMovimentacaoIdEsperada": 0
+    },
+    "status": 409,
+    "response": {
+      "codigo": "ESTOQUE_DESATUALIZADO",
+      "detail": "O estoque foi movimentado desde a leitura. Revise o saldo atual antes de confirmar novamente.",
+      "saldoAtual": 0.0,
+      "ultimaMovimentacaoId": 7
+    },
+    "movements": 0
+  },
+  {
+    "case": "tenant",
+    "payload": {
+      "produtoId": 2,
+      "quantidade": 0,
+      "saldoEsperado": 5,
+      "ultimaMovimentacaoIdEsperada": 0
+    },
+    "status": 404,
+    "response": "Produto não encontrado para a empresa informada.",
+    "movements": 0
+  }
+]

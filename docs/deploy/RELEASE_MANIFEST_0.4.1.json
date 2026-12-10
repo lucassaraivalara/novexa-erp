@@ -1,0 +1,28 @@
+{
+  "release": "0.4.1",
+  "status": "candidate-awaiting-po-homologation",
+  "branch": "fix/bug-est-001-ajuste-saldo",
+  "base": "f2c4c72de573753af09f2974af4ce456de21d4d6",
+  "scope": [
+    "BUG-EST-001"
+  ],
+  "excluded": [
+    "UX-LOJA-001",
+    "PROD-IMG-001",
+    "Site-Loja"
+  ],
+  "flyway": 85,
+  "migrations": [],
+  "backend": {
+    "version": "0.4.1",
+    "jarSha256": "ebf4fb7deed816ef59e379b744aefa0360dba7f935bd7f5b1c56228e11f5a3e8",
+    "productionImage": "pending-final-authorization"
+  },
+  "frontend": {
+    "version": "0.4.1",
+    "indexSha256": "ae5eb771b80c6d161b98233ed25f59fdc00654fe04e2f9a39795df3779982d37",
+    "deployment": "pending-final-authorization"
+  },
+  "verdict": "GO for PO homologation; not published",
+  "knownBaselineFailures": "EstoqueConcorrenciaTest: 2 barrier failures also reproduced with original DTO; no changes to test or services to mask them."
+}
