@@ -14,4 +14,3 @@
         assertThat(movimentos.count()).isEqualTo(esperado==201?1:0);
         assertThat(produtos.findById(produto1.getId()).orElseThrow().getEstoqueAtual()).isEqualByComparingTo(esperado==201?novo:anterior);
     }
-

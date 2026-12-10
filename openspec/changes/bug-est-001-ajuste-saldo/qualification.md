@@ -1,6 +1,6 @@
 ﻿# BUG-EST-001 — Qualificação da candidata 0.4.1
 
-Estado em 10/12/2026: **GO técnico para homologação do PO; não publicado**. Publicação depende da aprovação final solicitada no pedido. Branch `fix/bug-est-001-ajuste-saldo` atualizada por fast-forward até main remota `f2c4c72`, preservando documentação e funcionalidades 0.4.0. Sem UX-LOJA-001/PROD-IMG-001, sem migration, Flyway V85.
+Estado em 10/12/2026: **GO técnico para homologação do PO; não publicado**. Publicação depende da aprovação final solicitada no pedido. Commit funcional candidato: `640b97b0`. Branch `fix/bug-est-001-ajuste-saldo` atualizada por fast-forward até main remota `f2c4c72`, preservando documentação e funcionalidades 0.4.0. Sem UX-LOJA-001/PROD-IMG-001, sem migration, Flyway V85.
 
 ## Alteração
 

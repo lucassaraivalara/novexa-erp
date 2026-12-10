@@ -1,1 +1,14 @@
-
+✔ ajuste no cadastro usa movimento existente e preserva os campos ainda não salvos (1525.1596ms)
+✔ kit permite apenas zerar o residual e mantém a disponibilidade calculada (822.5092ms)
+﹣ diálogo de ajuste cabe em desktop claro e mobile escuro (0.434ms) # SKIP
+✔ kit sem controle nao oferece regularizacao de saldo fisico (616.7686ms)
+✔ conflito devolve saldo atualizado, preserva digitacao e permite reconfirmar (961.2317ms)
+✔ BUG-EST-001 mensagens inline e regularizacao de saldo negativo (1328.5388ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 5969.3646

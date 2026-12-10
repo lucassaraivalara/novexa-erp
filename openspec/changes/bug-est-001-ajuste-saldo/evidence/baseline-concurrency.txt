@@ -1,1 +1,11 @@
-
+[ERROR] Tests run: 4, Failures: 2, Errors: 0, Skipped: 0, Time elapsed: 46.65 s <<< FAILURE! -- in br.com.novexa.erp.service.EstoqueConcorrenciaTest
+[ERROR] br.com.novexa.erp.service.EstoqueConcorrenciaTest.cadastroAntigoNaoSobrescreveEntradaCommitada(boolean, boolean)[1] -- Time elapsed: 10.54 s <<< FAILURE!
+[barreira entre transacoes]
+	at br.com.novexa.erp.service.EstoqueConcorrenciaTest.cadastroAntigoNaoSobrescreveEntradaCommitada(EstoqueConcorrenciaTest.java:261)
+[ERROR] br.com.novexa.erp.service.EstoqueConcorrenciaTest.cadastroAntigoNaoSobrescreveEntradaCommitada(boolean, boolean)[3] -- Time elapsed: 10.04 s <<< FAILURE!
+[barreira entre transacoes]
+	at br.com.novexa.erp.service.EstoqueConcorrenciaTest.cadastroAntigoNaoSobrescreveEntradaCommitada(EstoqueConcorrenciaTest.java:261)
+[ERROR] Failures:
+[ERROR]   EstoqueConcorrenciaTest.cadastroAntigoNaoSobrescreveEntradaCommitada:261->aguardar:299 [barreira entre transacoes]
+[ERROR]   EstoqueConcorrenciaTest.cadastroAntigoNaoSobrescreveEntradaCommitada:261->aguardar:299 [barreira entre transacoes]
+[ERROR] Tests run: 4, Failures: 2, Errors: 0, Skipped: 0

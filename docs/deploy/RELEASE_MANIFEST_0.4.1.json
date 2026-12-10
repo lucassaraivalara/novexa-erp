@@ -24,5 +24,6 @@
     "deployment": "pending-final-authorization"
   },
   "verdict": "GO for PO homologation; not published",
-  "knownBaselineFailures": "EstoqueConcorrenciaTest: 2 barrier failures also reproduced with original DTO; no changes to test or services to mask them."
+  "knownBaselineFailures": "EstoqueConcorrenciaTest: 2 barrier failures also reproduced with original DTO; no changes to test or services to mask them.",
+  "functionalCommit": "640b97b0"
 }

@@ -1,1 +1,21 @@
-
+BUG-EST-001 -3->0 contextual=true HTTP=201 campos=[] body={"vendaId":null,"produtoCompostoId":null,"id":12,"produtoId":52,"produtoNome":"Produto 1","tipo":"AJUSTE","origem":"AJUSTE","quantidade":0,"saldoAnterior":-3,"saldoPosterior":0,"motivo":null,"dataHora":"2026-12-10T13:48:38.2416983","usuarioId":27,"nomeUsuario":"Operador","entradaMercadoriaId":null} movimentos=1
+BUG-EST-001 -3->1 contextual=true HTTP=201 campos=[] body={"vendaId":null,"produtoCompostoId":null,"id":13,"produtoId":54,"produtoNome":"Produto 1","tipo":"AJUSTE","origem":"AJUSTE","quantidade":1,"saldoAnterior":-3,"saldoPosterior":1,"motivo":null,"dataHora":"2026-12-10T13:48:38.2920977","usuarioId":28,"nomeUsuario":"Operador","entradaMercadoriaId":null} movimentos=1
+BUG-EST-001 0->0 contextual=true HTTP=201 campos=[] body={"vendaId":null,"produtoCompostoId":null,"id":14,"produtoId":56,"produtoNome":"Produto 1","tipo":"AJUSTE","origem":"AJUSTE","quantidade":0,"saldoAnterior":0,"saldoPosterior":0,"motivo":null,"dataHora":"2026-12-10T13:48:38.3572258","usuarioId":29,"nomeUsuario":"Operador","entradaMercadoriaId":null} movimentos=1
+BUG-EST-001 5->0 contextual=true HTTP=201 campos=[] body={"vendaId":null,"produtoCompostoId":null,"id":15,"produtoId":58,"produtoNome":"Produto 1","tipo":"AJUSTE","origem":"AJUSTE","quantidade":0,"saldoAnterior":5,"saldoPosterior":0,"motivo":null,"dataHora":"2026-12-10T13:48:38.4104144","usuarioId":30,"nomeUsuario":"Operador","entradaMercadoriaId":null} movimentos=1
+BUG-EST-001 5->8 contextual=true HTTP=201 campos=[] body={"vendaId":null,"produtoCompostoId":null,"id":16,"produtoId":60,"produtoNome":"Produto 1","tipo":"AJUSTE","origem":"AJUSTE","quantidade":8,"saldoAnterior":5,"saldoPosterior":8,"motivo":null,"dataHora":"2026-12-10T13:48:38.4586145","usuarioId":31,"nomeUsuario":"Operador","entradaMercadoriaId":null} movimentos=1
+BUG-EST-001 5->-1 contextual=true HTTP=400 campos=[quantidade:must be greater than or equal to 0] body=must be greater than or equal to 0 movimentos=0
+BUG-EST-001 -3->0 contextual=false HTTP=201 campos=[] body={"vendaId":null,"produtoCompostoId":null,"id":17,"produtoId":64,"produtoNome":"Produto 1","tipo":"AJUSTE","origem":"AJUSTE","quantidade":0,"saldoAnterior":-3,"saldoPosterior":0,"motivo":null,"dataHora":"2026-12-10T13:48:38.5406718","usuarioId":33,"nomeUsuario":"Operador","entradaMercadoriaId":null} movimentos=1
+BUG-EST-001 -3.125->1.250 contextual=true HTTP=201 campos=[] body={"vendaId":null,"produtoCompostoId":null,"id":18,"produtoId":66,"produtoNome":"Produto 1","tipo":"AJUSTE","origem":"AJUSTE","quantidade":1.250,"saldoAnterior":-3.125,"saldoPosterior":1.250,"motivo":null,"dataHora":"2026-12-10T13:48:38.5891154","usuarioId":34,"nomeUsuario":"Operador","entradaMercadoriaId":null} movimentos=1
+BUG-EST-001 5->0.0001 contextual=true HTTP=400 campos=[quantidade:numeric value out of bounds (<16 digits>.<3 digits> expected)] body=numeric value out of bounds (<16 digits>.<3 digits> expected) movimentos=0
+[INFO] Tests run: 38, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 24.87 s -- in br.com.novexa.erp.controller.MovimentacaoEstoqueHttpTest
+[ERROR] Tests run: 15, Failures: 2, Errors: 0, Skipped: 0, Time elapsed: 28.19 s <<< FAILURE! -- in br.com.novexa.erp.service.EstoqueConcorrenciaTest
+[ERROR] br.com.novexa.erp.service.EstoqueConcorrenciaTest.cadastroAntigoNaoSobrescreveEntradaCommitada(boolean, boolean)[1] -- Time elapsed: 10.17 s <<< FAILURE!
+[barreira entre transacoes]
+	at br.com.novexa.erp.service.EstoqueConcorrenciaTest.cadastroAntigoNaoSobrescreveEntradaCommitada(EstoqueConcorrenciaTest.java:261)
+[ERROR] br.com.novexa.erp.service.EstoqueConcorrenciaTest.cadastroAntigoNaoSobrescreveEntradaCommitada(boolean, boolean)[3] -- Time elapsed: 10.03 s <<< FAILURE!
+[barreira entre transacoes]
+	at br.com.novexa.erp.service.EstoqueConcorrenciaTest.cadastroAntigoNaoSobrescreveEntradaCommitada(EstoqueConcorrenciaTest.java:261)
+[ERROR] Failures:
+[ERROR]   EstoqueConcorrenciaTest.cadastroAntigoNaoSobrescreveEntradaCommitada:261->aguardar:299 [barreira entre transacoes]
+[ERROR]   EstoqueConcorrenciaTest.cadastroAntigoNaoSobrescreveEntradaCommitada:261->aguardar:299 [barreira entre transacoes]
+[ERROR] Tests run: 53, Failures: 2, Errors: 0, Skipped: 0

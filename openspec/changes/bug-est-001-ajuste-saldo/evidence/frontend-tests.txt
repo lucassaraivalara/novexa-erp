@@ -1,1 +1,30 @@
-
+✔ decimal: quatro casas, colagem, vazio, erro visível e texto preservado (1703.0264ms)
+✔ spinbox: passos exatos, limites, teclado, botões e rolagem sem alteração (903.7575ms)
+✔ cadastro: moeda brasileira e quantidade chegam como números no contrato existente (1317.7682ms)
+✔ estoque inicial aceita quantidade fracionada e impede envio duplicado (1768.2901ms)
+✔ estoque inicial opcional respeita controle da empresa (1675.3686ms)
+✔ estoque inicial nao aparece na edicao de produto (1770.9844ms)
+✔ cadastro nao solicita nem envia modalidade adicional (2149.1255ms)
+✔ edicao de produto legado nao exige modalidade (2187.4332ms)
+✔ edição e releitura mantêm os dados após salvar; erros da API preservam texto (2812.8908ms)
+✔ preço inválido não salva nem arredonda; zero é permitido e vazio continua inválido (2853.4616ms)
+✔ fiscal opcional, mensagens de erro prevalecem e cadastro rápido mantém fluxo (1161.7235ms)
+✔ falha ao salvar mantém dados digitados e orientação da API (1164.1301ms)
+✔ sem controle de estoque, quantidade e botões ficam desabilitados e saldo não é alterado (1509.0131ms)
+✔ fiscal: erro junto do campo substitui ajuda, sem exigir metadados opcionais (1407.0993ms)
+﹣ integração HTTP real: criar, editar, reler e isolar produto em PostgreSQL descartável (0.2756ms) # SKIP
+﹣ evidência visual e layout: desktop/mobile, claro/escuro, abas e foco (0.0941ms) # SKIP
+✔ ajuste no cadastro usa movimento existente e preserva os campos ainda não salvos (1343.2823ms)
+✔ kit permite apenas zerar o residual e mantém a disponibilidade calculada (1052.5975ms)
+﹣ diálogo de ajuste cabe em desktop claro e mobile escuro (0.3572ms) # SKIP
+✔ kit sem controle nao oferece regularizacao de saldo fisico (938.0084ms)
+✔ conflito devolve saldo atualizado, preserva digitacao e permite reconfirmar (1155.9101ms)
+✔ BUG-EST-001 mensagens inline e regularizacao de saldo negativo (1402.0188ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 3
+ℹ todo 0
+ℹ duration_ms 31169.5173
