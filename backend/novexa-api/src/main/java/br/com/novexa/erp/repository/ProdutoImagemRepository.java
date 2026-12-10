@@ -12,6 +12,9 @@ public interface ProdutoImagemRepository extends JpaRepository<ProdutoImagemEnti
 
     Optional<ProdutoImagemEntity> findByIdAndEmpresaIdAndProduto_Id(UUID id, Long empresaId, Long produtoId);
 
+    Optional<ProdutoImagemEntity> findFirstByEmpresaIdAndProduto_IdAndPosicao(Long empresaId, Long produtoId,
+                                                                                short posicao);
+
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "produto")
     Optional<ProdutoImagemEntity> findWithProdutoById(UUID id);
 

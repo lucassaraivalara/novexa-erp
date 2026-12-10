@@ -410,7 +410,7 @@ class PublicacaoProdutoLojaHttpTest {
         String caminho = "/v1/public/lojas/" + loja.getPublicId() + "/catalogo";
         var resposta = mvc.perform(get(caminho)).andExpect(status().isOk())
                 .andExpect(header().exists("ETag"))
-                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("max-age=60")))
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("max-age=0")))
                 .andExpect(jsonPath("$.produtos.length()").value(2))
                 .andExpect(jsonPath("$.produtos[0].productRef").value(vinculo(loja).getProductRef()))
                 .andExpect(jsonPath("$.produtos[0].produtoId").doesNotExist())

@@ -4,6 +4,7 @@ import br.com.novexa.erp.entity.EmpresaEntity;
 import br.com.novexa.erp.entity.ProdutoEntity;
 import br.com.novexa.erp.entity.ProdutoImagemEntity;
 import br.com.novexa.erp.repository.ProdutoImagemRepository;
+import br.com.novexa.erp.repository.ProdutoAuditoriaRepository;
 import br.com.novexa.erp.repository.ProdutoRepository;
 import br.com.novexa.erp.security.UsuarioAutenticado;
 import br.com.novexa.erp.storage.ArquivoStorageService;
@@ -44,6 +45,7 @@ class ProdutoGaleriaServiceTest {
     @Mock ProdutoImagemLinkSigner links;
     @Mock ProdutoImagemLimpezaService limpeza;
     @Mock CatalogoPublicoLojaService catalogo;
+    @Mock ProdutoAuditoriaRepository auditoria;
 
     private ProdutoGaleriaService service;
     private ProdutoEntity produto;
@@ -51,6 +53,7 @@ class ProdutoGaleriaServiceTest {
     @BeforeEach
     void preparar() {
         service = new ProdutoGaleriaService(produtos, imagens, processador, storage, links, limpeza, catalogo);
+        ReflectionTestUtils.setField(service, "auditoria", auditoria);
         EmpresaEntity empresa = new EmpresaEntity();
         empresa.setId(EMPRESA_ID);
         produto = new ProdutoEntity();
@@ -78,6 +81,21 @@ class ProdutoGaleriaServiceTest {
         assertThat(produto.getImagemPath()).isEqualTo(caminho);
         verify(processador).prepararArquivoWebp(arquivo);
         verify(storage).salvarImagemProduto(EMPRESA_ID, PRODUTO_ID, arquivo);
+    }
+
+    @Test
+    void galeriaAdministrativaNaoEmiteLinkParaObjetoRetirado() {
+        ProdutoImagemEntity retirada = new ProdutoImagemEntity();
+        retirada.setEmpresaId(EMPRESA_ID);
+        retirada.setProduto(produto);
+        retirada.setObjetoPath(caminho(1));
+        when(auditoria.existsByEmpresa_IdAndProduto_IdAndCampoAndValorAnteriorAndValorNovo(
+                EMPRESA_ID, PRODUTO_ID, "IMAGEM_EMERGENCIAL", retirada.getObjetoPath(), "RETIRADA"))
+                .thenReturn(true);
+
+        assertThat(service.urlGaleria(retirada)).isNull();
+
+        verifyNoInteractions(links, storage);
     }
 
     @Test

@@ -1,6 +1,8 @@
-# Decisão pendente: revogação de URLs de imagens
+# Decisão histórica: revogação de URLs de imagens
 
-**Estado:** pendente de Product Owner. Não bloqueia implementação independente da galeria, do endpoint sob demanda nem da invalidação de cache.
+**Estado atual:** aprovada pelo Product Owner em PROD-IMG-002; o estado pendente abaixo é histórico e foi supersedido. Registro formal: `openspec/changes/prod-img-002-galeria-seguranca/decisions/PO-IMG-01-07.md`.
+
+As observações seguintes descrevem a auditoria anterior à aprovação e não representam a implementação atual.
 
 ## Comportamento atual verificado
 
@@ -33,3 +35,12 @@ Esta auditoria não aprova a política; a recomendação continua pendente.
 Para que a recomendação de expiração natural fique tecnicamente delimitada, a decisão do PO precisa confirmar se o teto de 900 segundos se aplica apenas a novas imagens OCI, como tratar referências legadas sem expiração e se o isolamento por loja se refere à emissão sob publicação vigente ou também ao acesso posterior pelo URL bearer. Se o PO aprovar o teto, será necessária validação de configuração e teste que recuse TTL acima de 900; nenhuma alteração foi feita antes dessa aprovação.
 
 Custos qualitativos: reduzir max-age aumenta chamadas e leituras de objeto; revalidar cada GET aumenta consultas e latência de banco; tokenização/revogação exige estado ou proxy adicional e esforço operacional. A aceitação da expiração natural não requer infraestrutura nova, mas conserva a janela residual acima. Preço monetário depende de região, modalidade, volume de bytes, cache e franquias; a estimativa hipotética está em imagens-custos.md do discovery.
+
+## Resolução aprovada pelo PO — 2026-12-10
+
+- URLs ERP assinadas têm teto obrigatório de 900 segundos; configurações inválidas falham no startup.
+- O cache privado de bytes é limitado a 300 segundos e à validade restante da assinatura.
+- A expiração natural é aceita para URLs comuns anteriormente emitidas. Retirada emergencial autorizada bloqueia emissão e leitura futura na origem.
+- Referências Supabase permanecem legadas, com `expiresAt: null`; seu acesso público não é limitado pela assinatura ERP.
+- Emissão pública exige contexto atual de loja, empresa, publicação e elegibilidade. O compartilhamento de uma URL pública legitimamente emitida é permitido até sua expiração.
+- A política não revoga bytes já baixados ou ainda armazenados dentro do `max-age` permitido.

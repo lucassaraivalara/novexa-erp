@@ -318,3 +318,7 @@ permanece proposta futura, sem implementação nesta tarefa.
 
 Próxima ação: integrador reservar V86 e disponibilizar OCI de teste isolado;
 PO decidir a política de URLs com os limites e casos legados deste relatório.
+
+## Addendum PROD-IMG-002 — decisão posterior do PO
+
+Em 10/12/2026, o PO aprovou expressamente PO-IMG-01 a PO-IMG-07, substituindo a pendência de URLs registrada acima. A resolução está em `openspec/changes/prod-img-002-galeria-seguranca/decisions/PO-IMG-01-07.md`. A PROD-IMG-002 implementa o teto de 900 segundos, cache privado limitado à validade restante, revalidação da emissão pública e retirada emergencial auditada. A homologação final continua NO-GO até confirmação oficial da V86, ensaio com o artefato exato 0.4.1 sobre V86 e ambiente OCI isolado autorizado.

@@ -57,6 +57,7 @@ public class ProdutoService {
     private final br.com.novexa.erp.repository.ProdutoFornecedorRepository vinculosFornecedores;
     private final br.com.novexa.erp.repository.UsuarioRepository usuarios;
     private final br.com.novexa.erp.repository.ProdutoAuditoriaRepository auditoria;
+    private final br.com.novexa.erp.repository.ProdutoImagemRepository produtoImagens;
     private final ProdutoImagemLimpezaService limpezaImagens;
     private final MovimentacaoEstoqueService movimentacaoEstoque;
 
@@ -74,6 +75,7 @@ public class ProdutoService {
             br.com.novexa.erp.repository.ProdutoFornecedorRepository vinculosFornecedores,
             br.com.novexa.erp.repository.UsuarioRepository usuarios,
             br.com.novexa.erp.repository.ProdutoAuditoriaRepository auditoria,
+            br.com.novexa.erp.repository.ProdutoImagemRepository produtoImagens,
             ProdutoImagemLimpezaService limpezaImagens,
             MovimentacaoEstoqueService movimentacaoEstoque
     ) {
@@ -85,6 +87,7 @@ public class ProdutoService {
         this.vinculosFornecedores = vinculosFornecedores;
         this.usuarios = usuarios;
         this.auditoria = auditoria;
+        this.produtoImagens = produtoImagens;
         this.limpezaImagens = limpezaImagens;
         this.movimentacaoEstoque = movimentacaoEstoque;
     }
@@ -360,18 +363,40 @@ public class ProdutoService {
             MultipartFile arquivo,
             UsuarioAutenticado usuarioAutenticado
     ) {
-        MultipartFile arquivoPreparado = prepararImagemWebp(arquivo);
         ProdutoEntity produto = produtoRepository
-                .findByIdAndEmpresaId(produtoId, usuarioAutenticado.empresaId())
+                .findByIdAndEmpresaIdWithLock(produtoId, usuarioAutenticado.empresaId())
                 .orElseThrow(() -> new ProdutoNotFoundException(
                         "Produto não encontrado para a empresa informada."
                 ));
+        List<br.com.novexa.erp.entity.ProdutoImagemEntity> galeria = produtoImagens
+                .findAllByEmpresaIdAndProduto_IdOrderByPosicaoAsc(usuarioAutenticado.empresaId(), produtoId);
+        if (!galeria.isEmpty() && !java.util.Objects.equals(produto.getImagemPath(), galeria.get(0).getObjetoPath())) {
+            throw new ProdutoInvalidoException("A galeria está em reconciliação; tente novamente.");
+        }
+
+        MultipartFile arquivoPreparado = prepararImagemWebp(arquivo);
 
         String caminhoAntigo = produto.getImagemPath();
 
         String novoCaminho = arquivoStorageService.salvarImagemProduto(
                 usuarioAutenticado.empresaId(), produto.getId(), arquivoPreparado);
         try {
+            if (galeria.isEmpty()) {
+                var principal = new br.com.novexa.erp.entity.ProdutoImagemEntity();
+                principal.setEmpresaId(usuarioAutenticado.empresaId());
+                principal.setProduto(produto);
+                principal.setPosicao((short) 0);
+                principal.setObjetoPath(novoCaminho);
+                principal.setTamanhoBytes(arquivoPreparado.getSize());
+                produtoImagens.saveAndFlush(principal);
+            } else {
+                var principal = galeria.get(0);
+                if (principal.getPosicao() != 0)
+                    throw new ProdutoInvalidoException("A galeria está em reconciliação; tente novamente.");
+                principal.setObjetoPath(novoCaminho);
+                principal.setTamanhoBytes(arquivoPreparado.getSize());
+                produtoImagens.saveAndFlush(principal);
+            }
             produto.setImagemPath(novoCaminho);
             ProdutoEntity produtoSalvo = produtoRepository.saveAndFlush(produto);
             limparImagensAposTransacao(novoCaminho, caminhoAntigo,
@@ -386,12 +411,22 @@ public class ProdutoService {
     @Transactional
     public ProdutoEntity removerImagem(Long produtoId, UsuarioAutenticado usuarioAutenticado) {
         ProdutoEntity produto = produtoRepository
-                .findByIdAndEmpresaId(produtoId, usuarioAutenticado.empresaId())
+                .findByIdAndEmpresaIdWithLock(produtoId, usuarioAutenticado.empresaId())
                 .orElseThrow(() -> new ProdutoNotFoundException("Produto não encontrado para a empresa informada."));
 
         String caminhoAntigo = produto.getImagemPath();
-        produto.setImagemPath(null);
-        ProdutoEntity produtoSalvo = produtoRepository.save(produto);
+        List<br.com.novexa.erp.entity.ProdutoImagemEntity> galeria = produtoImagens
+                .findAllByEmpresaIdAndProduto_IdOrderByPosicaoAsc(usuarioAutenticado.empresaId(), produtoId);
+        if (!galeria.isEmpty()) {
+            if (!java.util.Objects.equals(caminhoAntigo, galeria.get(0).getObjetoPath()))
+                throw new ProdutoInvalidoException("A galeria está em reconciliação; tente novamente.");
+            produtoImagens.delete(galeria.remove(0));
+            for (int i = 0; i < galeria.size(); i++) galeria.get(i).setPosicao((short) i);
+            if (!galeria.isEmpty()) produtoImagens.saveAll(galeria);
+            produtoImagens.flush();
+        }
+        produto.setImagemPath(galeria.isEmpty() ? null : galeria.get(0).getObjetoPath());
+        ProdutoEntity produtoSalvo = produtoRepository.saveAndFlush(produto);
 
         removerImagemAnteriorAposCommit(caminhoAntigo, usuarioAutenticado.empresaId(), produto.getId());
 

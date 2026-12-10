@@ -75,23 +75,21 @@ public class ProdutoImagemLimpezaService {
 
     private void processar(ProdutoImagemLimpezaPendenteEntity tarefa) {
         try {
-            boolean aindaReferenciada = Boolean.TRUE.equals(transacaoNova.execute(status ->
-                    produtos.existsByImagemPath(tarefa.getChaveObjeto())
-                            || (imagens != null && imagens.existsByObjetoPath(tarefa.getChaveObjeto()))));
-            if (aindaReferenciada) {
-                removerTarefa(tarefa.getId());
-                return;
-            }
-
-            storage.removerImagem(tarefa.getChaveObjeto(), tarefa.getEmpresaId(), tarefa.getProdutoId());
-            removerTarefa(tarefa.getId());
+            transacaoNova.executeWithoutResult(status -> {
+                if (tarefa.getId() != null && pendencias.findById(tarefa.getId()).isEmpty()) return;
+                // O mesmo lock é usado por galeria, cadastro e edição legados; mantê-lo até o delete
+                // remoto impede que uma transação autorizada crie nova referência durante a checagem.
+                produtos.findByIdAndEmpresaIdWithLock(tarefa.getProdutoId(), tarefa.getEmpresaId());
+                boolean aindaReferenciada = produtos.existsByImagemPath(tarefa.getChaveObjeto())
+                        || (imagens != null && imagens.existsByObjetoPath(tarefa.getChaveObjeto()));
+                if (!aindaReferenciada) {
+                    storage.removerImagem(tarefa.getChaveObjeto(), tarefa.getEmpresaId(), tarefa.getProdutoId());
+                }
+                if (tarefa.getId() != null) pendencias.deleteById(tarefa.getId());
+            });
         } catch (RuntimeException erro) {
             registrarFalha(tarefa, erro);
         }
-    }
-
-    private void removerTarefa(Long id) {
-        if (id != null) transacaoNova.executeWithoutResult(status -> pendencias.deleteById(id));
     }
 
     private void registrarFalha(ProdutoImagemLimpezaPendenteEntity tarefa, RuntimeException erro) {

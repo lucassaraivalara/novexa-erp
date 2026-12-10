@@ -4,6 +4,7 @@ import br.com.novexa.erp.dto.ProdutoGaleriaResponseDTO;
 import br.com.novexa.erp.entity.ProdutoEntity;
 import br.com.novexa.erp.entity.ProdutoImagemEntity;
 import br.com.novexa.erp.repository.ProdutoImagemRepository;
+import br.com.novexa.erp.repository.ProdutoAuditoriaRepository;
 import br.com.novexa.erp.repository.ProdutoRepository;
 import br.com.novexa.erp.security.UsuarioAutenticado;
 import br.com.novexa.erp.storage.ArquivoStorageService;
@@ -32,6 +33,8 @@ public class ProdutoGaleriaService {
     private final ProdutoImagemLinkSigner links;
     private final ProdutoImagemLimpezaService limpeza;
     private final CatalogoPublicoLojaService catalogo;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ProdutoAuditoriaRepository auditoria;
 
     public ProdutoGaleriaService(ProdutoRepository produtos, ProdutoImagemRepository imagens,
             ProdutoImagemProcessador processador, ArquivoStorageService storage,
@@ -229,11 +232,19 @@ public class ProdutoGaleriaService {
     }
 
     public String urlGaleria(ProdutoImagemEntity imagem) {
+        if (imagemRetirada(imagem.getEmpresaId(), imagem.getProduto().getId(), imagem.getObjetoPath())) return null;
         var link = links.urlGaleria(imagem.getId(), imagem.getObjetoPath(), imagem.getEmpresaId(),
                 imagem.getProduto().getId());
         return link == null
                 ? storage.obterUrlPublica(imagem.getObjetoPath(), imagem.getEmpresaId(), imagem.getProduto().getId())
                 : link.url();
+    }
+
+    private boolean imagemRetirada(Long empresaId, Long produtoId, String objetoPath) {
+        return objetoPath != null && auditoria != null
+                && auditoria.existsByEmpresa_IdAndProduto_IdAndCampoAndValorAnteriorAndValorNovo(
+                empresaId, produtoId, ProdutoImagemRetiradaEmergencialService.CAMPO_AUDITORIA, objetoPath,
+                ProdutoImagemRetiradaEmergencialService.ESTADO_RETIRADA);
     }
 
     private ProdutoEntity buscar(Long produtoId, Long empresaId) {

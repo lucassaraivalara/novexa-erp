@@ -18,7 +18,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/v1/public/lojas/{publicId}/catalogo/produtos/{productRef}/imagens")
 public class CatalogoPublicoGaleriaController {
-    private static final CacheControl CACHE = CacheControl.maxAge(CatalogoPublicoGaleriaService.TTL)
+    private static final CacheControl CACHE = CacheControl.maxAge(java.time.Duration.ZERO)
             .cachePublic().mustRevalidate();
     private final CatalogoPublicoGaleriaService galeria;
 

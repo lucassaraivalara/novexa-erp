@@ -6,8 +6,11 @@ import br.com.novexa.erp.entity.LojaVirtualEntity;
 import br.com.novexa.erp.entity.ProdutoEntity;
 import br.com.novexa.erp.entity.ProdutoImagemEntity;
 import br.com.novexa.erp.entity.PublicacaoProdutoLojaEntity;
+import br.com.novexa.erp.entity.ProdutoAuditoriaEntity;
+import br.com.novexa.erp.repository.ProdutoAuditoriaRepository;
 import br.com.novexa.erp.repository.LojaVirtualRepository;
 import br.com.novexa.erp.repository.ProdutoImagemRepository;
+import br.com.novexa.erp.repository.ProdutoRepository;
 import br.com.novexa.erp.repository.PublicacaoProdutoLojaRepository;
 import br.com.novexa.erp.storage.ArquivoStorageService;
 import br.com.novexa.erp.storage.ProdutoImagemLinkSigner;
@@ -39,7 +42,10 @@ class CatalogoPublicoGaleriaServiceTest {
     @Mock LojaVirtualRepository lojas;
     @Mock PublicacaoProdutoLojaRepository publicacoes;
     @Mock DisponibilidadeLojaVirtualService disponibilidade;
+    @Mock ProdutoAuditoriaRepository auditoria;
     @Mock ProdutoImagemRepository imagens;
+    @Mock ProdutoRepository produtos;
+    @Mock jakarta.persistence.EntityManager entityManager;
     @Mock ArquivoStorageService storage;
 
     @Test
@@ -56,7 +62,7 @@ class CatalogoPublicoGaleriaServiceTest {
 
         var vazio = controller.consultar(fixture.publicId(), "ref-sintetica", null);
         assertThat(vazio.getStatusCode().value()).isEqualTo(200);
-        assertThat(vazio.getHeaders().getCacheControl()).contains("public", "max-age=60");
+        assertThat(vazio.getHeaders().getCacheControl()).contains("public", "max-age=0", "must-revalidate");
         JsonNode corpoVazio = mapper().readTree(vazio.getBody());
         assertThat(corpoVazio.path("productRef").asText()).isEqualTo("ref-sintetica");
         assertThat(corpoVazio.path("primary").isNull()).isTrue();
@@ -67,7 +73,7 @@ class CatalogoPublicoGaleriaServiceTest {
         var naoModificado = controller.consultar(fixture.publicId(), "ref-sintetica",
                 vazio.getHeaders().getETag());
         assertThat(naoModificado.getStatusCode().value()).isEqualTo(304);
-        verify(publicacoes, times(1)).buscarCatalogoPublicadoPorReferencia(EMPRESA_ID, 13L, "ref-sintetica");
+        verify(publicacoes, times(4)).buscarCatalogoPublicadoPorReferencia(EMPRESA_ID, 13L, "ref-sintetica");
 
         fixture.produto().setImagemPath(caminho);
         service.invalidarEmpresa(EMPRESA_ID);
@@ -79,7 +85,7 @@ class CatalogoPublicoGaleriaServiceTest {
         assertThat(corpoAtualizado.path("primary").path("url").asText())
                 .contains("/imagens/produtos/21/42");
         assertThat(corpoAtualizado.path("gallery").isEmpty()).isTrue();
-        verify(publicacoes, times(2)).buscarCatalogoPublicadoPorReferencia(EMPRESA_ID, 13L, "ref-sintetica");
+        verify(publicacoes, times(6)).buscarCatalogoPublicadoPorReferencia(EMPRESA_ID, 13L, "ref-sintetica");
     }
 
     @Test
@@ -110,6 +116,27 @@ class CatalogoPublicoGaleriaServiceTest {
     }
 
     @Test
+    void preservaUrlSupabaseLegadaSemInventarExpiracao() throws Exception {
+        var fixture = preparar("ref-supabase-legado");
+        quandoElegivel(fixture.produto());
+        String caminhoLegado = "empresa-21/produto-42/01234567-89ab-cdef-0123-456789abcdef.png";
+        ProdutoImagemEntity principal = imagem(fixture.produto(), 0, caminhoLegado);
+        fixture.produto().setImagemPath(caminhoLegado);
+        when(imagens.findAllByEmpresaIdAndProduto_IdOrderByPosicaoAsc(EMPRESA_ID, PRODUTO_ID))
+                .thenReturn(List.of(principal));
+        when(storage.obterUrlPublica(caminhoLegado, EMPRESA_ID, PRODUTO_ID))
+                .thenReturn("https://legacy.example.invalid/public/" + caminhoLegado);
+
+        JsonNode corpo = mapper().readTree(servico(Clock.systemUTC())
+                .consultar(fixture.publicId(), "ref-supabase-legado").corpo());
+
+        assertThat(corpo.path("primary").path("url").asText())
+                .isEqualTo("https://legacy.example.invalid/public/" + caminhoLegado);
+        assertThat(corpo.path("primary").path("expiresAt").isNull()).isTrue();
+        assertThat(corpo.path("expiresAt").isNull()).isTrue();
+    }
+
+    @Test
     void exigeReferenciasValidasERejeitaVinculoEntreEmpresasAntesDeAssinar() {
         var fixture = preparar("ref-proibida");
         var service = servico(Clock.systemUTC());
@@ -122,7 +149,7 @@ class CatalogoPublicoGaleriaServiceTest {
         EmpresaEntity outraEmpresa = new EmpresaEntity();
         outraEmpresa.setId(22L);
         fixture.publicacao().setEmpresa(outraEmpresa);
-        when(lojas.findByPublicIdAndAtivoTrue(fixture.publicId())).thenReturn(Optional.of(fixture.loja()));
+        when(lojas.findByPublicIdAndAtivoTrueWithReadLock(fixture.publicId())).thenReturn(Optional.of(fixture.loja()));
         when(publicacoes.buscarCatalogoPublicadoPorReferencia(EMPRESA_ID, 13L, "ref-proibida"))
                 .thenReturn(Optional.of(fixture.publicacao()));
 
@@ -149,6 +176,97 @@ class CatalogoPublicoGaleriaServiceTest {
     }
 
     @Test
+    void cacheHitRevalidaLojaPublicacaoEElegibilidadeAntesDeRetornarUrls() throws Exception {
+        var fixture = preparar("ref-revalidada");
+        ProdutoImagemEntity principal = imagem(fixture.produto(), 0, caminho(0));
+        fixture.produto().setImagemPath(principal.getObjetoPath());
+        when(imagens.findAllByEmpresaIdAndProduto_IdOrderByPosicaoAsc(EMPRESA_ID, PRODUTO_ID))
+                .thenReturn(List.of(principal));
+        when(disponibilidade.avaliar(fixture.produto(), true)).thenReturn(
+                new DisponibilidadeLojaVirtualService.Resultado(
+                        new ElegibilidadePublicacaoService.Resultado(null),
+                        DisponibilidadeLojaVirtualService.Estado.UNCONTROLLED, null, null),
+                new DisponibilidadeLojaVirtualService.Resultado(
+                        new ElegibilidadePublicacaoService.Resultado(
+                                ElegibilidadePublicacaoService.Motivo.PRODUTO_INATIVO),
+                        DisponibilidadeLojaVirtualService.Estado.UNCONTROLLED, null, null));
+        var service = servico(Clock.systemUTC());
+
+        assertThat(mapper().readTree(service.consultar(fixture.publicId(), "ref-revalidada").corpo())
+                .path("primary").path("url").asText()).isNotBlank();
+        assertThatThrownBy(() -> service.consultar(fixture.publicId(), "ref-revalidada"))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(erro -> assertThat(((ResponseStatusException) erro).getStatusCode().value()).isEqualTo(404));
+
+        verify(lojas, times(2)).findByPublicIdAndAtivoTrueWithReadLock(fixture.publicId());
+        verify(publicacoes, times(4)).buscarCatalogoPublicadoPorReferencia(EMPRESA_ID, 13L, "ref-revalidada");
+        verify(imagens, times(1)).findAllByEmpresaIdAndProduto_IdOrderByPosicaoAsc(EMPRESA_ID, PRODUTO_ID);
+    }
+
+    @Test
+    void cacheHitNaoAtendeLojaDesativada() {
+        var fixture = preparar("ref-loja-desativada");
+        quandoElegivel(fixture.produto());
+        when(imagens.findAllByEmpresaIdAndProduto_IdOrderByPosicaoAsc(EMPRESA_ID, PRODUTO_ID))
+                .thenReturn(List.of());
+        when(lojas.findByPublicIdAndAtivoTrueWithReadLock(fixture.publicId()))
+                .thenReturn(Optional.of(fixture.loja()), Optional.empty());
+        var service = servico(Clock.systemUTC());
+        service.consultar(fixture.publicId(), "ref-loja-desativada");
+
+        assertThatThrownBy(() -> service.consultar(fixture.publicId(), "ref-loja-desativada"))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(erro -> assertThat(((ResponseStatusException) erro).getStatusCode().value()).isEqualTo(404));
+        verify(imagens, times(1)).findAllByEmpresaIdAndProduto_IdOrderByPosicaoAsc(EMPRESA_ID, PRODUTO_ID);
+    }
+
+    @Test
+    void publicationRevogadaEnquantoConsultaAguardaLockNaoGeraUrl() {
+        var fixture = preparar("ref-corrida-publicacao");
+        when(publicacoes.buscarCatalogoPublicadoPorReferencia(EMPRESA_ID, 13L, "ref-corrida-publicacao"))
+                .thenReturn(Optional.of(fixture.publicacao()), Optional.empty());
+        var service = servico(Clock.systemUTC());
+
+        assertThatThrownBy(() -> service.consultar(fixture.publicId(), "ref-corrida-publicacao"))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(erro -> assertThat(((ResponseStatusException) erro).getStatusCode().value()).isEqualTo(404));
+        verify(produtos).findByIdAndEmpresaIdWithReadLock(PRODUTO_ID, EMPRESA_ID);
+        verifyNoInteractions(disponibilidade, imagens, storage);
+    }
+
+    @Test
+    void retiradaEmergencialRemoveUrlDoCacheEAuditoriaBloqueiaNovaEmissao() throws Exception {
+        var fixture = preparar("ref-retirada-emergencial");
+        quandoElegivel(fixture.produto());
+        ProdutoImagemEntity principal = imagem(fixture.produto(), 0, caminho(0));
+        fixture.produto().setImagemPath(principal.getObjetoPath());
+        when(imagens.findAllByEmpresaIdAndProduto_IdOrderByPosicaoAsc(EMPRESA_ID, PRODUTO_ID))
+                .thenReturn(List.of(principal));
+        ProdutoAuditoriaEntity evento = new ProdutoAuditoriaEntity();
+        evento.valorAnterior = principal.getObjetoPath();
+        when(auditoria.findAllByEmpresa_IdAndProduto_IdAndCampoAndValorNovo(
+                EMPRESA_ID, PRODUTO_ID, "IMAGEM_EMERGENCIAL", "RETIRADA"))
+                .thenReturn(List.of(), List.of(), List.of(evento), List.of(evento));
+        var serviceA = servico(Clock.systemUTC());
+        var serviceB = servico(Clock.systemUTC());
+
+        assertThat(mapper().readTree(serviceA.consultar(fixture.publicId(), "ref-retirada-emergencial").corpo())
+                .path("primary").path("url").asText()).isNotBlank();
+        assertThat(mapper().readTree(serviceB.consultar(fixture.publicId(), "ref-retirada-emergencial").corpo())
+                .path("primary").path("url").asText()).isNotBlank();
+        JsonNode retiradaA = mapper().readTree(
+                serviceA.consultar(fixture.publicId(), "ref-retirada-emergencial").corpo());
+        JsonNode retiradaB = mapper().readTree(
+                serviceB.consultar(fixture.publicId(), "ref-retirada-emergencial").corpo());
+
+        assertThat(retiradaA.path("primary").isNull()).isTrue();
+        assertThat(retiradaA.path("gallery").isEmpty()).isTrue();
+        assertThat(retiradaB.path("primary").isNull()).isTrue();
+        assertThat(retiradaB.path("gallery").isEmpty()).isTrue();
+        verify(imagens, times(4)).findAllByEmpresaIdAndProduto_IdOrderByPosicaoAsc(EMPRESA_ID, PRODUTO_ID);
+    }
+
+    @Test
     void duasLojasDoMesmoTenantConsultamAGaleriaUnicaDoProdutoMestre() throws Exception {
         var primeiraLoja = preparar("ref-loja-a");
         LojaVirtualEntity segundaLoja = new LojaVirtualEntity();
@@ -160,7 +278,7 @@ class CatalogoPublicoGaleriaServiceTest {
         segundaPublicacao.setProduto(primeiraLoja.produto());
         segundaPublicacao.setPublicado(true);
         segundaPublicacao.atribuirProductRefLegadoConfirmado("ref-loja-b", true);
-        when(lojas.findByPublicIdAndAtivoTrue(segundaLoja.getPublicId())).thenReturn(Optional.of(segundaLoja));
+        when(lojas.findByPublicIdAndAtivoTrueWithReadLock(segundaLoja.getPublicId())).thenReturn(Optional.of(segundaLoja));
         when(publicacoes.buscarCatalogoPublicadoPorReferencia(EMPRESA_ID, 14L, "ref-loja-b"))
                 .thenReturn(Optional.of(segundaPublicacao));
         quandoElegivel(primeiraLoja.produto());
@@ -180,8 +298,8 @@ class CatalogoPublicoGaleriaServiceTest {
 
     private CatalogoPublicoGaleriaService servico(Clock clock) {
         var signer = new ProdutoImagemLinkSigner("01234567890123456789012345678901", "https://api.test", 900);
-        return new CatalogoPublicoGaleriaService(lojas, publicacoes, disponibilidade, imagens, storage,
-                signer, mapper(), clock);
+        return new CatalogoPublicoGaleriaService(lojas, publicacoes, produtos, disponibilidade, imagens, storage,
+                signer, auditoria, mapper(), clock, entityManager);
     }
 
     private Fixture preparar(String productRef) {
@@ -201,9 +319,10 @@ class CatalogoPublicoGaleriaServiceTest {
         publicacao.setPublicado(true);
         publicacao.atribuirProductRefLegadoConfirmado(productRef, true);
         UUID publicId = loja.getPublicId();
-        when(lojas.findByPublicIdAndAtivoTrue(publicId)).thenReturn(Optional.of(loja));
+        when(lojas.findByPublicIdAndAtivoTrueWithReadLock(publicId)).thenReturn(Optional.of(loja));
         when(publicacoes.buscarCatalogoPublicadoPorReferencia(EMPRESA_ID, 13L, productRef))
                 .thenReturn(Optional.of(publicacao));
+        when(produtos.findByIdAndEmpresaIdWithReadLock(PRODUTO_ID, EMPRESA_ID)).thenReturn(Optional.of(produto));
         return new Fixture(empresa, loja, produto, publicacao, publicId);
     }
 

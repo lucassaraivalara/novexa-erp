@@ -108,4 +108,9 @@ public interface ProdutoRepository extends JpaRepository<ProdutoEntity, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from ProdutoEntity p where p.id = :id and p.empresa.id = :empresaId")
     Optional<ProdutoEntity> findByIdAndEmpresaIdWithLock(@Param("id") Long id, @Param("empresaId") Long empresaId);
+
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select p from ProdutoEntity p where p.id = :id and p.empresa.id = :empresaId")
+    Optional<ProdutoEntity> findByIdAndEmpresaIdWithReadLock(@Param("id") Long id,
+                                                              @Param("empresaId") Long empresaId);
 }
