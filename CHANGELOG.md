@@ -1,3 +1,9 @@
+## 0.4.1 — 2026-12-10
+
+- BUG-EST-001: ajuste contextual aceita regularizar saldo anterior negativo, preservando referência concorrente e validação do saldo final.
+- Mensagens junto aos campos, conflito sem repetição e diálogo legível em desktop/mobile claro/escuro; motivo continua opcional.
+- Backend/frontend publicados, sem migration (V85). UX-LOJA-001, PROD-IMG-001 e Site-Loja excluídos. [Manifesto](docs/deploy/RELEASE_MANIFEST_0.4.1.json).
+
 # Changelog
 
 ## 0.4.0 (09/12/2026)

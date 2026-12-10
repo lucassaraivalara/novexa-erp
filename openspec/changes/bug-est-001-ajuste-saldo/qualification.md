@@ -1,3 +1,11 @@
+# Publicação concluída — 10/12/2026
+
+**GO publicado**, após autorização final do PO nesta sessão. Commit funcional/tag `640b97b0` / `0.4.1`, integração main `1d4666ea`, backend healthy e frontend READY. [Manifesto final](../../../docs/deploy/RELEASE_MANIFEST_0.4.1.json) e [evidências](evidence/publication.json). Backup fresco restaurado em clone privado na própria VM; candidata e imagem 0.4.0 responderam readiness 200 sobre V85. A revisão automática rejeitou restore na estação por risco de exposição dos dados; a alternativa restrita no próprio host foi aprovada e executada. Nenhum dado restaurado foi usado em testes comerciais ou versionado.
+
+Smoke não destrutivo aprovado: probes, proteção, CORS, SPA, versão/API e mensagens do bundle. Zero erros na amostra do backend e checksums Flyway inalterados. Sem movimentos reais, downgrade ou restore automático. Registro de base integrada nas fontes de governança para demais frentes; não há outros agentes ativos nesta árvore de sessão para envio direto.
+
+As seções abaixo preservam a qualificação anterior à publicação; pendências de homologação/publicação ali descritas foram atendidas acima.
+
 ﻿# BUG-EST-001 — Qualificação da candidata 0.4.1
 
 Estado em 10/12/2026: **GO técnico para homologação do PO; não publicado**. Publicação depende da aprovação final solicitada no pedido. Commit funcional candidato: `640b97b0`. Branch `fix/bug-est-001-ajuste-saldo` atualizada por fast-forward até main remota `f2c4c72`, preservando documentação e funcionalidades 0.4.0. Sem UX-LOJA-001/PROD-IMG-001, sem migration, Flyway V85.

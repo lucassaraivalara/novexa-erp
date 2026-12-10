@@ -6,4 +6,4 @@
 
 ## Publicação condicionada
 
-- [ ] 4. Após homologação e autorização final do PO, publicar, integrar, registrar tag/release e comunicar base.
+- [x] 4. Após homologação e autorização final do PO, publicar, integrar, registrar tag/release e comunicar base.

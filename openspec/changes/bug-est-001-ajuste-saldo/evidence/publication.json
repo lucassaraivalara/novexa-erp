@@ -1,0 +1,131 @@
+{
+  "publishedUtc": "2026-12-10T20:06:59Z",
+  "functionalCommit": "640b97b0",
+  "integratedCommit": "1d4666eaede46666946bfcb2c1362fcb24dd6ae1",
+  "tag": "0.4.1",
+  "backend": {
+    "version": "0.4.1",
+    "jarSha256": "ebf4fb7deed816ef59e379b744aefa0360dba7f935bd7f5b1c56228e11f5a3e8",
+    "startedUtc": "2026-12-10T20:05:04.104875+00:00",
+    "confirmedUtc": "2026-12-10T20:05:27.573649+00:00",
+    "image": "novexa-api:0.4.1-640b97b0",
+    "imageId": "sha256:1b6239a0f97bca349137a9fbedf271085002c7196ac33fcbe8fddbf9cf126e44",
+    "revision": "640b97b0d9cb5c1047beaf887653de5420c6a288",
+    "readiness": 200,
+    "health": "healthy",
+    "restartCount": 0,
+    "oomKilled": false,
+    "flywayFingerprint": "bb41b37bf89b9c9233bc4203d0b89e60",
+    "errors": 0
+  },
+  "frontend": {
+    "version": "0.4.1",
+    "indexSha256": "ae5eb771b80c6d161b98233ed25f59fdc00654fe04e2f9a39795df3779982d37",
+    "deployment": "dpl_BPgynmPh71UY7viUjoNScQhTNZor",
+    "sourceCommit": "1d4666eaede46666946bfcb2c1362fcb24dd6ae1",
+    "state": "READY",
+    "alias": "https://novexa-erp.vercel.app",
+    "note": "Commits documentais descendentes podem gerar deployment equivalente sem mudar o pacote funcional da tag."
+  },
+  "backup": {
+    "manager": "novexa-postgres-backup-v1",
+    "created_utc": "2026-12-10T19:57:06+00:00",
+    "bytes": 1793355,
+    "sha256": "c0148bd30874fb942c30d4741cf1edcd56c4f5c08469ba2fde3459c67b460dbb",
+    "server_version": "17.6",
+    "client_major": 17,
+    "format": "custom",
+    "validation": "archive-read-ok",
+    "bootstrap_roles": [
+      "anon",
+      "authenticated",
+      "authenticator",
+      "dashboard_user",
+      "pgbouncer",
+      "service_role",
+      "supabase_admin",
+      "supabase_auth_admin",
+      "supabase_etl_admin",
+      "supabase_privileged_role",
+      "supabase_read_only_user",
+      "supabase_realtime_admin",
+      "supabase_replication_admin",
+      "supabase_storage_admin"
+    ]
+  },
+  "restore": {
+    "restoreErrors": 0,
+    "flyway": 85,
+    "migrations": 77,
+    "failed": 0,
+    "invalidFK": 0,
+    "invalidIndexes": 0,
+    "newReady": 200,
+    "previousReady": 200,
+    "location": "VM Oracle, container isolado, rede interna sem porta publicada"
+  },
+  "rollback": {
+    "image": "novexa-api:0.4.0-b6d046a",
+    "imageId": "sha256:21dd29cca1592985a3e308fad2dfe3ad0560eee8e7b56974795696a7234a79b9",
+    "script": "/home/ubuntu/novexa-publication-0.4.1-640b97b0/rollback.sh",
+    "frontendDeployment": "dpl_GWog3VyruX2m8iDS8CseKRv7oeiG",
+    "flyway": 85,
+    "databaseRestoreAutomatic": false
+  },
+  "smoke": {
+    "checks": [
+      {
+        "path": "/actuator/health/readiness",
+        "status": 200
+      },
+      {
+        "path": "/actuator/health/liveness",
+        "status": 200
+      },
+      {
+        "path": "/produtos",
+        "status": 401
+      },
+      {
+        "path": "/actuator/env",
+        "status": 401
+      },
+      {
+        "path": "CORS official",
+        "status": 200
+      },
+      {
+        "path": "/",
+        "status": 200
+      },
+      {
+        "path": "/produtos",
+        "status": 200
+      },
+      {
+        "path": "/estoque",
+        "status": 200
+      }
+    ],
+    "entryAsset": "/assets/index-BKD237pw.js",
+    "productChunk": "ProdutoForm-9ZvOThBe.js",
+    "version": "0.4.1",
+    "productionApiConfirmed": true,
+    "contextualMessagesConfirmed": true
+  },
+  "release": {
+    "id": 477254724,
+    "html_url": "https://github.com/lucassaraivalara/novexa-erp/releases/tag/0.4.1",
+    "tag_name": "0.4.1",
+    "published_at": "2026-12-10T20:06:59Z"
+  },
+  "limits": "Sem movimentação ou login com conta real em produção; regras funcionais e tenant qualificados no ambiente sintético. Duas falhas preexistentes de barreira em concorrência permanecem documentadas.",
+  "artifact": {
+    "image": "novexa-api:0.4.1-640b97b0",
+    "imageId": "sha256:1b6239a0f97bca349137a9fbedf271085002c7196ac33fcbe8fddbf9cf126e44",
+    "architecture": "arm64",
+    "revision": "640b97b0d9cb5c1047beaf887653de5420c6a288",
+    "jarSha256": "ebf4fb7deed816ef59e379b744aefa0360dba7f935bd7f5b1c56228e11f5a3e8",
+    "archiveSha256": "b849a1d3fadcb54372e0867d741abca9544da628ddf7aa5b8c6db0a16c8e7164"
+  }
+}

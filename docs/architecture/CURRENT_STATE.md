@@ -1,3 +1,11 @@
+## Produção 0.4.1 publicada — BUG-EST-001 (10/12/2026)
+
+Hotfix publicado após autorização final do PO: tag/commit funcional `0.4.1` / `640b97b0`; integração na main `1d4666ea`. Backend ARM64 `novexa-api:0.4.1-640b97b0`, healthy/readiness 200, zero reinícios/OOM/erros na amostra; frontend Vercel `dpl_BPgynmPh71UY7viUjoNScQhTNZor` READY. Flyway V85 e 77 checksums preservados; sem migration. Backup fresco restaurado integralmente em clone privado na VM; candidata e rollback 0.4.0 com readiness 200. Sem teste de movimentação produtiva. [Manifesto verificável](../deploy/RELEASE_MANIFEST_0.4.1.json).
+
+**Base para demais frentes:** incorporar o hotfix integrado na main antes de publicar UX-LOJA-001/PROD-IMG-001, preservando alterações locais e sem reaplicar migrations. Essas funcionalidades e Site-Loja não compõem 0.4.1.
+
+## Histórico da preparação da 0.4.1
+
 ## Hotfix BUG-EST-001 — candidata 0.4.1 (10/12/2026)
 
 Implementado e qualificado localmente, aguardando homologação e autorização final do PO; **não publicado**. Correção de saldoEsperado negativo e feedback contextual, sem migration (V85), independente de UX-LOJA-001/PROD-IMG-001. [Qualificação e limites](../../openspec/changes/bug-est-001-ajuste-saldo/qualification.md) e [manifesto candidato](../deploy/RELEASE_MANIFEST_0.4.1.json). Produção conhecida permanece 0.4.0.
