@@ -27,4 +27,4 @@
 - [x] 5.1 Aplicar migration candidata em PostgreSQL 17.6 isolado; testar backfill/reexecução/rollback de aplicação e concorrência. Não tocar produção.
 - [x] 5.2 Executar testes backend/frontend e Playwright pertinentes; registrar se OCI real isolado não estiver disponível e não chamar simulação de teste Oracle.
 - [x] 5.3 Comparar requisições e carregamento antes/depois; registrar capturas e evidências sintéticas de ambiente/credenciais sem segredos em [medição UI](../../../docs/audits/prod-img-001-medicao-ui.md).
-- [ ] 5.4 Atualizar documentação ERP e notas PROD-IMG-001/SITE-IMG-001 quando o contrato estiver pronto; registrar revogação pendente, base, migration, limitações e GO/NO-GO. Nota PROD-IMG-001 e referência SITE-IMG-001 aguardam gravação no vault após o commit candidato.
+- [x] 5.4 Atualizar documentação ERP e notas PROD-IMG-001/SITE-IMG-001 após CONTRACT READY; registrar revogação pendente, base, migration, limitações e GO/NO-GO. Notas atualizadas no checkout local `docs/discovery-night-001-loja-imagens`; a referência indicada pelo usuário (`docs/novexa-brain-kb003`, `babc5358`) não existe no checkout/remoto, que publica somente `main`.
