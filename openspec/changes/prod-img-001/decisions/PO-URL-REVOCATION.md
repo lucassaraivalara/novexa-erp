@@ -18,3 +18,18 @@
 3. Revalidar estado/eligibilidade e versão da mídia no proxy em cada acesso; revoga no servidor após mudança, mas aumenta dependência do banco e pode não apagar cópias já baixadas.
 
 Não adotar alternativa nova nem aumentar acesso público sem aprovação. Documentar a escolha e atualizar contrato/ameaças antes de alterar TTL ou validação.
+
+## Auditoria técnica para decisão do PO · 10/12/2026
+
+Esta auditoria não aprova a política; a recomendação continua pendente.
+
+- A configuração padrão do signer é 900 segundos, mas o código aceita valores entre 60 e 86.400 segundos. O limite máximo de 900 não é validado em runtime. Nenhuma configuração produtiva da galeria foi consultada; PROD-IMG-001 não está na release publicada 0.4.1/V85.
+- As rotas OCI devolvem Cache-Control: private, max-age=300. Um navegador que carregue bytes perto do vencimento pode reutilizá-los por até cinco minutos após a última busca. Com validade efetiva de 900 segundos, o envelope estimado chega a cerca de 1.200 segundos desde a emissão; se configurado para 86.400, pode chegar a 86.700 segundos.
+- Caminhos Supabase legados usam a URL pública já existente, sem assinatura deste signer e sem expiração representada (expiresAt nulo). A URL não recebe o limite de 900 segundos e depende dos controles já existentes no storage legado.
+- A consulta pública valida loja ativa, empresa, publicação e elegibilidade em cache miss. O cache de resposta é local ao processo por até 60 segundos e o HTTP também permite cache público de 60 segundos. A invalidação após commit não é distribuída entre instâncias. Uma resposta já emitida pode continuar sendo servida dentro dessa janela.
+- A rota de bytes valida a assinatura e a referência atual do produto/imagem, mas não revalida publicação, elegibilidade, estado da loja ou loja que originou o link. O link bearer não é assinado com publicId/lojaId; a galeria continua sendo compartilhada no produto mestre para lojas elegíveis.
+- A invalidação do catálogo atualiza consultas futuras, mas não revoga URL já emitida nem bytes que o navegador já armazenou. Remover/substituir imagem pode impedir novo GET na origem após commit, sem apagar cópias de cache cliente.
+
+Para que a recomendação de expiração natural fique tecnicamente delimitada, a decisão do PO precisa confirmar se o teto de 900 segundos se aplica apenas a novas imagens OCI, como tratar referências legadas sem expiração e se o isolamento por loja se refere à emissão sob publicação vigente ou também ao acesso posterior pelo URL bearer. Se o PO aprovar o teto, será necessária validação de configuração e teste que recuse TTL acima de 900; nenhuma alteração foi feita antes dessa aprovação.
+
+Custos qualitativos: reduzir max-age aumenta chamadas e leituras de objeto; revalidar cada GET aumenta consultas e latência de banco; tokenização/revogação exige estado ou proxy adicional e esforço operacional. A aceitação da expiração natural não requer infraestrutura nova, mas conserva a janela residual acima. Preço monetário depende de região, modalidade, volume de bytes, cache e franquias; a estimativa hipotética está em imagens-custos.md do discovery.

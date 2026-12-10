@@ -1,5 +1,14 @@
 # Delta: cadastro de produtos
 
+## MODIFIED Requirements
+
+### Requirement: Falhas de imagem não são apresentadas como sucesso completo
+O gerenciamento de imagens SHALL preservar os dados e validações do produto, mostrar prévias e distinguir o salvamento do produto do resultado individual de cada upload.
+
+#### Scenario: Upload falha após salvar o produto
+- **WHEN** o produto é salvo e um dos uploads de imagem falha
+- **THEN** o produto e as imagens aceitas permanecem válidos, a interface identifica o arquivo falho e permite repetir somente esse upload
+
 ## ADDED Requirements
 
 ### Requirement: Galeria do produto mestre
@@ -74,11 +83,15 @@ O sistema SHALL manter `imagem_path`, DTOs e URLs legados sincronizados com a pr
 - **THEN** não cria duplicatas nem altera chaves ou posições já reconciliadas
 
 ### Requirement: Consulta pública aditiva da galeria
-O ERP SHALL expor consulta sob demanda `GET /v1/public/lojas/{publicId}/catalogo/produtos/{productRef}/imagens`, validando loja ativa, empresa, publicação e a elegibilidade vigente antes de gerar URLs. A resposta SHALL manter a listagem existente sem complementares, ocultar referências internas e respeitar assinatura, cache e expiração vigentes.
+O ERP SHALL expor consulta sob demanda GET /v1/public/lojas/{publicId}/catalogo/produtos/{productRef}/imagens, validando loja ativa, empresa, publicação e a elegibilidade vigente antes de fornecer URLs. A resposta SHALL manter a listagem existente sem complementares, ocultar referências internas e respeitar os controles, cache e expiração aplicáveis à origem da imagem.
 
 #### Scenario: Consultar galeria elegível
 - **WHEN** uma loja ativa consulta um produto publicado e elegível por seu `productRef`
-- **THEN** recebe a principal e as complementares ordenadas, com URLs temporárias assinadas e sem IDs internos
+- **THEN** recebe a principal e as complementares ordenadas, com URLs compatíveis com a origem e sem IDs internos
+
+#### Scenario: Principal legada sem expiração assinada
+- **WHEN** o produto elegível usa uma referência legada do storage público
+- **THEN** a resposta preserva a URL legada, informa expiresAt nulo quando não houver link assinado e não expõe chave do bucket
 
 #### Scenario: Consultar produto elegível sem imagens
 - **WHEN** uma loja consulta produto publicado e elegível sem imagens
