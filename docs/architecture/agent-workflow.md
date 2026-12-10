@@ -103,7 +103,7 @@ Antes de criar uma migration, liste as existentes em `backend/novexa-api/src/mai
 - Nunca altere uma migration já aplicada nem crie duas com o mesmo número.
 - Se houver disputa de numeração, pare antes de criar a migration e coordene a resolução.
 - Integre a migration ou coordene a liberação da reserva antes de reservar a próxima.
-- Produção 0.2.0 chegou a V78. A próxima migration produtiva deve ter versão superior a V78 e considerar o histórico aplicado, não apenas o maior arquivo do worktree. V64–V70 históricas de branches locais não foram aplicadas na produção da 0.2.0; não as execute retroativamente nem reutilize seus números. Propostas isoladas são renumeradas ou reconciliadas pelo integrador antes de entrar na base comum.
+- A versão produtiva muda por release. Antes de propor migration, consulte `CURRENT_STATE.md` e o manifesto de produção mais recente, e confirme o histórico aplicado no baseline autorizado. A próxima migration deve avançar a partir da versão produtiva confirmada, não apenas do maior arquivo do worktree. O integrador coordena numeração e reconcilia propostas isoladas antes de integrá-las à base comum.
 - Teste a evolução em PostgreSQL descartável com baseline compatível. Em banco local divergente, compare `flyway_schema_history` somente por leitura, preserve os dados e prepare cópia descartável; não use `repair`, `clean` ou `outOfOrder` automaticamente.
 
 ## 9. Arquivos compartilhados
@@ -190,7 +190,7 @@ Implementações concluídas seguem para commits e PRs/revisão quando autorizad
 
 ## 17. Main e baseline
 
-O HEAD versionado de `main` identifica apenas aquela branch; o worktree principal pode conter desenvolvimento local ainda não integrado. A release 0.2.0 foi publicada a partir do commit funcional `d26a5c819c6ff61534f445bd9fcdbfdaf5b471b7` na branch `integration/pos-release-0.2.0`, com Flyway V78. Antes de iniciar, confirme o manifesto e o estado remoto atual, identifique a base integrada autorizada e compare com o worktree escolhido. Não apresente alterações locais como integradas ou publicadas. O integrador informa a base validada das próximas tarefas.
+O HEAD versionado de `main` identifica apenas aquela branch; o worktree principal pode conter desenvolvimento local ainda não integrado. Antes de iniciar, confirme o manifesto e o estado remoto acessível, identifique a base integrada autorizada e compare com o worktree escolhido. Não apresente alterações locais como integradas ou publicadas. O integrador informa a base validada das próximas tarefas.
 
 Antes de iniciar uma tarefa, confira a relação entre baseline indicado e estado local. Não execute sincronização, troca de ambiente ou descarte automaticamente para obter árvore limpa. Aplique as regras de isolamento da seção 4; divergência que impeça evolução segura exige coordenação. Concluir desenvolvimento local não autoriza integração ou publicação automática.
 

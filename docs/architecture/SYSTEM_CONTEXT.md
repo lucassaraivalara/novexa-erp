@@ -1,6 +1,6 @@
-## Estado atual da produção: PostgreSQL V83 (03/12/2026)
+## Estado produtivo vigente
 
-A V83, referente à conversão de produto simples para Kit/Combo, está registrada como publicada em `main` e `release/0.2.0-v83`. O backend usa a imagem ARM64 `novexa-api:kit-combo-v83-220583fe`; a migration V83 foi aplicada e validada no PostgreSQL 17.6. O registro dos artefatos, versão de banco e limites está em [CURRENT_STATE.md](CURRENT_STATE.md) e no [histórico de publicação](../deploy/producao.md). Confira esses documentos antes de escolher uma base ou preparar uma publicação. A referência anterior `release/0.2.0-v82` permanece preservada.
+O estado de produção varia por release. Antes de escolher uma base, afirmar o que está publicado ou preparar uma publicação, consulte [CURRENT_STATE.md](CURRENT_STATE.md), o [histórico de publicação](../deploy/producao.md) e o manifesto da release vigente. Os registros datados abaixo são históricos; não os use como estado produtivo atual sem confirmação.
 
 ## Auditoria PostgreSQL — revisão independente (01/12/2026)
 
@@ -8,7 +8,7 @@ Registro da revisão anterior à publicação: `main`/`origin/main` estava em `0
 
 ## Publicação anterior — upload híbrido de imagens (30/11/2026)
 
-A release-base 0.2.0 está em produção com Flyway V81 e upload híbrido de imagens. Backend integrado `de9d6e87ecb0ccfeb0facacd7fd293d3bb5a437f`, imagem ARM64 `novexa-api:hybrid-upload-f94584df` (Image ID qualificado `sha256:0103e90d6b54f5b9c6ef350e31aa1d3fe81612f4b85455d27cc75c94a3cc941b`); frontend `dbaf015092252a9d5606a962bba129fc79a0e645`, deployment Vercel `dpl_DwfYXw6Huzryy6beM9dKEw7pjA1u` READY no alias `https://novexa-erp.vercel.app`.
+Registro histórico da publicação de 30/11/2026: a release-base 0.2.0 usava Flyway V81 e incluía upload híbrido de imagens. Os artefatos e evidências daquele deployment estão no [histórico de produção](../deploy/producao.md). Consulte a seção vigente no início deste arquivo e o manifesto atual para o estado de hoje.
 
 O navegador envia WebP quando a codificação é válida e o resultado cabe em 2 MiB; caso contrário, JPG/JPEG/PNG original segue para conversão no backend. O backend aceita arquivos de até 10 MiB, requisições multipart de até 11 MiB e armazena WebP final de até 2 MiB. Nginx limita a rota de imagem a `client_max_body_size 11m`. Flyway validou 73 migrations com V81 atualizada; 52 testes backend de integração, 16 frontend e build de produção passaram. O usuário realizou teste prático após a publicação e confirmou o upload.
 

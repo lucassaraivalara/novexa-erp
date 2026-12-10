@@ -1,0 +1,1 @@
+Before working on the Novexa ERP, read the repository root `AGENTS.md` and follow its Novexa Brain knowledge protocol. The protocol does not grant access to the external Obsidian Vault; use only files available to this session and respect workspace and sandbox permissions.

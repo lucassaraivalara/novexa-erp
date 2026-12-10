@@ -11,4 +11,4 @@ Preencha no corpo da tarefa/PR ou em um arquivo de continuidade da tarefa soment
 - **Problemas conhecidos / dependências:**
 - **Próxima ação objetiva:**
 
-Exemplo: “Modalidade de venda, **Publicada** na 0.2.0 a partir do commit funcional `d26a5c8`; consultar [produtos](../architecture/produtos.md) e [estado](../architecture/CURRENT_STATE.md), confirmando o manifesto e as evidências de produção. Para uma nova evolução, identificar branch e base autorizadas. Não reaplicar V77, já publicada.”
+Exemplo: “Modalidade de venda, **Publicada** na release registrada no manifesto a partir do commit funcional identificado; consultar [produtos](../architecture/produtos.md) e [estado](../architecture/CURRENT_STATE.md), confirmando as evidências de produção. Para uma nova evolução, identificar branch, base autorizada e versão Flyway aplicada antes de propor migration.”
