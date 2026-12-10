@@ -18,6 +18,9 @@ import java.time.Duration;
 @RestController
 @RequestMapping("/imagens/produtos")
 public class ProdutoImagemController {
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private br.com.novexa.erp.repository.ProdutoImagemRepository imagens;
+
     private final ProdutoRepository produtos;
     private final ArquivoStorageService storage;
     private final ProdutoImagemLinkSigner links;
@@ -37,6 +40,32 @@ public class ProdutoImagemController {
                         org.springframework.http.HttpStatus.NOT_FOUND));
         String caminho = produto.getImagemPath();
         if (!links.validar(caminho, empresaId, produtoId, expires, signature)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.NOT_FOUND);
+        }
+        byte[] bytes = storage.lerImagem(caminho);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("image/webp"))
+                .contentLength(bytes.length)
+                .cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePrivate())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(bytes);
+    }
+
+    @GetMapping(value = "/galeria/{imagemId}", produces = "image/webp")
+    public ResponseEntity<byte[]> obterImagemGaleria(@PathVariable java.util.UUID imagemId,
+            @RequestParam long expires, @RequestParam String signature) {
+        if (imagens == null) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.NOT_FOUND);
+        }
+        var imagem = imagens.findWithProdutoById(imagemId)
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND));
+        Long empresaId = imagem.getEmpresaId();
+        Long produtoId = imagem.getProduto().getId();
+        String caminho = imagem.getObjetoPath();
+        if (!links.validarGaleria(imagemId, caminho, empresaId, produtoId, expires, signature)) {
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.NOT_FOUND);
         }

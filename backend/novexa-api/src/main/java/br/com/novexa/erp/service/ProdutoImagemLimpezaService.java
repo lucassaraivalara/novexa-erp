@@ -29,6 +29,8 @@ public class ProdutoImagemLimpezaService {
     private final ProdutoImagemLimpezaPendenteRepository pendencias;
     private final ProdutoRepository produtos;
     private final ArquivoStorageService storage;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private br.com.novexa.erp.repository.ProdutoImagemRepository imagens;
     private final TransactionTemplate transacaoNova;
 
     public ProdutoImagemLimpezaService(ProdutoImagemLimpezaPendenteRepository pendencias,
@@ -74,7 +76,8 @@ public class ProdutoImagemLimpezaService {
     private void processar(ProdutoImagemLimpezaPendenteEntity tarefa) {
         try {
             boolean aindaReferenciada = Boolean.TRUE.equals(transacaoNova.execute(status ->
-                    produtos.existsByImagemPath(tarefa.getChaveObjeto())));
+                    produtos.existsByImagemPath(tarefa.getChaveObjeto())
+                            || (imagens != null && imagens.existsByObjetoPath(tarefa.getChaveObjeto()))));
             if (aindaReferenciada) {
                 removerTarefa(tarefa.getId());
                 return;

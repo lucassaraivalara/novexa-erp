@@ -46,6 +46,7 @@ import { impedimentoMovimentacao, saldoFisicoOperacional } from "../Estoque/esto
 import AjusteSaldoProdutoDialog from "./AjusteSaldoProdutoDialog";
 import FornecedorAutocomplete, { type FornecedorOpcao } from "../../components/fornecedores/FornecedorAutocomplete";
 import FornecedorForm from "../../components/fornecedores/FornecedorForm";
+import ProdutoGaleria from "./ProdutoGaleria";
 
 type ProdutoFormProps = {
     aberto: boolean;
@@ -804,7 +805,7 @@ function ProdutoForm({
                                 display: "grid",
                                 gridTemplateColumns: {
                                     xs: "1fr",
-                                    md: rapido ? "1fr" : "minmax(0, 1fr) 160px",
+                                    md: rapido ? "1fr" : "minmax(0, 1fr) minmax(260px, 300px)",
                                 },
                                 gap: 2,
                                 alignItems: "start",
@@ -949,7 +950,7 @@ function ProdutoForm({
                                 />}
                             </Stack>
 
-                            {!rapido && <Stack spacing={0.75} sx={{ minWidth: 0, alignItems: { xs: "flex-start", md: "stretch" } }}>
+                            {!rapido && editando && produto && !duplicando ? <ProdutoGaleria produtoId={produto.id} /> : !rapido && <Stack spacing={0.75} sx={{ minWidth: 0, alignItems: { xs: "flex-start", md: "stretch" } }}>
                                 <Typography variant="subtitle2">Imagem do produto</Typography>
                                 <Box
                                     component="label"

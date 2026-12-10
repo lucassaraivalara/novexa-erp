@@ -41,6 +41,8 @@ public class CatalogoPublicoLojaService {
     private final ObjectMapper json;
     private final Clock clock;
     private final ConcurrentHashMap<UUID, Entrada> cache = new ConcurrentHashMap<>();
+    @Autowired(required = false)
+    private CatalogoPublicoGaleriaService galerias;
 
     @Autowired
     public CatalogoPublicoLojaService(LojaVirtualRepository lojas,
@@ -75,6 +77,7 @@ public class CatalogoPublicoLojaService {
     public void invalidarEmpresa(Long empresaId) {
         if (empresaId == null) return;
         cache.entrySet().removeIf(item -> Objects.equals(item.getValue().empresaId(), empresaId));
+        if (galerias != null) galerias.invalidarEmpresa(empresaId);
     }
 
     public void invalidarEmpresaAposCommit(Long empresaId) {

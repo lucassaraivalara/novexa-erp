@@ -140,6 +140,34 @@ public class ProdutoImagemProcessador {
         return converterParaWebpComControleDeConcorrencia(bytes, formatoReal);
     }
 
+    public MultipartFile prepararArquivoWebp(MultipartFile arquivo) {
+        byte[] bytesWebp = prepararWebpParaArmazenamento(arquivo);
+        try {
+            if ("image/webp".equalsIgnoreCase(arquivo.getContentType())
+                    && java.util.Arrays.equals(bytesWebp, arquivo.getBytes())) {
+                return arquivo;
+            }
+        } catch (IOException ignored) {
+            // O conteúdo validado continua disponível em bytesWebp.
+        }
+        String nome = arquivo.getName() == null || arquivo.getName().isBlank() ? "arquivo" : arquivo.getName();
+        String original = arquivo.getOriginalFilename() == null || arquivo.getOriginalFilename().isBlank()
+                ? "produto" : arquivo.getOriginalFilename().replaceAll("\\.[^.]+$", "");
+        String nomeWebp = (original.isBlank() ? "produto" : original) + ".webp";
+        return new MultipartFile() {
+            @Override public String getName() { return nome; }
+            @Override public String getOriginalFilename() { return nomeWebp; }
+            @Override public String getContentType() { return "image/webp"; }
+            @Override public boolean isEmpty() { return bytesWebp.length == 0; }
+            @Override public long getSize() { return bytesWebp.length; }
+            @Override public byte[] getBytes() { return bytesWebp.clone(); }
+            @Override public java.io.InputStream getInputStream() { return new ByteArrayInputStream(bytesWebp); }
+            @Override public void transferTo(java.io.File dest) throws IOException {
+                java.nio.file.Files.write(dest.toPath(), bytesWebp);
+            }
+        };
+    }
+
     public FormatoImagem detectarFormatoPorAssinatura(byte[] bytes) {
         if (ehWebpValido(bytes)) {
             return FormatoImagem.WEBP;

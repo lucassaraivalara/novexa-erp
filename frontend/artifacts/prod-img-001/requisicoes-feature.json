@@ -1,0 +1,371 @@
+{
+  "baseCommit": "f2c4c72de573753af09f2974af4ce456de21d4d6",
+  "implementacao": "feature",
+  "fonte": "Playwright sobre preview de build de producao, com API e imagens sinteticas; cinco navegacoes por amostra",
+  "amostras": [
+    {
+      "lista": {
+        "duracaoMs": 572,
+        "requisicoes": [
+          {
+            "metodo": "GET",
+            "caminho": "/financeiro/caixas/sessoes/abertas"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/composicao/capacidade"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/categorias"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/marcas"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos"
+          }
+        ]
+      },
+      "edicao": {
+        "duracaoMs": 238,
+        "requisicoes": [
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/composicao/capacidade"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/historico-precos"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/kits-dependentes"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/composicao/capacidade"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/historico-precos"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/kits-dependentes"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/imagens"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/categorias"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/marcas"
+          }
+        ]
+      }
+    },
+    {
+      "lista": {
+        "duracaoMs": 552,
+        "requisicoes": [
+          {
+            "metodo": "GET",
+            "caminho": "/financeiro/caixas/sessoes/abertas"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/composicao/capacidade"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/categorias"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/marcas"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos"
+          }
+        ]
+      },
+      "edicao": {
+        "duracaoMs": 236,
+        "requisicoes": [
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/composicao/capacidade"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/historico-precos"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/kits-dependentes"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/composicao/capacidade"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/historico-precos"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/kits-dependentes"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/imagens"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/categorias"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/marcas"
+          }
+        ]
+      }
+    },
+    {
+      "lista": {
+        "duracaoMs": 516,
+        "requisicoes": [
+          {
+            "metodo": "GET",
+            "caminho": "/financeiro/caixas/sessoes/abertas"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/composicao/capacidade"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/categorias"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/marcas"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos"
+          }
+        ]
+      },
+      "edicao": {
+        "duracaoMs": 247,
+        "requisicoes": [
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/composicao/capacidade"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/historico-precos"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/kits-dependentes"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/composicao/capacidade"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/historico-precos"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/kits-dependentes"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/imagens"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/categorias"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/marcas"
+          }
+        ]
+      }
+    },
+    {
+      "lista": {
+        "duracaoMs": 554,
+        "requisicoes": [
+          {
+            "metodo": "GET",
+            "caminho": "/financeiro/caixas/sessoes/abertas"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/composicao/capacidade"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/categorias"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/marcas"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos"
+          }
+        ]
+      },
+      "edicao": {
+        "duracaoMs": 204,
+        "requisicoes": [
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/composicao/capacidade"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/historico-precos"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/kits-dependentes"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/composicao/capacidade"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/historico-precos"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/kits-dependentes"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/imagens"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/categorias"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/marcas"
+          }
+        ]
+      }
+    },
+    {
+      "lista": {
+        "duracaoMs": 540,
+        "requisicoes": [
+          {
+            "metodo": "GET",
+            "caminho": "/financeiro/caixas/sessoes/abertas"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/composicao/capacidade"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/categorias"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/marcas"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos"
+          }
+        ]
+      },
+      "edicao": {
+        "duracaoMs": 216,
+        "requisicoes": [
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/composicao/capacidade"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/historico-precos"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/kits-dependentes"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/composicao/capacidade"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/historico-precos"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/kits-dependentes"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/42/imagens"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/categorias"
+          },
+          {
+            "metodo": "GET",
+            "caminho": "/produtos/marcas"
+          }
+        ]
+      }
+    }
+  ],
+  "medianaDuracaoMs": {
+    "lista": 552,
+    "edicao": 236
+  }
+}

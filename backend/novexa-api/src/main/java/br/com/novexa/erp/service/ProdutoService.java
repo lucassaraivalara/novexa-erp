@@ -831,41 +831,7 @@ public class ProdutoService {
         br.com.novexa.erp.storage.ProdutoImagemProcessador processador = this.processadorImagem != null
                 ? this.processadorImagem
                 : new br.com.novexa.erp.storage.ProdutoImagemProcessador();
-        byte[] bytesWebp = processador.prepararWebpParaArmazenamento(arquivo);
-        try {
-            if ("image/webp".equalsIgnoreCase(arquivo.getContentType())
-                    && java.util.Arrays.equals(bytesWebp, arquivo.getBytes())) {
-                return arquivo;
-            }
-        } catch (java.io.IOException ignored) {
-        }
-        return new ImagemWebpConvertidaMultipartFile(arquivo.getName(), arquivo.getOriginalFilename(), bytesWebp);
-    }
-
-    private static final class ImagemWebpConvertidaMultipartFile implements MultipartFile {
-        private final String name;
-        private final String originalFilename;
-        private final byte[] bytes;
-
-        private ImagemWebpConvertidaMultipartFile(String name, String originalFilename, byte[] bytes) {
-            this.name = (name == null || name.isBlank()) ? "arquivo" : name;
-            String base = (originalFilename == null || originalFilename.isBlank())
-                    ? "produto"
-                    : originalFilename.replaceAll("\\.[^.]+$", "");
-            this.originalFilename = (base.isBlank() ? "produto" : base) + ".webp";
-            this.bytes = bytes;
-        }
-
-        @Override public String getName() { return name; }
-        @Override public String getOriginalFilename() { return originalFilename; }
-        @Override public String getContentType() { return "image/webp"; }
-        @Override public boolean isEmpty() { return bytes.length == 0; }
-        @Override public long getSize() { return bytes.length; }
-        @Override public byte[] getBytes() { return bytes.clone(); }
-        @Override public java.io.InputStream getInputStream() { return new java.io.ByteArrayInputStream(bytes); }
-        @Override public void transferTo(java.io.File dest) throws java.io.IOException {
-            java.nio.file.Files.write(dest.toPath(), bytes);
-        }
+        return processador.prepararArquivoWebp(arquivo);
     }
 
     private void removerImagemAnteriorAposCommit(String caminhoAntigo, Long empresaId, Long produtoId) {
