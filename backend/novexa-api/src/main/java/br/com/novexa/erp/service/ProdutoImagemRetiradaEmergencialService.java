@@ -8,9 +8,13 @@ import br.com.novexa.erp.repository.ProdutoRepository;
 import br.com.novexa.erp.repository.UsuarioRepository;
 import br.com.novexa.erp.security.UsuarioAutenticado;
 import br.com.novexa.erp.time.TempoNovexa;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.UUID;
@@ -18,6 +22,7 @@ import java.util.regex.Pattern;
 
 @Service
 public class ProdutoImagemRetiradaEmergencialService {
+    private static final Logger log = LoggerFactory.getLogger(ProdutoImagemRetiradaEmergencialService.class);
     public static final String CAMPO_AUDITORIA = "IMAGEM_EMERGENCIAL";
     public static final String ESTADO_RETIRADA = "RETIRADA";
     private static final Pattern CHAVE_SERVIDA_PELO_ERP = Pattern.compile(
@@ -77,7 +82,17 @@ public class ProdutoImagemRetiradaEmergencialService {
         registro.motivo = motivoNormalizado;
         registro.usuario = responsavel;
         registro.dataHora = TempoNovexa.agora();
-        auditoria.save(registro);
+        var salvo = auditoria.save(registro);
+        if (resultado == Resultado.ORIGEM_EXTERNA_PENDENTE && TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override public void afterCommit() {
+                    log.warn("Retirada emergencial pendente na origem externa; ERP bloqueou novas emissões e leituras "
+                                    + "(auditoriaId={}, empresaId={}, produtoId={}, imagemId={}); retirada na origem "
+                                    + "Supabase ainda requer acompanhamento externo.",
+                            salvo.id, usuario.empresaId(), produtoId, imagemId);
+                }
+            });
+        }
         return resultado;
     }
 

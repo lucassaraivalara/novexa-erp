@@ -5,7 +5,7 @@
   "amostras": [
     {
       "lista": {
-        "duracaoMs": 1249,
+        "duracaoMs": 632,
         "requisicoes": [
           {
             "metodo": "GET",
@@ -30,7 +30,7 @@
         ]
       },
       "edicao": {
-        "duracaoMs": 457,
+        "duracaoMs": 222,
         "requisicoes": [
           {
             "metodo": "GET",
@@ -73,7 +73,7 @@
     },
     {
       "lista": {
-        "duracaoMs": 1394,
+        "duracaoMs": 541,
         "requisicoes": [
           {
             "metodo": "GET",
@@ -98,7 +98,7 @@
         ]
       },
       "edicao": {
-        "duracaoMs": 605,
+        "duracaoMs": 268,
         "requisicoes": [
           {
             "metodo": "GET",
@@ -141,7 +141,7 @@
     },
     {
       "lista": {
-        "duracaoMs": 2199,
+        "duracaoMs": 576,
         "requisicoes": [
           {
             "metodo": "GET",
@@ -166,7 +166,7 @@
         ]
       },
       "edicao": {
-        "duracaoMs": 789,
+        "duracaoMs": 202,
         "requisicoes": [
           {
             "metodo": "GET",
@@ -209,7 +209,7 @@
     },
     {
       "lista": {
-        "duracaoMs": 1627,
+        "duracaoMs": 604,
         "requisicoes": [
           {
             "metodo": "GET",
@@ -234,7 +234,7 @@
         ]
       },
       "edicao": {
-        "duracaoMs": 452,
+        "duracaoMs": 191,
         "requisicoes": [
           {
             "metodo": "GET",
@@ -277,7 +277,7 @@
     },
     {
       "lista": {
-        "duracaoMs": 1573,
+        "duracaoMs": 601,
         "requisicoes": [
           {
             "metodo": "GET",
@@ -302,7 +302,7 @@
         ]
       },
       "edicao": {
-        "duracaoMs": 465,
+        "duracaoMs": 367,
         "requisicoes": [
           {
             "metodo": "GET",
@@ -345,7 +345,7 @@
     }
   ],
   "medianaDuracaoMs": {
-    "lista": 1573,
-    "edicao": 465
+    "lista": 601,
+    "edicao": 222
   }
 }

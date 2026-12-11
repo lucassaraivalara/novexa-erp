@@ -156,6 +156,9 @@ async function abrir(estado, largura = 1440, rota = "/__entrada") {
             precoVendaAtual: 8, ultimaAlteracaoEm: null,
             historico: { items: [], page: Number(u.searchParams.get("page")), size: Number(u.searchParams.get("size")), totalItems: 0, totalPages: 0 },
         });
+        if (u.pathname === "/produtos/55/imagens" && req.method() === "GET") {
+            return responder(200, { produtoId: 55, total: 0, imagens: [] });
+        }
         if (u.pathname === "/produtos" && req.method() === "POST") {
             if (estado.atrasarProduto) await new Promise(r => setTimeout(r, 500));
             if (estado.erroProduto) return responder(estado.erroProduto, estado.erroProduto === 409
