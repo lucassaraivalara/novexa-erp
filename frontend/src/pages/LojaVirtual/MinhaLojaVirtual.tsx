@@ -23,8 +23,18 @@ import {
     listarLojasVirtuais,
     mensagemLojaVirtual,
 } from "../../services/lojaVirtualService";
-import type { LojaVirtual } from "../../types/lojaVirtual";
+import type { ContextoRetornoProdutosLoja, LojaVirtual } from "../../types/lojaVirtual";
 import type { PaginaResponse } from "../../types/paginacao";
+
+function contextoRetornoValido(valor: unknown): valor is ContextoRetornoProdutosLoja {
+    if (typeof valor !== "object" || valor === null) return false;
+    const contexto = valor as Partial<ContextoRetornoProdutosLoja>;
+    return Number.isSafeInteger(contexto.pagina) && contexto.pagina! >= 0
+        && [10, 25, 50].includes(contexto.tamanho ?? 0)
+        && typeof contexto.busca === "string"
+        && ["TODOS", "PUBLICADOS", "NAO_PUBLICADOS", "DISPONIVEIS", "PENDENTES", "SEM_IMAGEM"].includes(contexto.situacao ?? "")
+        && Number.isSafeInteger(contexto.produtoId) && contexto.produtoId! > 0;
+}
 
 function LojaVirtualForm({
     loja,
@@ -128,23 +138,26 @@ export default function MinhaLojaVirtual() {
     const [alterandoSituacao, setAlterandoSituacao] = useState(false);
     const situacaoEmAndamento = useRef(false);
     const [lojaProdutos, setLojaProdutos] = useState<LojaVirtual | null>(null);
+    const [contextoRetornoProdutos, setContextoRetornoProdutos] = useState<ContextoRetornoProdutosLoja | null>(null);
     const [busca, setBusca] = useState("");
     const [situacao, setSituacao] = useState("TODAS");
     const [integracao, setIntegracao] = useState("TODAS");
 
     useEffect(() => {
-        const state = location.state as { reabrirProdutosLojaId?: unknown } | null;
+        const state = location.state as { reabrirProdutosLojaId?: unknown; contextoRetornoProdutos?: unknown } | null;
         const lojaId = state?.reabrirProdutosLojaId;
         if (typeof lojaId !== "number" || !Number.isSafeInteger(lojaId) || lojaId <= 0) return;
         let ativa = true;
         void consultarLojaVirtual(lojaId)
             .then((loja) => {
                 if (!ativa) return;
+                setContextoRetornoProdutos(contextoRetornoValido(state?.contextoRetornoProdutos) ? state.contextoRetornoProdutos : null);
                 setLojaProdutos(loja);
                 navigate(location.pathname, { replace: true, state: null });
             })
             .catch((erroConsulta) => {
                 if (!ativa) return;
+                setContextoRetornoProdutos(null);
                 setErro(mensagemLojaVirtual(erroConsulta, "Não foi possível retornar aos produtos da loja."));
                 navigate(location.pathname, { replace: true, state: null });
             });
@@ -221,7 +234,7 @@ export default function MinhaLojaVirtual() {
 
     const colunas: Coluna<LojaVirtual>[] = [
         { campo: "nome", cabecalho: "Loja", largura: 250, render: (_, loja) => <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}><Box sx={{ display: "grid", placeItems: "center", width: 48, height: 48, flexShrink: 0, borderRadius: 2, bgcolor: loja.ativo ? "primary.light" : "action.hover", color: loja.ativo ? "primary.main" : "text.secondary" }}><StorefrontOutlinedIcon /></Box><Typography sx={{ fontWeight: 700, whiteSpace: "normal", overflowWrap: "anywhere" }}>{loja.nome}</Typography></Stack> },
-        { campo: "gerenciar", cabecalho: "Produtos", largura: 230, render: (_, loja) => <Button variant="contained" size="small" startIcon={<Inventory2RoundedIcon />} disabled={carregando || form !== undefined || lojaSituacao !== null} onClick={() => setLojaProdutos(loja)}>Gerenciar produtos</Button> },
+        { campo: "gerenciar", cabecalho: "Produtos", largura: 230, render: (_, loja) => <Button variant="contained" size="small" startIcon={<Inventory2RoundedIcon />} disabled={carregando || form !== undefined || lojaSituacao !== null} onClick={() => { setContextoRetornoProdutos(null); setLojaProdutos(loja); }}>Gerenciar produtos</Button> },
         {
             campo: "tipoIntegracao",
             cabecalho: "Integração",
@@ -260,7 +273,7 @@ export default function MinhaLojaVirtual() {
         },
     ];
 
-    if (lojaProdutos) return <PageContainer><ProdutosLojaVirtual key={lojaProdutos.id} loja={lojaProdutos} onVoltar={() => setLojaProdutos(null)} /></PageContainer>;
+    if (lojaProdutos) return <PageContainer><ProdutosLojaVirtual key={lojaProdutos.id} loja={lojaProdutos} contextoRetorno={contextoRetornoProdutos} onVoltar={() => { setLojaProdutos(null); setContextoRetornoProdutos(null); }} /></PageContainer>;
 
     const completa = Boolean(dados && dados.items.length === dados.totalItems && situacao === "TODAS");
     const lojasVisiveis = (dados?.items ?? []).filter(loja => loja.nome.toLocaleLowerCase("pt-BR").includes(busca.trim().toLocaleLowerCase("pt-BR")) && (integracao === "TODAS" || loja.tipoIntegracao === integracao));

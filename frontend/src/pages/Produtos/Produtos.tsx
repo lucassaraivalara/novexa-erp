@@ -22,6 +22,7 @@ import {
     listarProdutosPaginado, obterMensagemDaApi, obterMensagemFalhaUploadImagem,
 } from "../../services/produtoService";
 import type { Produto, ProdutoInput } from "../../types/produto";
+import type { ContextoRetornoProdutosLoja } from "../../types/lojaVirtual";
 import { obterEmpresaAtiva } from "../../utils/auth/sessao";
 import ProdutoForm from "./ProdutoForm";
 import RelatorioPrecosDialog from "./RelatorioPrecosDialog";
@@ -61,6 +62,7 @@ function Produtos() {
     const [pagina, setPagina] = useState(0);
     const [porPagina, setPorPagina] = useState(25);
     const lojaDeRetornoId = useRef<number | null>(null);
+    const contextoLojaDeRetorno = useRef<ContextoRetornoProdutosLoja | null>(null);
     const produtoCriadoComImagemPendenteId = useRef<number | null>(null);
 
     const [totalItems, setTotalItems] = useState(0);
@@ -121,14 +123,24 @@ function Produtos() {
     }, [empresaId]);
 
     useEffect(() => {
-        const state = location.state as { abrirProdutoId?: unknown; retornarParaLojaId?: unknown } | null;
+        const state = location.state as { abrirProdutoId?: unknown; retornarParaLojaId?: unknown; contextoRetornoProdutos?: ContextoRetornoProdutosLoja | null } | null;
         const produtoId = state?.abrirProdutoId;
         const lojaId = state?.retornarParaLojaId;
         if (typeof produtoId !== "number" || !Number.isSafeInteger(produtoId) || produtoId <= 0 || !empresaId) return;
         lojaDeRetornoId.current = typeof lojaId === "number" && Number.isSafeInteger(lojaId) && lojaId > 0 ? lojaId : null;
+        contextoLojaDeRetorno.current = state?.contextoRetornoProdutos ?? null;
         navigate(location.pathname, { replace: true, state: null });
         window.setTimeout(() => { void abrirEdicao({ id: produtoId }); }, 0);
     }, [empresaId, location.key, location.pathname, location.state, navigate, abrirEdicao]);
+
+    function retornarParaLojaVirtual() {
+        const lojaId = lojaDeRetornoId.current;
+        if (lojaId === null) return;
+        const contextoRetornoProdutos = contextoLojaDeRetorno.current;
+        lojaDeRetornoId.current = null;
+        contextoLojaDeRetorno.current = null;
+        navigate("/minha-loja-virtual", { state: { reabrirProdutosLojaId: lojaId, contextoRetornoProdutos } });
+    }
 
     async function abrirDuplicacao(produto: Produto) {
         if (!empresaId) return;
@@ -156,11 +168,7 @@ function Produtos() {
         setProdutoEmEdicao(null);
         setErroFormulario("");
         if (cadastroParcial) recarregar();
-        if (lojaDeRetornoId.current !== null) {
-            const lojaId = lojaDeRetornoId.current;
-            lojaDeRetornoId.current = null;
-            navigate("/minha-loja-virtual", { state: { reabrirProdutosLojaId: lojaId } });
-        }
+        retornarParaLojaVirtual();
     }
 
     async function salvarProduto(dados: ProdutoInput, arquivoImagem: File | null, removerImagem: boolean) {
@@ -199,11 +207,7 @@ function Produtos() {
             setFormularioAberto(false);
             setProdutoEmEdicao(null);
             recarregar();
-            if (lojaDeRetornoId.current !== null) {
-                const lojaId = lojaDeRetornoId.current;
-                lojaDeRetornoId.current = null;
-                navigate("/minha-loja-virtual", { state: { reabrirProdutosLojaId: lojaId } });
-            }
+            retornarParaLojaVirtual();
         } catch (erro) {
             const mensagem = etapa === "envio da imagem"
                 ? obterMensagemFalhaUploadImagem(erro, "não foi possível concluir a operação.")
