@@ -26,6 +26,7 @@ A consulta específica da main teve sucesso. A enumeração ampla de heads remot
 ## 3. V86 e consistência da galeria
 
 A main confirmada está em V85. As referências locais consultadas não mostraram uma segunda migration V86. A reserva oficial, o responsável e o checksum reservado não aparecem nos registros disponíveis. A migration não foi renumerada nem publicada; esta branch contém uma **alteração candidata provisória** para poder qualificar PO-IMG-06.
+O SHA-256 da migration candidata nesta revisão é `E2FF92C9E02623654EA10E027665C17C1B398099EB8D432AD2E3BEB76CE15C8F`. Esse hash identifica o arquivo local a ser revisado; não representa reserva ou checksum oficial do integrador.
 
 V86 candidata agora:
 
