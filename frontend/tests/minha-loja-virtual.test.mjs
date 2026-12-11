@@ -310,7 +310,7 @@ function produtoLoja(produtoId, nome, motivo = null, esgotado = false) {
             quantidadeMaxima: esgotado ? 0 : 2, estoqueBaixo: !esgotado } };
 }
 
-async function gestaoProdutos(t, { itens = [produtoLoja(10, "Produto inteiro", null, true)], viewport, interceptar } = {}) {
+async function gestaoProdutos(t, { itens = [produtoLoja(10, "Produto inteiro", null, true)], viewport, interceptar, omitirUnidadeProdutoMestre = false } = {}) {
     const page = await pageFor(t, true, viewport);
     const chamadas = [];
     const porLoja = new Map();
@@ -318,15 +318,19 @@ async function gestaoProdutos(t, { itens = [produtoLoja(10, "Produto inteiro", n
         const request = route.request(), url = new URL(request.url());
         if (url.pathname === "/lojas-virtuais") return route.fulfill({ json: {
             items: [loja(1, "Loja Central"), loja(2, "Loja Praia")], page: 0, size: 25, totalItems: 2, totalPages: 1 } });
+        if (url.pathname === "/lojas-virtuais/1") return route.fulfill({ json: loja(1, "Loja Central") });
+        if (url.pathname === "/lojas-virtuais/2") return route.fulfill({ json: loja(2, "Loja Praia") });
         if (url.pathname === "/produtos") return route.fulfill({ json: {
             items: [], page: 0, size: 25, totalItems: 0, totalPages: 0 } });
         if (/^\/produtos\/\d+$/.test(url.pathname)) {
             const produtoId = Number(url.pathname.split("/").at(-1));
-            return route.fulfill({ json: { id: produtoId, empresaId: 1, codigoInterno: null, codigoBarras: null,
+            const produtoMestre = { id: produtoId, empresaId: 1, codigoInterno: null, codigoBarras: null,
                 nome: "Produto pendente", descricao: null, unidadeMedida: "UN", precoCusto: 10, precoVenda: 0,
                 estoqueAtual: 0, estoqueMinimo: 0, controlaEstoque: true, imagemPath: null, imagemUrl: null,
                 ativo: true, dataCadastro: "2026-01-01T10:00:00", composto: false, categoria: null, subcategoria: null,
-                marca: null, fornecedor: null, fornecedoresAdicionais: [] } });
+                marca: null, fornecedor: null, fornecedoresAdicionais: [] };
+            if (omitirUnidadeProdutoMestre) delete produtoMestre.unidadeMedida;
+            return route.fulfill({ json: produtoMestre });
         }
         const lojaMatch = url.pathname.match(/^\/lojas-virtuais\/(\d+)\/produtos/);
         if (!lojaMatch) return route.fulfill({ json: {} });
@@ -518,11 +522,10 @@ test("publicação com avisos informativos é direta, sem confirmação adiciona
 });
 
 test("edição de cadastro abre o produto solicitado e o cancelamento retorna à gestão da loja", async t => {
-    const item = { ...produtoLoja(10, "Produto para editar"), pendencias: [
-        { codigo: "IMAGEM_AUSENTE", titulo: "Sem fotografia", descricao: "A vitrine usará o fallback visual.",
-            orientacao: "Adicione imagem no cadastro.", informativo: true, acao: "EDITAR_PRODUTO" },
-    ] };
+    const item = produtoLoja(10, "Produto para editar");
     const page = await pageFor(t);
+    const errosPagina = [];
+    page.on("pageerror", erro => errosPagina.push(erro.message));
     const pedidos = [];
     await page.route("http://localhost:8080/**", async route => {
         const request = route.request(), url = new URL(request.url());
@@ -542,12 +545,49 @@ test("edição de cadastro abre o produto solicitado e o cancelamento retorna à
 
     await page.goto(`${base}/minha-loja-virtual`);
     await page.getByRole("row").filter({ hasText: "Loja Central" }).getByRole("button", { name: "Gerenciar produtos" }).click();
-    await page.getByRole("button", { name: "Editar cadastro" }).click();
+    await page.getByRole("button", { name: "Editar cadastro de Produto para editar" }).click();
     await expect(page).toHaveURL(/\/produtos$/);
     await expect(page.getByRole("dialog").getByRole("alert").filter({ hasText: "Falha sintética ao consultar cadastro." }).first()).toBeVisible();
+    await expect(page.getByRole("dialog").getByRole("heading", { name: "Editar produto" })).toBeVisible();
+    assert.deepEqual(errosPagina, [], "um cadastro parcialmente carregado não deve derrubar o formulário");
     assert.ok(pedidos.some(pedido => pedido.method === "GET" && pedido.path === "/produtos/10"));
     await page.getByRole("dialog").getByRole("button", { name: "Cancelar" }).click();
     await expect(page.getByRole("heading", { name: "Produtos da Loja Central" })).toBeVisible();
+});
+
+test("edição contextual mantém unidade padrão quando o cadastro retornado é parcial", async t => {
+    const { page } = await gestaoProdutos(t, { omitirUnidadeProdutoMestre: true });
+    await page.getByRole("button", { name: "Editar cadastro de Produto inteiro" }).click();
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("heading", { name: "Editar produto" })).toBeVisible();
+    await dialog.getByRole("tab", { name: "Preços e estoque" }).click();
+    await expect(dialog.getByRole("textbox", { name: "Unidade de medida" })).toHaveValue("UN");
+});
+
+test("preserva busca, filtro, página e foco ao voltar da edição contextual", async t => {
+    const itens = Array.from({ length: 30 }, (_, indice) => produtoLoja(indice + 1, `Produto ${String(indice + 1).padStart(2, "0")}`));
+    const { page } = await gestaoProdutos(t, { itens });
+
+    const busca = page.getByRole("textbox", { name: "Pesquisar produtos" });
+    await busca.fill("Produto");
+    await expect(page.getByText("1–25 de 30")).toBeVisible();
+    const publicaveis = page.getByRole("button", { name: "Publicáveis" });
+    await publicaveis.click();
+    await expect(publicaveis).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Próxima página" }).click();
+    await expect(page.getByText("26–30 de 30")).toBeVisible();
+
+    const linha = page.getByRole("row").filter({ hasText: "Produto 29" });
+    await linha.getByRole("button", { name: "Editar cadastro de Produto 29" }).click();
+    await expect(page.getByRole("dialog").getByRole("heading", { name: "Editar produto" })).toBeVisible();
+    await page.getByRole("dialog").getByRole("button", { name: "Cancelar" }).click();
+
+    await expect(page.getByRole("heading", { name: "Produtos da Loja Central" })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Pesquisar produtos" })).toHaveValue("Produto");
+    await expect(page.getByRole("button", { name: "Publicáveis" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText("26–30 de 30")).toBeVisible();
+    await expect(page.getByRole("row").filter({ hasText: "Produto 29" }).getByRole("button", { name: "Editar cadastro de Produto 29" })).toBeFocused();
 });
 
 test("editar cadastro e salvar retorna à loja com os avisos atualizados", async t => {

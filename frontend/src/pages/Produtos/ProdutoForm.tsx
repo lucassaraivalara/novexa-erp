@@ -135,7 +135,7 @@ function criarEstadoFormulario(produto: Produto | null, duplicando = false): Est
         cest: produto.cest ?? "",
         nome: produto.nome,
         descricao: produto.descricao ?? "",
-        unidadeMedida: produto.unidadeMedida,
+        unidadeMedida: produto.unidadeMedida ?? "UN",
         precoCusto: numeroParaCampo(duplicando && produto.composto ? 0 : produto.precoCusto, 2),
         precoVenda: numeroParaCampo(produto.precoVenda, 2),
         estoqueMinimo: numeroParaCampo(produto.estoqueMinimo, 3),
@@ -241,7 +241,7 @@ function ProdutoForm({
         && formulario.controlaEstoque && !composto;
     const editandoKit = editando && Boolean(produto?.composto);
     const convertendoParaKit = editando && !produto?.composto && composto;
-    const unidadeAlterada = Boolean(produto && !carregandoProduto && formulario.unidadeMedida.trim().toUpperCase() !== produto.unidadeMedida.trim().toUpperCase());
+    const unidadeAlterada = Boolean(produto && !carregandoProduto && formulario.unidadeMedida.trim().toUpperCase() !== (produto.unidadeMedida ?? "UN").trim().toUpperCase());
     const configuracaoEstoqueAlterada = Boolean(produto && (formulario.ativo !== produto.ativo || formulario.controlaEstoque !== produto.controlaEstoque || composto !== Boolean(produto.composto) || unidadeAlterada));
     const impedimentoAjuste = produto
         ? configuracaoEstoqueAlterada
@@ -276,7 +276,7 @@ function ProdutoForm({
                 || Boolean(atualizado.composto) !== Boolean(produto.composto)
                 || atualizado.ativo !== produto.ativo
                 || atualizado.controlaEstoque !== produto.controlaEstoque
-                || atualizado.unidadeMedida.trim().toUpperCase() !== produto.unidadeMedida.trim().toUpperCase();
+                || (atualizado.unidadeMedida ?? "UN").trim().toUpperCase() !== (produto.unidadeMedida ?? "UN").trim().toUpperCase();
             if (contextoDivergente) {
                 setErroPrepararAjuste("A situação, o controle, o tipo ou a unidade deste produto mudou desde a abertura. Recarregue o cadastro antes de ajustar; suas alterações atuais foram preservadas.");
                 return;

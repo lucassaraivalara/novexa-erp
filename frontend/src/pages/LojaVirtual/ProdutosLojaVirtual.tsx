@@ -12,7 +12,7 @@ import CampoTexto from "../../components/ui/CampoTexto";
 import LoadingState from "../../components/ui/LoadingState";
 import EmptyState from "../../components/ui/EmptyState";
 import { alterarPublicacaoLojaVirtual, alterarPublicacoesLojaVirtual, consultarResumoProdutosLojaVirtual, listarProdutosLojaVirtual, mensagemLojaVirtual } from "../../services/lojaVirtualService";
-import type { LojaVirtual, PendenciaPublicacaoLoja, ProdutoLojaVirtual, ResultadoPublicacaoLoja, ResumoProdutosLojaVirtual, SituacaoProdutosLoja } from "../../types/lojaVirtual";
+import type { ContextoRetornoProdutosLoja, LojaVirtual, PendenciaPublicacaoLoja, ProdutoLojaVirtual, ResultadoPublicacaoLoja, ResumoProdutosLojaVirtual, SituacaoProdutosLoja } from "../../types/lojaVirtual";
 import type { PaginaResponse } from "../../types/paginacao";
 
 const motivos: Record<string, string> = {
@@ -113,11 +113,14 @@ function PendenciasProduto({ produto, pendencias, onAtivarLoja }: {
     </>;
 }
 
-export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirtual; onVoltar: () => void }) {
+export default function ProdutosLojaVirtual({ loja, onVoltar, contextoRetorno }: { loja: LojaVirtual; onVoltar: () => void; contextoRetorno?: ContextoRetornoProdutosLoja | null }) {
     const navigate = useNavigate();
     const mobile = useMediaQuery(useTheme().breakpoints.down("sm"));
-    const [busca, setBusca] = useState("");
-    const [filtros, setFiltros] = useState<{ page: number; size: number; busca: string; sort: string; situacao: SituacaoProdutosLoja }>({ page: 0, size: 25, busca: "", sort: "nome,asc", situacao: "TODOS" });
+    const [busca, setBusca] = useState(() => contextoRetorno?.busca ?? "");
+    const [filtros, setFiltros] = useState<{ page: number; size: number; busca: string; sort: string; situacao: SituacaoProdutosLoja }>(() => ({
+        page: contextoRetorno?.pagina ?? 0, size: contextoRetorno?.tamanho ?? 25,
+        busca: contextoRetorno?.busca ?? "", sort: "nome,asc", situacao: contextoRetorno?.situacao ?? "TODOS",
+    }));
     const [dados, setDados] = useState<PaginaResponse<ProdutoLojaVirtual> | null>(null);
     const [resumo, setResumo] = useState<ResumoProdutosLojaVirtual | null>(null);
     const [carregando, setCarregando] = useState(true);
@@ -128,6 +131,7 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
     const [selecionados, setSelecionados] = useState<number[]>([]);
     const [executando, setExecutando] = useState(false);
     const emOperacao = useRef(false);
+    const produtoParaFocar = useRef(contextoRetorno?.produtoId ?? null);
     const [retorno, setRetorno] = useState<{ publicar: boolean; itens: ResultadoExibido[] } | null>(null);
 
     useEffect(() => {
@@ -228,7 +232,9 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
     }
 
     function editarCadastro(produtoId: number) {
-        navigate("/produtos", { state: { abrirProdutoId: produtoId, retornarParaLojaId: loja.id } });
+        navigate("/produtos", { state: { abrirProdutoId: produtoId, retornarParaLojaId: loja.id, contextoRetornoProdutos: {
+            pagina: filtros.page, tamanho: filtros.size, busca: filtros.busca, situacao: filtros.situacao, produtoId,
+        } satisfies ContextoRetornoProdutosLoja } });
     }
 
     const selecionarTodos = <Checkbox
@@ -306,7 +312,6 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
     function acao(produto: ProdutoLojaVirtual) {
         const avisos = pendenciasDoProduto(produto);
         const publicacaoAtiva = produto.publicacaoAtiva ?? produto.publicado;
-        const precisaEditar = avisos.some(item => item.acao === "EDITAR_PRODUTO");
         const possuiBloqueio = Boolean(produto.motivo) || avisos.some(item => !ehInformativo(item));
         return <Stack direction={{ xs: "column", sm: "row" }} spacing={0.5} sx={{ alignItems: { xs: "stretch", sm: "center" }, justifyContent: "flex-end", flexWrap: "wrap" }}>
             {publicacaoAtiva ? <Button size="small" color="inherit" aria-label={`Despublicar ${produto.nome}`} disabled={bloqueado} onClick={() => publicarProduto(produto)}>Despublicar</Button>
@@ -314,7 +319,12 @@ export default function ProdutosLojaVirtual({ loja, onVoltar }: { loja: LojaVirt
                     disabled={bloqueado} onClick={() => publicarProduto(produto)}>
                     Publicar
                 </Button>}
-            {precisaEditar && <Button size="small" color="inherit" disabled={bloqueado} onClick={() => editarCadastro(produto.produtoId)}>Editar cadastro</Button>}
+            <Button size="small" color="inherit" aria-label={`Editar cadastro de ${produto.nome}`} disabled={bloqueado} ref={node => {
+                if (node && produtoParaFocar.current === produto.produtoId) {
+                    node.focus();
+                    produtoParaFocar.current = null;
+                }
+            }} onClick={() => editarCadastro(produto.produtoId)}>Editar cadastro</Button>
         </Stack>;
     }
 

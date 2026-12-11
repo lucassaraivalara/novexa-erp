@@ -65,6 +65,14 @@ export type ResultadoPublicacaoLoja = {
 
 export type SituacaoProdutosLoja = "TODOS" | "PUBLICADOS" | "NAO_PUBLICADOS" | "DISPONIVEIS" | "PENDENTES" | "SEM_IMAGEM";
 
+export type ContextoRetornoProdutosLoja = {
+    pagina: number;
+    tamanho: number;
+    busca: string;
+    situacao: SituacaoProdutosLoja;
+    produtoId: number;
+};
+
 export type ResumoProdutosLojaVirtual = {
     publicados: number;
     naoPublicados: number;
