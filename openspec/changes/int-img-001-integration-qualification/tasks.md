@@ -18,10 +18,10 @@
 - [x] 3.1 Verify the release-manifest JAR hash, then run that exact JAR over synthetic V86; verify readiness, Hibernate/Flyway compatibility, the empty cleanup queue, scheduler interval, unchanged references, and new-backend restart.
 - [ ] 3.2 Repeat the rollback with real OCI objects in an authorized isolated bucket; verify byte preservation and safe cleanup.
 - [x] 3.3 Update PROD-IMG-002 OpenSpec status and add INT-IMG-001 qualification records; verify strict OpenSpec validation.
-- [ ] 3.4 Obtain official V86 reservation and integrator review before main integration; verify the recorded migration checksum.
+- [x] 3.4 Check the 15 live remote branches and local candidate refs for V86 collisions; record the integrator's local reservation for gallery V86 and verify SHA-256 `E2FF92C9E02623654EA10E027665C17C1B398099EB8D432AD2E3BEB76CE15C8F`. The reservation is not yet synchronized to shared documentation; no push or merge occurred.
 - [x] 3.5 Run `git diff --check`, create local implementation and qualification commits, and verify no push, merge, or deploy occurred.
 
 ## Workflow follow-up
 
-- Provision and authorize an OCI test bucket/identity before running task 3.2.
-- Keep rollback and publication NO-GO until real object preservation, V86 reservation, and PO approval are complete.
+- Provision and authorize an isolated OCI test runtime, bucket, and identity before running task 3.2; the proposed IAM delete fence and low-volume cost estimate are in the audit addendum.
+- Keep rollback and publication NO-GO until real object preservation, shared reservation synchronization, and final PO approval are complete.
