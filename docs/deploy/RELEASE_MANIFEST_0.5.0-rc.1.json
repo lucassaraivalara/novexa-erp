@@ -14,6 +14,7 @@
       "galleryIntegrationCommit": "e9f3ac057b57c4b98acedcad63ef499ff2dfecc1",
       "uxCommit": "6ccfcdb709545bb3c34a68ae35e35be60be50ea8",
       "candidateMergeCommit": "5453e0ae6791c7e109c2252ebed9b2305a3c12bb",
+      "validationCommit": "cc9904ca",
       "backendVersion": "0.5.0-rc.1",
       "frontendVersion": "0.5.0-rc.1"
     },
