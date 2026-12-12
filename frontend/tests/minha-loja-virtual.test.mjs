@@ -400,7 +400,7 @@ test("atalho do cadastro usa navegação React e mantém a sessão", async t => 
     await expect(popover.getByRole("button", { name: "Editar produto", exact: true })).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(detalhes).toBeFocused();
-    await page.getByRole("button", { name: "Editar cadastro", exact: true }).click();
+    await page.getByRole("button", { name: "Editar cadastro de Produto pendente", exact: true }).click();
 
     await page.waitForURL(`${base}/produtos`);
     await expect(page.getByRole("main").getByRole("heading", { name: "Produtos" })).toBeVisible();

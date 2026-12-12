@@ -17,7 +17,7 @@
 
 - [x] 3.1 Route legacy primary-image upload/removal through the product row lock and synchronize `imagem_path` with the gallery while preserving complements; verify targeted product service and gallery tests.
 - [x] 3.2 Hold the same product lock while checking references and deleting a queued object; verify referenced objects remain and failures keep retry state.
-- [x] 3.3 Add product-row locking and legacy/gallery synchronization to the isolated V86 candidate; verify simultaneous insert, cap, promotion, replacement, removal, contiguity, tenant FK, cascade, and `imagem_path` synchronization with real PostgreSQL 17.6 connections. Official V86 reservation remains an integration prerequisite.
+- [x] 3.3 Add product-row locking and legacy/gallery synchronization to the isolated V86 candidate; verify simultaneous insert, cap, promotion, replacement, removal, contiguity, tenant FK, cascade, and `imagem_path` synchronization with real PostgreSQL 17.6 connections. The final V86 reservation is recorded for `release/0.5.0`; its production application remains pending.
 
 ## 4. Compatibility, documentation, and qualification
 

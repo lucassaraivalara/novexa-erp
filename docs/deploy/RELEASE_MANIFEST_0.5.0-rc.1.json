@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 1,
+  "product": "Novexa ERP + Site-Loja",
+  "release": "0.5.0",
+  "candidate": "0.5.0-rc.1",
+  "state": "NO-GO",
+  "checkedAt": "2026-12-12",
+  "published": false,
+  "repositories": {
+    "erp": {
+      "branch": "release/0.5.0",
+      "baseBranch": "main",
+      "baseCommit": "eff40463bd1c847010504de8b92959b228b4d77a",
+      "galleryIntegrationCommit": "e9f3ac057b57c4b98acedcad63ef499ff2dfecc1",
+      "uxCommit": "6ccfcdb709545bb3c34a68ae35e35be60be50ea8",
+      "candidateMergeCommit": "5453e0ae6791c7e109c2252ebed9b2305a3c12bb",
+      "backendVersion": "0.5.0-rc.1",
+      "frontendVersion": "0.5.0-rc.1"
+    },
+    "siteLoja": {
+      "repository": "separate local repository; no remote configured",
+      "branch": "release/0.5.0",
+      "baseCommit": "1d3cdf3",
+      "galleryCommit": "ae097f86c22e2311aedafa6d9648ac0aa731f774",
+      "mobileValidationCommit": "773fe4b9f079da3f972b0f324e30f9b100e478f5",
+      "packageVersion": "0.0.0"
+    }
+  },
+  "productionObserved": {
+    "erpVercel": {
+      "alias": "novexa-erp.vercel.app",
+      "deploymentId": "dpl_J89wgrSK8WEStiKxNTzKUWwayVz6",
+      "state": "READY",
+      "sourceCommit": "eff40463bd1c847010504de8b92959b228b4d77a"
+    },
+    "siteLojaVercel": {
+      "alias": "site-loja-mustache.vercel.app",
+      "deploymentId": "dpl_95yXa2yFTQSkJsN5zXqRU8nJWzVa",
+      "state": "READY",
+      "source": "CLI deployment; Git SHA unavailable"
+    },
+    "backendOracle": {
+      "lastDocumentedRelease": "0.4.1",
+      "liveVerified": false
+    },
+    "database": {
+      "lastDocumentedBaseline": "PostgreSQL 17.6 / Flyway V85",
+      "liveVerified": false
+    }
+  },
+  "artifacts": {
+    "backendJar": {
+      "path": "backend/novexa-api/target/novexa-api-0.5.0-rc.1.jar",
+      "sha256": "B47281D34F590663ED3569F4E3A4EC5114EDED57507BD651DE6B5A06963CCD24"
+    },
+    "erpFrontend": {
+      "version": "0.5.0-rc.1",
+      "buildFileCount": 113,
+      "sortedRelativePathAndFileSha256ManifestSha256": "6af9e442866918919275296e9ef149cd51dab6deb7b7b69f2a8e8829fabb5d71"
+    },
+    "siteLojaFrontend": {
+      "buildTool": "Vite",
+      "buildFileCount": 175,
+      "sortedRelativePathAndFileSha256ManifestSha256": "af3e9f731be54d3ef92bd72b5dabb3c52ef5b4edee8ceee8d71ffd834ed24cf6",
+      "mainJs": {
+        "file": "assets/index-Cj8rCW0N.js",
+        "sha256": "88FDF411B232CCC43EA3D09017176370CBB1CAFB7D3B3569210F696403E15D2F"
+      },
+      "mainCss": {
+        "file": "assets/index-BF9NovNv.css",
+        "sha256": "BD439D78E0336E26F2CE1E84963372F7A060DC3211A9CCA8FD49507F79E02C7A"
+      }
+    },
+    "rollbackArtifact": {
+      "version": "0.4.1",
+      "exactJarSha256": "ebf4fb7deed816ef59e379b744aefa0360dba7f935bd7f5b1c56228e11f5a3e8",
+      "source": "docs/deploy/RELEASE_MANIFEST_0.4.1.json",
+      "ociBytePreservationProven": false
+    }
+  },
+  "migration": {
+    "version": "V86",
+    "file": "backend/novexa-api/src/main/resources/db/migration/V86__galeria_imagens_produto.sql",
+    "sha256": "E2FF92C9E02623654EA10E027665C17C1B398099EB8D432AD2E3BEB76CE15C8F",
+    "reservedOn": "release/0.5.0",
+    "lastDocumentedProductionBaseline": "V85",
+    "liveFlywayStateVerified": false,
+    "existingPostgres176ConcurrencyEvidence": "5/5 twice; reused from approved isolated runs",
+    "currentFocusedRunPostgresSkips": 2
+  },
+  "validation": {
+    "backendBuild": "PASS: Maven package for 0.5.0-rc.1",
+    "backendFocusedTests": {
+      "run": 55,
+      "passed": 55,
+      "failed": 0,
+      "skipped": 2
+    },
+    "erpFrontendBuild": "PASS: TypeScript + Vite",
+    "erpFrontendFullSuite": {
+      "total": 864,
+      "passed": 857,
+      "failed": 2,
+      "skipped": 5,
+      "knownBaselineFailures": [
+        "produto-fornecedor.test.mjs:201 — stale Saldo atual label assertion",
+        "produto-fornecedor.test.mjs:422 — responsive layout timeout"
+      ]
+    },
+    "erpGalleryPlaywright": "PASS: 9/9 synthetic scenarios",
+    "uxLojaPlaywright": "PASS: 3/3 focused scenarios; build and changed-file lint passed",
+    "siteLojaBuildAndTypechecks": "PASS: app/node TypeScript checks and Vite build; output isolated to temporary directory",
+    "siteLojaProviderTests": "PASS: 3/3",
+    "siteLojaPlaywright": "PASS: 4/4 synthetic scenarios including 390 px mobile viewport",
+    "openSpecStrict": "PASS: all five ERP changes and Site-Loja site-img-001 change"
+  },
+  "reusedQualification": {
+    "postgres176MigrationConcurrency": "5/5 passed in two approved isolated runs",
+    "exact041JarSyntheticV86": "Hibernate/Flyway/readiness and reference preservation passed; does not test OCI bytes"
+  },
+  "homologation": {
+    "ociObjectStorage": "NOT RUN: no authorized isolated runtime, bucket, or instance principal configured",
+    "uploadReadReplaceDelete": "PENDING isolated OCI test",
+    "companyAndStoreIsolation": "PENDING isolated OCI test",
+    "objectAndReferencePreservation": "PENDING isolated OCI test",
+    "rollbackWithRealObjectBytes": "PENDING isolated OCI test using exact 0.4.1 JAR",
+    "freshProductionBackupAndIsolatedRestore": "PENDING immediately before any authorized publication",
+    "productionBackendAndFlywayReadOnlyCheck": "PENDING; OCI access unavailable in this session",
+    "finalProductOwnerApproval": "PENDING"
+  },
+  "goNoGo": {
+    "decision": "NO-GO",
+    "blockingGates": [
+      "Reconfirm Oracle backend, PostgreSQL, and live Flyway state through authorized read-only access.",
+      "Provide an authorized isolated OCI runtime, private novexa-image-test-* bucket, instance principal, region, namespace, quota, and budget approval; run storage and API integration tests.",
+      "Prove byte preservation, reference stability, and cleanup fencing during rollback with the exact 0.4.1 artifact on synthetic V86 data.",
+      "Create a fresh no-prune production backup and validate full restore on isolated PostgreSQL 17.6 before the deployment window.",
+      "Resolve or explicitly accept the two documented baseline failures in produto-fornecedor.test.mjs.",
+      "Obtain explicit final Product Owner GO approval for this candidate and deployment sequence."
+    ],
+    "operationalInstructions": "See RELEASE_CONSOLIDATION_0.5.0.md and HOMOLOGACAO_OCI_0.5.0.md"
+  },
+  "safety": {
+    "productionTestsExecuted": false,
+    "billableInfrastructureProvisioned": false,
+    "productionDataOrObjectsMutated": false,
+    "deployOrMainPushExecuted": false
+  }
+}

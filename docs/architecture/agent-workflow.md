@@ -98,7 +98,7 @@ O integrador designado é o responsável pela reserva de números e integração
 
 Antes de criar uma migration, liste as existentes em `backend/novexa-api/src/main/resources/db/migration/` e confira o baseline de integração e as reservas de tarefas em andamento. Nunca presuma que um número está livre.
 
-- Mantenha uma única reserva ativa de migration por vez, coordenada pelo responsável.
+- Mantenha uma única reserva ativa de migration por vez, coordenada pelo responsável e conferida no [registro compartilhado de reservas](../development/MIGRATION_RESERVATIONS.md).
 - Registre número, objetivo, responsável e branch na entrega/coordenação da tarefa antes de criar o arquivo.
 - Nunca altere uma migration já aplicada nem crie duas com o mesmo número.
 - Se houver disputa de numeração, pare antes de criar a migration e coordene a resolução.

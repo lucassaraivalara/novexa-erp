@@ -9,7 +9,22 @@ O gerenciamento de imagens SHALL preservar os dados e validações do produto, m
 - **WHEN** o produto é salvo e um dos uploads de imagem falha
 - **THEN** o produto e as imagens aceitas permanecem válidos, a interface identifica o arquivo falho e permite repetir somente esse upload
 
-## ADDED Requirements
+### Requirement: Compatibilidade da imagem principal e listagens
+O sistema SHALL manter `imagem_path`, DTOs e URLs legados sincronizados com a principal. PDV, estoque, listagens administrativas e catálogo público SHALL continuar lendo apenas a imagem principal; complementares SHALL ser consultadas sob demanda.
+
+#### Scenario: Cliente legado consulta produto
+- **WHEN** um consumidor legado consulta produto ou catálogo
+- **THEN** recebe a principal no contrato existente e não carrega imagens complementares
+
+#### Scenario: Migração de produto existente
+- **WHEN** V86 candidata executa o backfill em produto com `imagem_path`
+- **THEN** uma linha principal é criada referenciando a chave existente, sem nova leitura, upload, cópia ou exclusão de objeto
+
+#### Scenario: Reexecução segura
+- **WHEN** o backfill é executado novamente
+- **THEN** não cria duplicatas nem altera chaves ou posições já reconciliadas
+
+## MODIFIED Requirements
 
 ### Requirement: Galeria do produto mestre
 O cadastro SHALL manter até três imagens por produto mestre: uma principal e até duas complementares, com ordem persistente. A primeira imagem anexada SHALL ser a principal. Kits e Combos SHALL manter imagens próprias; componentes não fornecem imagens herdadas.
@@ -66,21 +81,6 @@ Toda operação SHALL autorizar e confirmar a propriedade empresarial do produto
 #### Scenario: Produto publicado em várias lojas
 - **WHEN** uma imagem do produto mestre é alterada
 - **THEN** a mesma galeria atualizada fica disponível às lojas onde o produto segue elegível, sem duplicação por loja ou mudança de elegibilidade
-
-### Requirement: Compatibilidade da imagem principal e listagens
-O sistema SHALL manter `imagem_path`, DTOs e URLs legados sincronizados com a principal. PDV, estoque, listagens administrativas e catálogo público SHALL continuar lendo apenas a imagem principal; complementares SHALL ser consultadas sob demanda.
-
-#### Scenario: Cliente legado consulta produto
-- **WHEN** um consumidor legado consulta produto ou catálogo
-- **THEN** recebe a principal no contrato existente e não carrega imagens complementares
-
-#### Scenario: Migração de produto existente
-- **WHEN** V86 candidata executa o backfill em produto com `imagem_path`
-- **THEN** uma linha principal é criada referenciando a chave existente, sem nova leitura, upload, cópia ou exclusão de objeto
-
-#### Scenario: Reexecução segura
-- **WHEN** o backfill é executado novamente
-- **THEN** não cria duplicatas nem altera chaves ou posições já reconciliadas
 
 ### Requirement: Consulta pública aditiva da galeria
 O ERP SHALL expor consulta sob demanda GET /v1/public/lojas/{publicId}/catalogo/produtos/{productRef}/imagens, validando loja ativa, empresa, publicação e a elegibilidade vigente antes de fornecer URLs. A resposta SHALL manter a listagem existente sem complementares, ocultar referências internas e respeitar os controles, cache e expiração aplicáveis à origem da imagem.

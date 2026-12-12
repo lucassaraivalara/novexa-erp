@@ -4,6 +4,12 @@ Hotfix publicado após autorização final do PO: tag/commit funcional `0.4.1` /
 
 **Base para demais frentes:** incorporar o hotfix integrado na main antes de publicar UX-LOJA-001/PROD-IMG-001, preservando alterações locais e sem reaplicar migrations. Essas funcionalidades e Site-Loja não compõem 0.4.1.
 
+## Candidata isolada 0.5.0-rc.1 — 12/12/2026
+
+O branch ERP `release/0.5.0` foi criado sobre a `main` remota `eff40463bd1c847010504de8b92959b228b4d77a` e reúne a galeria PROD-IMG-001/002, a edição contextual UX-LOJA-001 e o registro de reserva candidata V86. O Site-Loja é repositório separado: commit funcional `ae097f86c22e2311aedafa6d9648ac0aa731f774` e validação móvel `773fe4b9f079da3f972b0f324e30f9b100e478f5`, base `1d3cdf3`, branch local `release/0.5.0`. A candidata ERP e o Site-Loja ainda não foram enviados à main nem publicados.
+
+A candidata permanece **NO-GO**: ERP Vercel foi reconfirmado READY em `eff40463`; Site-Loja Vercel permanece READY via CLI, sem SHA de origem. Oracle/PostgreSQL de produção não foram consultados ao vivo; homologação de Object Storage e rollback operacional com bytes OCI reais, backup/restauração pré-publicação e aprovação final específica do PO continuam pendentes. `npm test` teve duas falhas de baseline em `produto-fornecedor.test.mjs` (857/864 passaram, cinco skips). Nenhum teste usou produção nem provisionou recurso faturável. Consulte [consolidação](../deploy/RELEASE_CONSOLIDATION_0.5.0.md), [manifesto RC](../deploy/RELEASE_MANIFEST_0.5.0-rc.1.json) e [roteiro de homologação OCI isolada](../deploy/HOMOLOGACAO_OCI_0.5.0.md).
+
 ## Histórico da preparação da 0.4.1
 
 ## Hotfix BUG-EST-001 — candidata 0.4.1 (10/12/2026)
