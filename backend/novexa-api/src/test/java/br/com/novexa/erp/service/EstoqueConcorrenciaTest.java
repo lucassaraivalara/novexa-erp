@@ -237,33 +237,57 @@ class EstoqueConcorrenciaTest {
 
     @ParameterizedTest
     @CsvSource({"false,false", "false,true", "true,false", "true,true"})
-    void cadastroAntigoNaoSobrescreveEntradaCommitada(boolean transacaoExterna, boolean inativar) throws Exception {
-        var cadastroLeuSaldoAntigo = new CountDownLatch(1);
-        var entradaCommitada = new CountDownLatch(1);
-        // Pausa APOS a leitura real, sem substituir entidades, consultas ou persistencia.
-        doAnswer(invocation -> {
-            Object resultado = invocation.callRealMethod();
-            cadastroLeuSaldoAntigo.countDown();
-            aguardar(entradaCommitada);
-            return resultado;
-        }).when(cadastro).buscarPorId(produtoId, empresaId);
+    void cadastroConcorrenteNaoSobrescreveEntradaCommitada(boolean transacaoExterna, boolean inativar) throws Exception {
+        Runnable alterar = () -> {
+            if (inativar) cadastro.inativar(produtoId, empresaId, usuarioId);
+            else cadastro.atualizar(produtoId, dadosCadastrais(), empresaId);
+        };
 
-        try (var workers = Executors.newFixedThreadPool(2)) {
-            Future<?> edicao = workers.submit(() -> {
-                Runnable alterar = () -> {
-                    if (inativar) cadastro.inativar(produtoId, empresaId, usuarioId);
-                    else cadastro.atualizar(produtoId, dadosCadastrais(), empresaId);
-                };
-                if (transacaoExterna) transacao().executeWithoutResult(status -> alterar.run());
-                else alterar.run();
-            });
-            try {
-                aguardar(cadastroLeuSaldoAntigo);
-                workers.submit(() -> movimentar(TipoMovimentacaoEstoque.ENTRADA, "5"))
-                        .get(10, TimeUnit.SECONDS);
-            } finally {
-                entradaCommitada.countDown();
+        if (inativar) {
+            var cadastroLeuSaldoAntigo = new CountDownLatch(1);
+            var entradaCommitada = new CountDownLatch(1);
+            // Inativação ainda lê pelo helper antes da gravação; força a entrada nesse intervalo.
+            doAnswer(invocation -> {
+                Object resultado = invocation.callRealMethod();
+                cadastroLeuSaldoAntigo.countDown();
+                aguardar(entradaCommitada);
+                return resultado;
+            }).when(cadastro).buscarPorId(produtoId, empresaId);
+
+            try (var workers = Executors.newFixedThreadPool(2)) {
+                Future<?> edicao = workers.submit(() -> {
+                    if (transacaoExterna) transacao().executeWithoutResult(status -> alterar.run());
+                    else alterar.run();
+                });
+                try {
+                    aguardar(cadastroLeuSaldoAntigo);
+                    workers.submit(() -> movimentar(TipoMovimentacaoEstoque.ENTRADA, "5"))
+                            .get(10, TimeUnit.SECONDS);
+                } finally {
+                    entradaCommitada.countDown();
+                    edicao.get(10, TimeUnit.SECONDS);
+                }
+            }
+        } else {
+            // Atualização adquire lock pessimista; inicie as duas transações simultaneamente.
+            var preparados = new CountDownLatch(2);
+            var iniciar = new CountDownLatch(1);
+            try (var workers = Executors.newFixedThreadPool(2)) {
+                Future<?> edicao = workers.submit(() -> {
+                    preparados.countDown();
+                    aguardar(iniciar);
+                    if (transacaoExterna) transacao().executeWithoutResult(status -> alterar.run());
+                    else alterar.run();
+                });
+                Future<?> movimento = workers.submit(() -> {
+                    preparados.countDown();
+                    aguardar(iniciar);
+                    movimentar(TipoMovimentacaoEstoque.ENTRADA, "5");
+                });
+                aguardar(preparados);
+                iniciar.countDown();
                 edicao.get(10, TimeUnit.SECONDS);
+                movimento.get(10, TimeUnit.SECONDS);
             }
         }
 

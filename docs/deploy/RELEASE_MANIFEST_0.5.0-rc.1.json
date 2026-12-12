@@ -74,6 +74,12 @@
     "rollbackArtifact": {
       "version": "0.4.1",
       "exactJarSha256": "ebf4fb7deed816ef59e379b744aefa0360dba7f935bd7f5b1c56228e11f5a3e8",
+      "localPathFromErpWorkspace": ".worktrees/bug-est-001/backend/novexa-api/target/novexa-api-0.4.1.jar",
+      "byteLength": 76848053,
+      "sha256VerifiedAt": "2026-12-12",
+      "qualifiedImage": "novexa-api:0.4.1-640b97b0",
+      "qualifiedImageId": "sha256:1b6239a0f97bca349137a9fbedf271085002c7196ac33fcbe8fddbf9cf126e44",
+      "qualifiedImageArchiveSha256": "b849a1d3fadcb54372e0867d741abca9544da628ddf7aa5b8c6db0a16c8e7164",
       "source": "docs/deploy/RELEASE_MANIFEST_0.4.1.json",
       "ociBytePreservationProven": false
     }
@@ -96,15 +102,25 @@
       "failed": 0,
       "skipped": 2
     },
+    "backendFullSuite": {
+      "command": "mvn -o -Dmaven.compiler.fork=true test",
+      "total": 3363,
+      "passed": 2097,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 1266,
+      "environment": "Offline full suite; PostgreSQL integration tests skipped because Docker daemon was unavailable",
+      "concurrencyTestReconciliation": "Updated stale test barrier to match the pessimistic-lock repository read; focused class 15/15 passed"
+    },
     "erpFrontendBuild": "PASS: TypeScript + Vite",
     "erpFrontendFullSuite": {
       "total": 864,
-      "passed": 857,
-      "failed": 2,
+      "passed": 859,
+      "failed": 0,
       "skipped": 5,
-      "knownBaselineFailures": [
-        "produto-fornecedor.test.mjs:201 — stale Saldo atual label assertion",
-        "produto-fornecedor.test.mjs:422 — responsive layout timeout"
+      "resolvedBaselineFailures": [
+        "Fornecedor duplication expected the edit-form label Saldo atual instead of the current Saldo após cadastro label; corrected the expected label.",
+        "Responsive test waited for opacity 1 on all MUI dialog/backdrop nodes, including a hidden nested backdrop; now waits for dialog visibility while retaining focus, overflow, save-button, and page-error assertions."
       ]
     },
     "erpGalleryPlaywright": "PASS: 9/9 synthetic scenarios",
@@ -132,10 +148,10 @@
     "decision": "NO-GO",
     "blockingGates": [
       "Reconfirm Oracle backend, PostgreSQL, and live Flyway state through authorized read-only access.",
+      "Run PostgreSQL-gated backend integration and Flyway validation in the isolated PostgreSQL 17.6 environment; Docker was unavailable for this full-suite run.",
       "Provide an authorized isolated OCI runtime, private novexa-image-test-* bucket, instance principal, region, namespace, quota, and budget approval; run storage and API integration tests.",
       "Prove byte preservation, reference stability, and cleanup fencing during rollback with the exact 0.4.1 artifact on synthetic V86 data.",
       "Create a fresh no-prune production backup and validate full restore on isolated PostgreSQL 17.6 before the deployment window.",
-      "Resolve or explicitly accept the two documented baseline failures in produto-fornecedor.test.mjs.",
       "Obtain explicit final Product Owner GO approval for this candidate and deployment sequence."
     ],
     "operationalInstructions": "See RELEASE_CONSOLIDATION_0.5.0.md and HOMOLOGACAO_OCI_0.5.0.md"

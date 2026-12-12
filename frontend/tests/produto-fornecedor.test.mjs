@@ -216,7 +216,7 @@ test("duplicar revisa dados, limpa identificadores e cria novo produto sem tocar
         await expect(d.getByRole("radio", { name: "Gerar automaticamente" })).toBeChecked();
         await expect(d.getByRole("textbox", { name: "Código interno" })).toHaveCount(0);
         await aba(d, "Preços e estoque");
-        await expect(d.getByText("Saldo atual:")).toBeVisible();
+        await expect(d.getByText("Saldo após cadastro:")).toBeVisible();
         await d.getByRole("button", { name: "Criar produto" }).click();
         await expect(d).toHaveCount(0);
         const criacao = gravacoes(e).at(-1);
@@ -424,10 +424,10 @@ test("fornecedor e ações do formulário ficam acessíveis em desktop, notebook
         const e = novoEstado(), p = await abrir(e, { width, height }); const erros = []; p.on("pageerror", error => erros.push(error.message));
         try {
             const d = await editar(p); await aba(d, "Fornecedores"); const campo = d.getByRole("combobox", { name: "Fornecedor principal", exact: true });
+            await expect(d).toBeVisible();
             await campo.scrollIntoViewIfNeeded(); await campo.focus(); await expect(campo).toBeFocused();
             assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
             assert.ok(await d.evaluate(el => el.scrollWidth <= el.getBoundingClientRect().width + 1));
-            await p.waitForFunction(() => [...document.querySelectorAll(".MuiDialog-container, .MuiBackdrop-root")].every(el => getComputedStyle(el).opacity === "1"));
             if (process.env.NOVEXA_PRODUTO_FORNECEDOR_SCREENSHOTS) await p.screenshot({ path: `node_modules/.novexa-produto-fornecedor-validation/form-${width}-${height}.png` });
             await d.getByRole("button", { name: "Salvar alterações", exact: true }).scrollIntoViewIfNeeded();
             await expect(d.getByRole("button", { name: "Salvar alterações", exact: true })).toBeVisible(); assert.deepEqual(erros, []);
