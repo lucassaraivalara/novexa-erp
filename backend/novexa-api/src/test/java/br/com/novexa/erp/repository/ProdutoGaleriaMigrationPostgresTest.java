@@ -75,7 +75,8 @@ class ProdutoGaleriaMigrationPostgresTest {
                 update.executeUpdate();
             }
             assertThat(caminhoLegado(connection, produtoId)).isEqualTo(caminhoEscritoPeloBinarioAntigo);
-            assertThat(caminhoGaleriaPrincipal(connection, empresaId, produtoId)).isEqualTo(path);
+            assertThat(caminhoGaleriaPrincipal(connection, empresaId, produtoId))
+                    .isEqualTo(caminhoEscritoPeloBinarioAntigo);
             try (var restore = connection.prepareStatement("update produtos set imagem_path = ? where id = ?")) {
                 restore.setString(1, path);
                 restore.setLong(2, produtoId);

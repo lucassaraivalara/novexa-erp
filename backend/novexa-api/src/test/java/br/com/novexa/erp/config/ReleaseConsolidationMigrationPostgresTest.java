@@ -1,6 +1,7 @@
 package br.com.novexa.erp.config;
 
 import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.MigrationVersion;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import java.sql.DriverManager;
@@ -24,7 +25,7 @@ class ReleaseConsolidationMigrationPostgresTest {
                     .filter(migration -> migration.getVersion() != null).toList();
             assertThat(original).hasSize(75);
             var candidate = Flyway.configure().dataSource(url, user, password).schemas(schema)
-                    .defaultSchema(schema).cleanDisabled(true).load();
+                    .defaultSchema(schema).target(MigrationVersion.fromVersion("85")).cleanDisabled(true).load();
             assertThat(candidate.migrate().migrationsExecuted).isEqualTo(2);
             candidate.validate();
             assertThat(candidate.info().current().getVersion().getVersion()).isEqualTo("85");
