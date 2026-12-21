@@ -1,3 +1,10 @@
+# Release 0.5.0 publicada — 21/12/2026
+
+Backend novexa-api:0.5.0-a8302329 (ARM64, image ID sha256:9c8397d152b60edd889467afd3ed9c11c9fe5ddafbff99b17415b4d3b539f0f5) saudável, zero reinícios, health/readiness/liveness 200. Flyway V86, 78 sucessos, zero falhas, checksum 772778434; PostgreSQL 17.6. Backup imediato restaurado integralmente no clone e candidata validada; ver PUBLICACAO_0.5.0_2026-12-21.md e manifesto. Código ERP publicado f549c969 (funcional 62697b7c, fechamento a8302329); Site-Loja 773fe4b9. Deployment ERP dpl_Ex2HR6rrr9WqPNDP9hpKVhtuJb3X e Site dpl_6ngNtsQxUgPPMWGuHYpt1NHgUxyh READY; domínios oficiais HTTP200 e hashes principais conferidos. A versão interna 0.5.0-rc.1 foi preservada nos artefatos exatos qualificados; a versão de produto promovida é 0.5.0.
+
+O PO autorizou expressamente publicar aceitando que integração OCI real e preservação dos arquivos no rollback NÃO FORAM HOMOLOGADAS; esses testes não estão aprovados. Rollback binário preparado para 0.4.1 mantendo V86, sem downgrade ou restore automático; congelar operações de imagens e impedir limpeza até reconciliação. Alterações e arquivos preexistentes foram preservados. Quadro pós-publicação em WORKTREES_POS_0.5.0_2026-12-21.md e plano GOV em PLANO_GOV_RELEASE_POS_0.5.0.md.
+
+As seções antigas abaixo são registros históricos da preparação e não substituem este estado de publicação.
 ## Produção 0.4.1 publicada — BUG-EST-001 (10/12/2026)
 
 Hotfix publicado após autorização final do PO: tag/commit funcional `0.4.1` / `640b97b0`; integração na main `1d4666ea`. Backend ARM64 `novexa-api:0.4.1-640b97b0`, healthy/readiness 200, zero reinícios/OOM/erros na amostra; frontend Vercel `dpl_BPgynmPh71UY7viUjoNScQhTNZor` READY. Flyway V85 e 77 checksums preservados; sem migration. Backup fresco restaurado integralmente em clone privado na VM; candidata e rollback 0.4.0 com readiness 200. Sem teste de movimentação produtiva. [Manifesto verificável](../deploy/RELEASE_MANIFEST_0.4.1.json).

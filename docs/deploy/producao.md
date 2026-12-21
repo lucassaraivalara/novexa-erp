@@ -1,3 +1,7 @@
+# Publicação 0.5.0 — 21/12/2026
+
+Galeria de imagens ERP/Site-Loja e edição contextual publicadas. Backend ARM64 novexa-api:0.5.0-a8302329 healthy/readiness200; PostgreSQL 17.6/Flyway V86 (78/0, checksum 772778434). ERP e Site-Loja READY, domínios HTTP200, hashes principais conferidos. Backup imediato restaurado integralmente, V86 e candidata validadas no clone. OCI real e preservação de arquivos no rollback não homologadas, risco expressamente aceito pelo PO. [Evidências e rollback](PUBLICACAO_0.5.0_2026-12-21.md).
+
 ## Publicação 0.4.1 — BUG-EST-001, 10/12/2026
 
 Autorizada pelo PO e publicada. Backend ARM64 `novexa-api:0.4.1-640b97b0`, JAR `ebf4fb7deed816ef59e379b744aefa0360dba7f935bd7f5b1c56228e11f5a3e8`; frontend READY `dpl_BPgynmPh71UY7viUjoNScQhTNZor`, integração main `1d4666ea`, tag funcional `0.4.1` em `640b97b0`. Sem migration, V85/77 checksums intactos. Backup SHA-256 `c0148bd30874fb942c30d4741cf1edcd56c4f5c08469ba2fde3459c67b460dbb`, restore privado na VM e rollback 0.4.0 aprovados; somente imagem trocada no Compose. Readiness/liveness 200, proteção 401, CORS/SPA 200, bundle 0.4.1/API corretos. Nenhuma movimentação produtiva. [Manifesto e recuperação](RELEASE_MANIFEST_0.4.1.json).

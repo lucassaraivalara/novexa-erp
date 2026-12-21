@@ -1,3 +1,9 @@
+# 0.5.0 — 2026-12-21
+
+- Galeria de até três imagens por produto com integridade V86 e consulta sob demanda no Site-Loja.
+- Edição contextual de produtos com restauração de loja, filtros, página e foco.
+- Integração OCI real e preservação de arquivos em rollback não homologadas; publicação autorizada pelo PO com aceitação expressa dessa limitação.
+
 ## 0.4.1 — 2026-12-10
 
 - BUG-EST-001: ajuste contextual aceita regularizar saldo anterior negativo, preservando referência concorrente e validação do saldo final.

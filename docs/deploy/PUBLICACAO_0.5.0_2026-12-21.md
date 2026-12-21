@@ -29,3 +29,7 @@ Backend promovido para novexa-api:0.5.0-a8302329, image ID sha256:9c8397d152b60e
 A cadeia de 22 arquivos Compose foi preservada, com override exclusivo de imagem e SPRING_FLYWAY_TARGET=86. A variável histórica NOVEXA_V79_TARGET=79 é exigida para interpolação de arquivo antigo, mas o alvo final é 86. Referências completas estão em compose.publish.args.json e compose.rollback.args.json no diretório exclusivo da publicação. Rollback deve manter alvo 86, sem downgrade/restauração automática; congelar escritas de imagem e impedir limpeza conforme plano.
 
 Estado: backend publicado e verificado; frontends e organização ainda em execução. OCI real e preservação dos bytes no rollback continuam NÃO HOMOLOGADOS e aceitos expressamente pelo PO.
+
+## Publicação concluída e verificada
+
+ERP dpl_Ex2HR6rrr9WqPNDP9hpKVhtuJb3X e Site-Loja dpl_6ngNtsQxUgPPMWGuHYpt1NHgUxyh READY nos domínios oficiais. JS/CSS principais correspondem integralmente aos hashes do manifesto. API produtiva compilada no ERP confirmada como https://163-176-231-214.sslip.io; readiness HTTPS e /minha-loja-virtual retornaram 200. Não foi realizado fluxo autenticado/comercial ou teste de bucket OCI. Backup imediato integralmente restaurado e V86/78/0 no clone; clone parado após qualificação, sem remoção. Rollback binário validado em config mantendo alvo 86: compose.rollback-v86.yml e compose.rollback-v86.args.json no diretório da publicação; não executado. Manifesto final, inventários e plano GOV acompanham este registro. Capturas e árvores alheias preservadas.
