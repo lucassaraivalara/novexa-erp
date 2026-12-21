@@ -35,6 +35,7 @@
 - Provision an isolated OCI bucket/identity and test real object read, delete, retry, and rollback behavior.
 - For operational rollback, freeze image writes, drain and verify the cleanup queue empty before starting 0.4.1; the legacy cleanup scheduler does not query complementary gallery references.
 - Obtain an authorized OCI test identity and isolated bucket before OCI homologation.
+- RC-050 final PO direction (2026-12-20): do not execute the real OCI object or rollback test in release 0.5.0 and do not request more compartment/runtime/identity/policy inventory. The bucket `novexa-image-test-v80-20261127` is known, but the test identity and production write/delete denial are unverified. Tasks 4.3.1 and real-byte rollback remain pending/NO-GO for the PO's express publication risk decision.
 
 ## Qualification record — 2026-12-10
 

@@ -18,6 +18,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class OracleObjectStorageIntegrationTest {
+    private static final String BUCKET_TESTE = "novexa-image-test-v80-20261127";
+    private static final String NAMESPACE_TESTE = "gr5dyfbsky1p";
+    private static final String REGIAO_TESTE = "sa-saopaulo-1";
+
     @Test
     void enviaLeEExcluiObjetoEmBucketDeTesteExistente() {
         assumeTrue("true".equalsIgnoreCase(System.getenv("OCI_OBJECT_STORAGE_IT")),
@@ -26,11 +30,9 @@ class OracleObjectStorageIntegrationTest {
         String bucket = System.getenv("OCI_IMAGE_TEST_BUCKET");
         String namespace = System.getenv("OCI_IMAGE_TEST_NAMESPACE");
         String region = System.getenv("OCI_IMAGE_TEST_REGION");
-        assumeTrue(bucket != null && bucket.startsWith("novexa-image-test-")
-                        && !"novexa-produto-imagens".equals(bucket),
-                "O bucket de integração deve começar com novexa-image-test- e nunca ser o bucket de produção.");
-        assumeTrue(namespace != null && !namespace.isBlank() && region != null && !region.isBlank(),
-                "Informe namespace e região do bucket OCI isolado.");
+        if (!BUCKET_TESTE.equals(bucket) || !NAMESPACE_TESTE.equals(namespace) || !REGIAO_TESTE.equals(region)) {
+            throw new IllegalStateException("OCI de teste só pode apontar ao destino isolado aprovado.");
+        }
 
         ObjectStorageClient client = ObjectStorageClient.builder()
                 .build(InstancePrincipalsAuthenticationDetailsProvider.builder().build());

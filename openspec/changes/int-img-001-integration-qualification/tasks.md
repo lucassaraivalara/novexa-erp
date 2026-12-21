@@ -23,5 +23,10 @@
 
 ## Workflow follow-up
 
-- Provision and authorize an isolated OCI test runtime, bucket, and identity before running task 3.2; the proposed IAM delete fence and low-volume cost estimate are in the audit addendum.
+- Task 3.2 remains pending. By final PO direction, do not run OCI bucket or real-byte rollback tests in release 0.5.0.
 - Keep rollback and publication NO-GO until real object preservation, shared reservation synchronization, and final PO approval are complete.
+
+## RC-050-OCI-001 final direction — 2026-12-20
+
+- The PO closed the OCI investigation for this release: do not request additional compartment, runtime, identity, or policy inventory and do not provision resources. The bucket `novexa-image-test-v80-20261127` was identified, but test identity and denial of production-bucket writes/deletes remain unverified.
+- Exact bucket/namespace/region guards compile and fail closed before OCI client creation on a mismatch. No OCI storage/API or real-byte rollback test ran. Keep these risks visible as unhomologated/NO-GO for the PO's express publication decision.

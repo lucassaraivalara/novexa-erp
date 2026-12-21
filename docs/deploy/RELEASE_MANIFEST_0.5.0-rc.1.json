@@ -4,7 +4,7 @@
   "release": "0.5.0",
   "candidate": "0.5.0-rc.1",
   "state": "NO-GO",
-  "checkedAt": "2026-12-12",
+  "checkedAt": "2026-12-20",
   "published": false,
   "repositories": {
     "erp": {
@@ -15,6 +15,7 @@
       "uxCommit": "6ccfcdb709545bb3c34a68ae35e35be60be50ea8",
       "candidateMergeCommit": "5453e0ae6791c7e109c2252ebed9b2305a3c12bb",
       "validationCommit": "cc9904ca",
+      "candidateCodeHead": "62697b7c1841faee352743278f36e24d214ef98c",
       "backendVersion": "0.5.0-rc.1",
       "frontendVersion": "0.5.0-rc.1"
     },
@@ -24,10 +25,12 @@
       "baseCommit": "1d3cdf3",
       "galleryCommit": "ae097f86c22e2311aedafa6d9648ac0aa731f774",
       "mobileValidationCommit": "773fe4b9f079da3f972b0f324e30f9b100e478f5",
+      "candidateHead": "773fe4b9f079da3f972b0f324e30f9b100e478f5",
       "packageVersion": "0.0.0"
     }
   },
   "productionObserved": {
+    "verifiedAt": "2026-12-14",
     "erpVercel": {
       "alias": "novexa-erp.vercel.app",
       "deploymentId": "dpl_J89wgrSK8WEStiKxNTzKUWwayVz6",
@@ -42,11 +45,34 @@
     },
     "backendOracle": {
       "lastDocumentedRelease": "0.4.1",
-      "liveVerified": false
+      "liveVerified": true,
+      "verifiedAt": "2026-12-20",
+      "version": "0.4.1",
+      "container": "novexa-api",
+      "image": "novexa-api:0.4.1-640b97b0",
+      "imageId": "sha256:1b6239a0f97bca349137a9fbedf271085002c7196ac33fcbe8fddbf9cf126e44",
+      "health": "Docker healthy; liveness/readiness HTTP 200; zero restarts observed",
+      "host": "novexa-server; Ubuntu 20.04.6; aarch64; VM.Standard.A1.Flex; 2 vCPU; 12,227,820 KiB RAM",
+      "objectStorageConfig": {
+        "region": "sa-saopaulo-1",
+        "namespace": "gr5dyfbsky1p",
+        "bucket": "novexa-produto-imagens",
+        "bucketPurpose": "production; prohibited for candidate tests",
+        "authentication": "Instance Principals configured by prod profile; effective IAM policy not independently enumerated"
+      }
     },
     "database": {
       "lastDocumentedBaseline": "PostgreSQL 17.6 / Flyway V85",
-      "liveVerified": false
+      "liveVerified": true,
+      "verifiedAt": "2026-12-14",
+      "postgresVersion": "17.6",
+      "flywayCurrentVersion": "85",
+      "flywayHistoryRows": 77,
+      "successfulRows": 77,
+      "failedRows": 0,
+      "v86Rows": 0,
+      "candidateSourceChecksumComparisons": "77/77 matched",
+      "access": "supabase-novexa-prod; supabase_read_only_user; transaction_read_only=on"
     }
   },
   "artifacts": {
@@ -57,12 +83,22 @@
     "erpFrontend": {
       "version": "0.5.0-rc.1",
       "buildFileCount": 113,
-      "sortedRelativePathAndFileSha256ManifestSha256": "6af9e442866918919275296e9ef149cd51dab6deb7b7b69f2a8e8829fabb5d71"
+      "sortedRelativePathAndFileSha256ManifestSha256": "f2e7c957b8ca705e5aff04904949f290dc0571cd34832601d0ae82a8855d9a97",
+      "manifestCanonicalization": "UTF-8 without BOM; paths sorted with ordinal comparison; one '<relative-path> <uppercase-file-SHA256>\\n' entry per file",
+      "mainJs": {
+        "file": "assets/index-DQTB7rLS.js",
+        "sha256": "ECAA22BA42546529CE5B85B0985B50F4FC3F84A9B26477095A0C7B133A39A2C9"
+      },
+      "mainCss": {
+        "file": "assets/index-CAVSHSnZ.css",
+        "sha256": "296943604AE5E790A2A811E148C7C12D55B0B7088DABAA97DF214C853FBD5303"
+      }
     },
     "siteLojaFrontend": {
       "buildTool": "Vite",
       "buildFileCount": 175,
-      "sortedRelativePathAndFileSha256ManifestSha256": "af3e9f731be54d3ef92bd72b5dabb3c52ef5b4edee8ceee8d71ffd834ed24cf6",
+      "sortedRelativePathAndFileSha256ManifestSha256": "0ccb5e4bd08fc04b5825172b8de15df1853d4fdb77d7d7901c9d226e39df8126",
+      "manifestCanonicalization": "UTF-8 without BOM; paths sorted with ordinal comparison; one '<relative-path> <uppercase-file-SHA256>\\n' entry per file",
       "mainJs": {
         "file": "assets/index-Cj8rCW0N.js",
         "sha256": "88FDF411B232CCC43EA3D09017176370CBB1CAFB7D3B3569210F696403E15D2F"
@@ -91,17 +127,84 @@
     "sha256": "E2FF92C9E02623654EA10E027665C17C1B398099EB8D432AD2E3BEB76CE15C8F",
     "reservedOn": "release/0.5.0",
     "lastDocumentedProductionBaseline": "V85",
-    "liveFlywayStateVerified": false,
+    "liveFlywayStateVerified": true,
+    "formalReservationConfirmedOn": "2026-12-14",
+    "remoteBranchConflictCheck": "15 remote branches checked; no V86__*.sql found; no V86 issue or pull request found",
+    "candidateFlywayCrc32Checksum": 772778434,
+    "appliedChecksumComparisons": "77/77 matched candidate migration sources",
     "existingPostgres176ConcurrencyEvidence": "5/5 twice; reused from approved isolated runs",
-    "currentFocusedRunPostgresSkips": 2
+    "currentFocusedRunPostgresSkips": 0
   },
   "validation": {
     "backendBuild": "PASS: Maven package for 0.5.0-rc.1",
+    "backendTestSourceCompileAfterOciGuard": {
+      "checkedAt": "2026-12-20",
+      "command": "mvnw -o -Dmaven.compiler.fork=true -DskipTests test-compile",
+      "result": "PASS: 188 test sources compiled; no tests executed"
+    },
     "backendFocusedTests": {
       "run": 55,
       "passed": 55,
       "failed": 0,
-      "skipped": 2
+      "skipped": 2,
+      "checkedAt": "2026-12-14",
+      "note": "Historical focused run; its two PostgreSQL skips were cleared by backendPostgresReleaseGate on 2026-12-20."
+    },
+    "backendPostgresReleaseGate": {
+      "brief": "RC-050-PG-001",
+      "checkedAt": "2026-12-20",
+      "candidateCommit": "62697b7c1841faee352743278f36e24d214ef98c",
+      "testedBaseCommit": "23696fee6da62bf1f04a2f2dc23850a92026da98",
+      "committedCodeChanges": [
+        "backend/novexa-api/mvnw.cmd",
+        "backend/novexa-api/src/test/java/br/com/novexa/erp/config/ReleaseConsolidationMigrationPostgresTest.java",
+        "backend/novexa-api/src/test/java/br/com/novexa/erp/repository/ProdutoGaleriaMigrationPostgresTest.java"
+      ],
+      "java": "Temurin 21.0.12.1",
+      "mavenWrapper": "3.3.4",
+      "maven": "3.9.16",
+      "flyway": "11.7.2",
+      "postgresql": "17.6",
+      "isolation": {
+        "container": "novexa-rc050-pg001-20261220",
+        "image": "postgres:17.6",
+        "network": "novexa-rc050-pg001-20261220",
+        "database": "novexa_prod_img_001_test",
+        "hostBinding": "127.0.0.1:55440",
+        "syntheticDataOnly": true,
+        "candidateMigrationApplied": "V86",
+        "cleanup": "Container, network, and anonymous volume removed; pre-existing containers unchanged"
+      },
+      "tests": [
+        {
+          "name": "ProdutoGaleriaMigrationPostgresTest.v86BackfillaReferenciaSemCopiarObjetoEImpoeIntegridadeDaGaleria",
+          "run": 1,
+          "passed": 1,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ReleaseConsolidationMigrationPostgresTest.atualizaV83ParaV85SemReescreverHistorico",
+          "run": 1,
+          "passed": 1,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ],
+      "summary": {
+        "run": 2,
+        "passed": 2,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "corrections": [
+        "Bound the V83-to-V85 Flyway test at V85 so candidate V86 is not included in that historical upgrade assertion.",
+        "Align the V86 test assertion with the existing trigger that synchronizes legacy imagem_path writes into the gallery principal."
+      ],
+      "gate": "PASS"
     },
     "backendFullSuite": {
       "command": "mvn -o -Dmaven.compiler.fork=true test",
@@ -110,10 +213,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 1266,
-      "environment": "Offline full suite; PostgreSQL integration tests skipped because Docker daemon was unavailable",
+      "environment": "Historical offline full suite from 2026-12-14; PostgreSQL release-gate tests rerun separately on 2026-12-20",
       "concurrencyTestReconciliation": "Updated stale test barrier to match the pessimistic-lock repository read; focused class 15/15 passed"
     },
-    "erpFrontendBuild": "PASS: TypeScript + Vite",
+    "erpFrontendBuild": "PASS 2026-12-20: TypeScript checks and Vite production build; isolated output has 113 files and canonical aggregate/main asset hashes recorded in artifacts.erpFrontend",
+    "erpFrontendArtifactReproduction": "PASS 2026-12-20: fresh production build from ERP HEAD 62697b7c; 113 files; main JS/CSS and canonical aggregate hashes recorded; existing frontend/dist was left untouched and differs from fresh output",
+    "siteLojaArtifactReproduction": "PASS 2026-12-20: Vite 8.3.5 generated 175 files from commit 773fe4b9; main JS/CSS match recorded hashes; canonical aggregate hash recorded; existing app/dist was left untouched and differs in 7 paths",
     "erpFrontendFullSuite": {
       "total": 864,
       "passed": 859,
@@ -126,32 +231,92 @@
     },
     "erpGalleryPlaywright": "PASS: 9/9 synthetic scenarios",
     "uxLojaPlaywright": "PASS: 3/3 focused scenarios; build and changed-file lint passed",
-    "siteLojaBuildAndTypechecks": "PASS: app/node TypeScript checks and Vite build; output isolated to temporary directory",
+    "siteLojaBuildAndTypechecks": "PASS 2026-12-20: app/node TypeScript checks and Vite production build; output isolated to temporary directory",
+    "candidateCompositionRecheck": {
+      "checkedAt": "2026-12-20",
+      "erpHead": "62697b7c1841faee352743278f36e24d214ef98c",
+      "erpRuntimeCodeDiff": "None; the two modified source files are OCI integration tests with exact destination guards; test sources compile, OCI tests were not run",
+      "siteLojaCandidateCommit": "773fe4b9f079da3f972b0f324e30f9b100e478f5",
+      "siteLojaCheckedOutBranch": "feat/site-img-001",
+      "siteLojaReleaseBranchRef": "release/0.5.0 points to the same candidate commit",
+      "siteLojaWorktree": "Clean",
+      "preexistingDistDirectories": "Not modified; fresh ERP and Site-Loja outputs were generated separately in the system temporary directory"
+    },
     "siteLojaProviderTests": "PASS: 3/3",
     "siteLojaPlaywright": "PASS: 4/4 synthetic scenarios including 390 px mobile viewport",
-    "openSpecStrict": "PASS: all five ERP changes and Site-Loja site-img-001 change"
+    "openSpecStrict": "PASS: all five release ERP changes and Site-Loja site-img-001; final strict checks for int-img-001-integration-qualification and prod-img-002-galeria-seguranca passed after the PO-direction updates",
+    "openSpecRepositoryWideStrict": "One unrelated failure: openspec validate --all --strict reports 20 passed and definicao-publicacao-loja-virtual failed because its existing RN27 text exceeds 500 characters; that change was not modified"
   },
   "reusedQualification": {
     "postgres176MigrationConcurrency": "5/5 passed in two approved isolated runs",
     "exact041JarSyntheticV86": "Hibernate/Flyway/readiness and reference preservation passed; does not test OCI bytes"
   },
   "homologation": {
-    "ociObjectStorage": "NOT RUN: no authorized isolated runtime, bucket, or instance principal configured",
+    "ociObjectStorage": "NOT RUN by PO direction: real OCI integration is not homologated; limitation pending express PO assessment before publication",
     "uploadReadReplaceDelete": "PENDING isolated OCI test",
     "companyAndStoreIsolation": "PENDING isolated OCI test",
     "objectAndReferencePreservation": "PENDING isolated OCI test",
     "rollbackWithRealObjectBytes": "PENDING isolated OCI test using exact 0.4.1 JAR",
-    "freshProductionBackupAndIsolatedRestore": "PENDING immediately before any authorized publication",
-    "productionBackendAndFlywayReadOnlyCheck": "PENDING; OCI access unavailable in this session",
+    "freshProductionBackupAndIsolatedRestore": "Official `--no-prune` backup completed 2026-12-21 00:15:32 BRT with zero removals: novexa-postgres-20261221T031529Z-3450be35.dump, 1,812,799 bytes, SHA-256 676049804ee63cbd86f1f75f7fa1906266223eba71d25a45ec790475ec251ec8. Sidecar is 671 bytes, SHA-256 0e884e9021bc9ffaeae346b21c83f846ce915897c791c6229f92e35571ff3400; its size and dump SHA metadata match. pg_restore --list returned 1,477 entries. Full restore passed (exit 0) in isolated PostgreSQL 17.6 using supabase/postgres:17.6.1.178@sha256:c282d393ae56fd165b7ada2ddbac55e582a601b86f3840aa2bbc112e43d3a570, initialized as supabase_admin with supabase_vault 0.3.1. Baseline V85/77/0 matched. Candidate applied V86 only to clone: final Flyway 86/78/0, V85 checksum -516166096, V86 checksum 772778434, 204 validated FKs, zero invalid indexes. Exact JAR ran on notebook in local profile via SSH tunnel; health/readiness/liveness were HTTP 200. OCI and real-byte rollback remain unhomologated.",
+    "productionBackendAndFlywayReadOnlyCheck": "2026-12-20 strict-host-key SSH confirmed novexa-api:0.4.1-640b97b0, healthy, zero restarts, readiness/liveness/health HTTP 200. The VM has no local PostgreSQL service/cluster or psql client; /actuator/health/db, /actuator/flyway, and /actuator/info returned HTTP 401. Separate PO-provided read-only metadata audit on 2026-12-21 00:08:41 BRT confirmed PostgreSQL 17.6, pg_database_size(current_database())=24,358,035 bytes (~23 MB), Flyway V85, 77 successful migrations, zero failures, and no V86.",
+    "isolatedPostgreSQL176Clone": {
+      "host": "novexa-server; isolated PostgreSQL clone only; candidate JAR ran on notebook",
+      "container": "novexa-rc050-pg176-supabase-clone-20261221-1",
+      "imageTag": "supabase/postgres:17.6.1.178",
+      "imageId": "sha256:6a821a8e96fc7bd18c06432d88b9f743e294b8c5b29a413d73247140f200f5ec",
+      "network": "novexa-rc050-pg176-clone-20261220",
+      "networkInternal": true,
+      "volume": "tmpfs /var/lib/postgresql/data, size 2 GiB (ephemeral)",
+      "limits": "1 vCPU / 2 GiB RAM",
+      "publishedPorts": [],
+      "authenticationScope": "Internal-only Docker network, no published ports; clone-only SCRAM password through loopback-bound SSH tunnel",
+      "verification": "Restored official dump with pg_restore --exit-on-error --single-transaction --no-owner --no-privileges from a read-only source; exit 0. Image digest sha256:c282d393ae56fd165b7ada2ddbac55e582a601b86f3840aa2bbc112e43d3a570 supplied supabase_vault 0.3.1 after normal bootstrap as supabase_admin. PostgreSQL 17.6 baseline V85 had 77 successes/0 failures and matching prior checksums. Candidate then applied V86 only in clone; final Flyway V86, 78 successes/0 failures, checksums V85 -516166096 and V86 772778434; 204 FKs validated, zero invalid indexes, database 22,006,931 bytes. Candidate JAR SHA-256 B47281D34F590663ED3569F4E3A4EC5114EDED57507BD651DE6B5A06963CCD24 ran on notebook with local profile, local file storage and loopback SSH tunnel; health/readiness/liveness HTTP 200. No production DB or OCI object access.",
+      "empty": false,
+      "backupRestored": true,
+      "statusAfterValidation": "stopped without removal; restored database was on tmpfs and is ephemeral",
+      "rootDiskFreeAfterSetup": "17,982,971,904 bytes free with the clone running (~16.75 GiB); clone data on 2 GiB tmpfs"
+    },
+    "backupCapacityAndCommand": "Official /usr/local/sbin/novexa-postgres-backup --no-prune completed at 2026-12-21 00:15:32 BRT, retencao=disabled, removidos=0. Dump 1,812,799 bytes, SHA-256 676049804ee63cbd86f1f75f7fa1906266223eba71d25a45ec790475ec251ec8; sidecar 671 bytes, SHA-256 0e884e9021bc9ffaeae346b21c83f846ce915897c791c6229f92e35571ff3400; pg_restore --list 1,477 entries. Free disk 17,985,921,024 bytes before and 17,983,631,360 after backup; after clone restore 17,982,971,904 bytes. Reserved 2 GiB for dump plus 4 GiB for restore/WAL/temp left ~10.75 GiB. Full restore and V86 passed in the isolated Supabase PostgreSQL 17.6 clone; candidate local readiness passed. Generate a new --no-prune backup immediately before any later publication window.",
+    "ociEnvironmentInventory": "2026-12-20: existing PO-provided SSH identity was used read-only with normal host-key verification. No OCI CLI, ~/.oci/config, OCI_* variables, or OCI MCP/Console session is available locally. PO confirmed private bucket novexa-image-test-v80-20261127 in sa-saopaulo-1/root; root instance list showed only production novexa-server. Other compartments and test identity/policy were not inspected by PO direction. Local Docker Engine 29.9.3 was reachable with point sandbox approval; the existing PostgreSQL container tied to old API 0.3.0-rc.1 was not reused.",
+    "ociGateRC050": {
+      "brief": "RC-050-OCI-001",
+      "checkedAt": "2026-12-20",
+      "gate": "NO-GO",
+      "storageApiTestClasses": [
+        "OracleObjectStorageIntegrationTest",
+        "ProdutoImagemOciApiIntegrationTest"
+      ],
+      "storageApiTests": "NOT RUN: a private test bucket was identified, but no authorized non-production runtime or test Instance Principal/policy is confirmed. Tests still use Instance Principals; guards now require the exact bucket, namespace, and region before creating an OCI client.",
+      "rollbackGate": "NO-GO: rollback with real OCI file bytes was not homologated; do not present as approved",
+      "productionBackendReadOnlyCheck": "Authenticated read-only SSH confirmed 0.4.1 image, healthy container, liveness/readiness 200 and non-sensitive OCI config. PostgreSQL/Flyway not re-read during SSH session; last read-only DB metadata is PostgreSQL 17.6/Flyway V85 from 2026-12-14.",
+      "resourcesProvisioned": false,
+      "productionDataOrObjectsMutated": false
+    },
+    "ociResolutionRC050": {
+      "brief": "RC-050-OCI-RESOLUTION-001",
+      "checkedAt": "2026-12-20",
+      "alternatives": {
+        "A_existingNonProductionRuntime": "Not verified; the PO saw only novexa-server in the root compartment, and other compartments remain unchecked",
+        "B_localDockerWithTestIdentity": "SDK accepts alternate auth providers, but current config and integration tests construct Instance Principals directly; local profile uses file storage and no local OCI credentials exist. API-key auth would require test-only code changes and would not execute the exact 0.4.1 rollback JAR.",
+        "C_currentProductionVM": "Rejected; the V80 manifest records this production Instance Principal performing CRUD on novexa-produto-imagens. It is not a test identity and cannot satisfy the production-write/delete denial requirement.",
+        "D_newVM": "Not provisioned or authorized; required only if no isolated reusable OCI runtime exists"
+      },
+      "preTestSafety": {
+        "bucketGuard": "Exact novexa-image-test-v80-20261127 / gr5dyfbsky1p / sa-saopaulo-1 tuple enforced before OCI client creation; mismatches throw",
+        "objectKeyPrefix": "Standard empresas/{id}/produtos/{id} path; no explicit RC test prefix",
+        "productionBucketWriteDenyProven": false
+      },
+      "poDirection": "Do not run the OCI bucket test or rollback test in this release; do not request additional compartment/runtime/identity/policy inventory. PO will expressly assess the unhomologated OCI and rollback limitation before publication.",
+      "gate": "NO-GO"
+    },
     "finalProductOwnerApproval": "PENDING"
   },
   "goNoGo": {
     "decision": "NO-GO",
+    "postgresReleaseGate": "PASS",
     "blockingGates": [
-      "Reconfirm Oracle backend, PostgreSQL, and live Flyway state through authorized read-only access.",
-      "Run PostgreSQL-gated backend integration and Flyway validation in the isolated PostgreSQL 17.6 environment; Docker was unavailable for this full-suite run.",
-      "Provide an authorized isolated OCI runtime, private novexa-image-test-* bucket, instance principal, region, namespace, quota, and budget approval; run storage and API integration tests.",
-      "Prove byte preservation, reference stability, and cleanup fencing during rollback with the exact 0.4.1 artifact on synthetic V86 data.",
+      "Refresh PostgreSQL/Flyway state read-only immediately before any publication; last verified 2026-12-14 as PostgreSQL 17.6/Flyway V85.",
+      "PO must expressly assess the known risk: real OCI integration and rollback with file bytes were not homologated and remain NO-GO; this is not an approved gate.",
       "Create a fresh no-prune production backup and validate full restore on isolated PostgreSQL 17.6 before the deployment window.",
       "Obtain explicit final Product Owner GO approval for this candidate and deployment sequence."
     ],

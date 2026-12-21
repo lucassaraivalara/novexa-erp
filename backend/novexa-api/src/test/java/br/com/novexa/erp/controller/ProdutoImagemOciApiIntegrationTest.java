@@ -55,6 +55,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @AutoConfigureMockMvc
 class ProdutoImagemOciApiIntegrationTest {
+    private static final String BUCKET_TESTE = "novexa-image-test-v80-20261127";
+    private static final String NAMESPACE_TESTE = "gr5dyfbsky1p";
+    private static final String REGIAO_TESTE = "sa-saopaulo-1";
+
     @Autowired private MockMvc mvc;
     @Autowired private ObjectMapper json;
     @Autowired private EmpresaRepository empresas;
@@ -73,15 +77,9 @@ class ProdutoImagemOciApiIntegrationTest {
 
     @DynamicPropertySource
     static void configurarObjectStorage(DynamicPropertyRegistry properties) {
-        properties.add("oci.region", () -> required("OCI_IMAGE_TEST_REGION"));
-        properties.add("oci.namespace", () -> required("OCI_IMAGE_TEST_NAMESPACE"));
-        properties.add("oci.bucket", () -> {
-            String bucket = required("OCI_IMAGE_TEST_BUCKET");
-            if (!bucket.startsWith("novexa-image-test-") || bucket.equals("novexa-produto-imagens")) {
-                throw new IllegalStateException("A integracao de API requer somente um bucket de teste isolado.");
-            }
-            return bucket;
-        });
+        properties.add("oci.region", () -> requiredExact("OCI_IMAGE_TEST_REGION", REGIAO_TESTE));
+        properties.add("oci.namespace", () -> requiredExact("OCI_IMAGE_TEST_NAMESPACE", NAMESPACE_TESTE));
+        properties.add("oci.bucket", () -> requiredExact("OCI_IMAGE_TEST_BUCKET", BUCKET_TESTE));
     }
 
     @BeforeEach
@@ -217,6 +215,14 @@ class ProdutoImagemOciApiIntegrationTest {
     private static String required(String nome) {
         String valor = System.getenv(nome);
         if (valor == null || valor.isBlank()) throw new IllegalStateException("Informe " + nome + ".");
+        return valor;
+    }
+
+    private static String requiredExact(String nome, String esperado) {
+        String valor = required(nome);
+        if (!esperado.equals(valor)) {
+            throw new IllegalStateException(nome + " deve apontar ao destino OCI isolado aprovado.");
+        }
         return valor;
     }
 }
