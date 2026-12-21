@@ -309,16 +309,13 @@
       "poDirection": "Do not run the OCI bucket test or rollback test in this release; do not request additional compartment/runtime/identity/policy inventory. PO will expressly assess the unhomologated OCI and rollback limitation before publication.",
       "gate": "NO-GO"
     },
-    "finalProductOwnerApproval": "PENDING"
+    "finalProductOwnerApproval": "AUTHORIZED 2026-12-21: PO accepts unhomologated OCI integration and real-byte rollback; technical gates still required. Publication stopped in fresh-backup clone restore; see PUBLICACAO_0.5.0_2026-12-21.md"
   },
   "goNoGo": {
     "decision": "NO-GO",
     "postgresReleaseGate": "PASS",
     "blockingGates": [
-      "Refresh PostgreSQL/Flyway state read-only immediately before any publication; last verified 2026-12-14 as PostgreSQL 17.6/Flyway V85.",
-      "PO must expressly assess the known risk: real OCI integration and rollback with file bytes were not homologated and remain NO-GO; this is not an approved gate.",
-      "Create a fresh no-prune production backup and validate full restore on isolated PostgreSQL 17.6 before the deployment window.",
-      "Obtain explicit final Product Owner GO approval for this candidate and deployment sequence."
+      "Fresh pre-publication dump restore did not complete: clone bootstrap temporary-server shutdown interrupted the atomic restore. Require successful restore and V85 baseline before resuming publication; see PUBLICACAO_0.5.0_2026-12-21.md."
     ],
     "operationalInstructions": "See RELEASE_CONSOLIDATION_0.5.0.md and HOMOLOGACAO_OCI_0.5.0.md"
   },

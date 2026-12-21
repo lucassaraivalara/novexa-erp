@@ -50,6 +50,12 @@ O dump oficial foi restaurado integralmente no banco `novexa_restore` do clone i
 
 A candidata foi executada no notebook, nunca na VM: JAR de 76.905.679 bytes, SHA-256 `B47281D34F590663ED3569F4E3A4EC5114EDED57507BD651DE6B5A06963CCD24`, perfil `local`, storage local e segredos efêmeros; conexão apenas por túnel SSH estrito ao IP interno `172.19.0.2:5432`. O container usa rede Docker interna sem portas publicadas. Health, readiness e liveness retornaram HTTP 200; o backend ficou preso a `127.0.0.1:18081`. Uma primeira inicialização aplicou V86 mas parou porque faltava `LOCAL_JWT_SECRET`; a segunda usou chave efêmera e iniciou com sucesso. Após a coleta, candidata e túnel foram encerrados; o container de clone foi parado sem remoção. Como os dados do clone estavam em `tmpfs`, a base restaurada temporária não persiste após a parada. Nenhum teste OCI, dado comercial ou objeto produtivo foi consultado ou alterado. A integração OCI real e a preservação de bytes no rollback continuam não homologadas.
 
+
+
+### Publicação autorizada e interrompida no pré-flight — 21/12/2026
+
+O PO autorizou publicação e aceitou expressamente OCI/rollback de arquivos não homologados. A execução parou antes de qualquer promoção: o restore do novo backup de 01:27 BRT foi interrompido pelo reinício normal do PostgreSQL temporário de bootstrap do clone. Produção continua saudável em 0.4.1/V85; nenhuma V86 produtiva, push, merge ou publicação Vercel. Causa, backup, imagem preparada e retomada em [registro da publicação](../deploy/PUBLICACAO_0.5.0_2026-12-21.md). A organização das worktrees permanece condicionada à publicação concluída.
+
 ## Histórico da preparação da 0.4.1
 
 ## Hotfix BUG-EST-001 — candidata 0.4.1 (10/12/2026)
